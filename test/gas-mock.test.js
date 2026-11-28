@@ -135,3 +135,21 @@ const MP = post({ aksi: 'mitra', k: 'au9szb25' });
 const hariRabu = MP.minggu.flatMap(w => w.hari).find(h => h.iso === '2026-12-02');
 assert.ok(hariRabu && hariRabu.pack.length === 1 && hariRabu.pack[0].cara === 'potong', 'packaging tampil di laporan mitra');
 console.log('Uji packaging lulus');
+
+// 11. Riwayat lama dari Arsip + hitung stok
+const { setNow: sn11 } = require('./gas-mock');
+sn11(new Date(2026, 11, 4, 15, 0));
+c9.CacheService.getScriptCache().remove('arsip:2026-12-04');
+const MY = post({ aksi: 'mitra', k: 'au9szb25' });
+const semuaHariYoga = MY.minggu.flatMap(w => w.hari);
+const h20 = semuaHariYoga.find(h => h.iso === '2026-11-20');
+assert.ok(h20 && h20.item[0].rp === 360000, 'data arsip 20 Nov tampil');
+assert.ok(!semuaHariYoga.find(h => h.iso === '2026-11-25' && h.item.some(i => i.rp === 891000)), 'tanggal >= 23 Nov tidak diambil dari arsip');
+assert.strictEqual(MY.minggu.find(w => w.jumat === '2026-11-20').mulai, '2026-11-20');
+const MRi = post({ aksi: 'mitra', k: 'dk7yf6cp' });
+assert.ok(MRi.minggu.flatMap(w => w.hari).some(h => h.iso === '2026-11-21' && h.item[0].nama === 'Ibu Risma'), 'varian nama arsip ikut (Ibu Risma -> Ibu Risma (Katsu))');
+const R11 = post({ aksi: 'login', pin: '2222' });
+const sp11 = lap10.getSheetByName('Stok Packaging'); sp11.cell(3, 7).v = 5; // sudah terjual 5 pack minggu ini
+post({ aksi: 'simpan', token: R11.token, ops: [{ id: 'o1', jenis: 'opname', barang: 'Freshware Thinwall 500 ml', sisa: 30 }] });
+assert.strictEqual(sp11.cell(3, 3).v, 35, 'stok awal = sisa fisik 30 + terjual 5');
+console.log('Uji riwayat arsip & hitung stok lulus');

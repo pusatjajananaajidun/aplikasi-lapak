@@ -41,7 +41,10 @@ const srv = http.createServer((req, res) => {
   assert.ok(t.includes('Rp 1.352.000'), 'ringkasan minggu sudah dipotong kresek');
   assert.ok(!t.includes('8.500'), 'harga setor per pcs tidak tampil');
   await p.screenshot({ path: path.join(__dirname, 'layar-mitra.png'), fullPage: true });
-  assert.ok(await p.locator('[aria-label="Minggu sebelumnya"]').isDisabled(), 'cuma satu minggu di data tiruan');
+  // Minggu lalu dari arsip: Ibu Risma 21 Nov laku 18, Rp 153.000
+  await p.click('[aria-label="Minggu sebelumnya"]');
+  const lalu = await p.innerText('#app');
+  assert.ok(lalu.includes('Minggu lalu') && lalu.includes('Rp 153.000'), lalu);
   await p.click('[data-t="bulan"]');
   assert.ok((await p.innerText('#app')).includes('Desember 2026'));
   await p.click('button.wk');

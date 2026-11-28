@@ -94,6 +94,11 @@ const srv = http.createServer((req, res) => {
   await p.click('#st-simpan');
   await p.waitForFunction(() => window.__lapak.S.antre.length === 0, null, { timeout: 5000 });
   assert.strictEqual(sp.cell(3, 3).v, awal + 10, 'stok masuk tertulis');
+  // Hitung stok fisik: Sumo 500 sisa 16
+  await p.fill('[data-op="Sumo Thinwall 500 ml"]', '16');
+  await p.click('#op-simpan');
+  await p.waitForFunction(() => window.__lapak.S.antre.length === 0, null, { timeout: 5000 });
+  assert.strictEqual(sp.cell(5, 3).v, 16 + (Number(sp.cell(5, 7).v) || 0), 'stok awal disesuaikan dari hitungan fisik');
   await p.screenshot({ path: path.join(__dirname, 'layar-packaging.png'), fullPage: true });
 
   // Lebar halaman pas di HP

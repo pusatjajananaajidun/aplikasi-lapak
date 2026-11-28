@@ -80,3 +80,5 @@ input[type=search]{font:inherit;width:100%;padding:11px 12px;border:1px solid va
 .pk-b.on,.pk-c.on{border-color:var(--leaf);background:var(--leaf-soft);color:var(--leaf)}
 .acts2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pk-c{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 8px;font-weight:600;font-size:13.5px}
+.step.on1{grid-template-columns:minmax(0,1fr) 90px}
+.step.on1 small{color:var(--muted);font-size:12px}

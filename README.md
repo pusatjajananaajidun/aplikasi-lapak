@@ -68,12 +68,12 @@ Aplikasi web untuk lapak Pasir Koja:
   - kolom **N** (Status Bayar): `Lunas Cash` waktu ditekan "Sudah dibayar", `Belum Bayar` waktu ditekan "Belum diambil". "Batalkan" mengembalikan rumus otomatisnya.
 - **Hari Jumat mulai 4 Des 2026:** aplikasi menambah kolom **R "Kresek Minggu Ini"** di sheet Jumat dan mengubah rumus **Total Tagihan** jadi `hak + saldo kemarin − kresek`. Jadi yang dibayar atau ditransfer hari Jumat sudah bersih dari kresek. Kalau hasilnya minus (Jumat libur), sisanya terbawa dan terpotong di setoran berikutnya.
 - **Iuran kresek:** harga kresek × jumlah laku seminggu (Sabtu–Jumat). Ukuran per mitra dan harga per lembar diatur di sheet **Ukuran Kresek** di Portal Mitra (awal: 15 = Rp65, 18 = Rp85, 24 = Rp125, 26 = Rp155). Di bawah Rp5.000 dibulatkan ke atas ke Rp500; Rp5.000 ke atas dibulatkan normal ke Rp500 terdekat.
-- **Packaging:** menu Packaging mencatat ke Tabel 2 sheet **Stok Packaging** (tanggal, nama mitra persis, barang, pack, status, id). Pilihan bayar: `Lunas Cash` atau `Potong Setoran`. Di semua sheet harian aplikasi menambah kolom **S "Packaging (potong besok)"** dan mengubah **Sisa Saldo (P)** jadi `Tagihan − Dibayar − S`, sehingga packaging yang dipotong otomatis mengurangi setoran berikutnya. **Stok masuk** menambah kolom Stok Awal di Tabel 1A; yang boleh: owner, Rama, Teh Indah (atau isi kolom E "Input Stok" = Ya/Tidak di sheet Petugas).
+- **Packaging:** menu Packaging mencatat ke Tabel 2 sheet **Stok Packaging** (tanggal, nama mitra persis, barang, pack, status, id). Pilihan bayar: `Lunas Cash` atau `Potong Setoran`. Di semua sheet harian aplikasi menambah kolom **S "Packaging (potong besok)"** dan mengubah **Sisa Saldo (P)** jadi `Tagihan − Dibayar − S`, sehingga packaging yang dipotong otomatis mengurangi setoran berikutnya. **Stok masuk** menambah kolom Stok Awal di Tabel 1A; **Hitung stok** (sisa fisik) mengatur Stok Awal = sisa fisik + terjual minggu ini; yang boleh: owner, Rama, Teh Indah (atau isi kolom E "Input Stok" = Ya/Tidak di sheet Petugas).
 - Petugas hanya bisa membuka hari ini. Owner bisa memilih tanggal lain untuk input susulan.
 
 ## Link laporan mitra
 
-Format: `https://pusatjajananaajidun.github.io/aplikasi-lapak/mitra.html?k=KODE`. KODE ada di sheet **Mitra** file Portal Mitra (kolom Kode). Mitra yang punya beberapa produk memakai satu kode. Riwayat mulai minggu 23 Nov 2026, sampai sekitar 3 bulan ke belakang. Harga setor per pcs tidak ditampilkan.
+Format: `https://pusatjajananaajidun.github.io/aplikasi-lapak/mitra.html?k=KODE`. KODE ada di sheet **Mitra** file Portal Mitra (kolom Kode). Mitra yang punya beberapa produk memakai satu kode. Riwayat sampai sekitar 3 bulan ke belakang: sebelum 23 Nov 2026 diambil dari file **Arsip Penjualan Harian 19 Okt – 22 Nov 2026** (nama mitra sudah dirapikan), mulai 23 Nov dari file laporan mingguan. Data arsip dikelompokkan per minggu Sabtu–Jumat. Harga setor per pcs tidak ditampilkan.
 
 ## Mengubah aplikasi
 

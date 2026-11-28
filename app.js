@@ -32,7 +32,7 @@
   /* ---------- Data hari ini ---------- */
   function terapkan(data, op) {
     if (!data || op.tanggal !== data.tanggal) return;
-    if (op.jenis === "packaging" || op.jenis === "hapusPackaging" || op.jenis === "stokMasuk") return terapkanPkg(data, op);
+    if (op.jenis === "packaging" || op.jenis === "hapusPackaging" || op.jenis === "stokMasuk" || op.jenis === "opname") return terapkanPkg(data, op);
     var x = data.mitra.filter(function (m) { return m.row === op.row; })[0];
     if (!x) return;
     if (op.jenis === "kirim") { x.kirim = op.nilai; if (x.sisa != null && x.sisa > x.kirim) x.sisa = x.kirim; }
@@ -49,7 +49,8 @@
       P.hariIni.push({ id: op.id, nama: op.nama, barang: op.barang, pack: op.pack, total: (brg ? brg.harga : 0) * op.pack, cara: op.cara });
     } else if (op.jenis === "hapusPackaging") {
       P.hariIni = P.hariIni.filter(function (e) { return e.id !== op.ref; });
-    } else if (brg && !op._sudah) { brg.sisa += op.pack; brg.restock = brg.batas > 0 && brg.sisa <= brg.batas; op._sudah = 1; }
+    } else if (op.jenis === "opname" && brg) { brg.sisa = op.sisa; brg.restock = brg.batas > 0 && brg.sisa <= brg.batas; }
+    else if (brg && !op._sudah) { brg.sisa += op.pack; brg.restock = brg.batas > 0 && brg.sisa <= brg.batas; op._sudah = 1; }
   }
   function catatOp(op, label) {
     op.id = uid(); op.tanggal = S.data.tanggal;
@@ -263,6 +264,9 @@
         P.barang.map(function (b) { return '<option' + (b.nama === F.stokBarang ? " selected" : "") + '>' + esc(b.nama) + '</option>'; }).join("") + '</select></label>' +
         '<div class="step" id="st-step"><span>Jumlah pack datang</span><button type="button" aria-label="Kurangi">−</button>' + kotak(F.stokPack, "Jumlah pack datang") + '<button type="button" aria-label="Tambah">+</button></div>' +
         '<button type="button" class="pay" id="st-simpan"' + (F.stokBarang && F.stokPack > 0 ? "" : " disabled") + '>Tambah stok</button></div>';
+      h += '<div class="m" id="opname"><div class="mh"><b>Hitung stok (sisa fisik)</b></div><p class="hint">Isi jumlah pack yang benar-benar ada di rak. Barang yang dikosongkan tidak berubah. Barang yang sudah habis isi 0.</p>' +
+        P.barang.map(function (b) { return '<div class="step on1"><span>' + esc(b.nama) + '<br><small>tercatat ' + b.sisa + ' pack</small></span><input type="text" inputmode="numeric" pattern="[0-9]*" placeholder="–" data-op="' + esc(b.nama) + '" aria-label="Sisa fisik ' + esc(b.nama) + '"></div>'; }).join("") +
+        '<button type="button" class="pay" id="op-simpan">Simpan hitungan</button></div>';
     }
     box.innerHTML = h;
     box.querySelector("#pk-mitra").onchange = function (e) { F.mitra = e.target.value; render(); };
@@ -286,6 +290,14 @@
       stb[0].onclick = function () { if (F.stokPack > 1) { F.stokPack--; render(); } };
       stb[1].onclick = function () { F.stokPack++; render(); };
       ketik(st, function (n) { F.stokPack = Math.max(1, n); render(); });
+      box.querySelector("#op-simpan").onclick = function () {
+        var n = 0;
+        box.querySelectorAll("[data-op]").forEach(function (inp) {
+          var v = inp.value.replace(/\D/g, ""); if (v === "") return;
+          catatOp({ jenis: "opname", barang: inp.dataset.op, sisa: parseInt(v, 10) }); n++;
+        });
+        toast(n ? "Hitungan " + n + " barang disimpan" : "Isi dulu sisa fisiknya");
+      };
       box.querySelector("#st-simpan").onclick = function () {
         catatOp({ jenis: "stokMasuk", barang: F.stokBarang, pack: F.stokPack }, F.stokBarang + " +" + F.stokPack + " pack");
         F.stokBarang = ""; F.stokPack = 1; render();

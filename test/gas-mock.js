@@ -53,6 +53,12 @@ const rekapLama = new Sheet('Rekap Mingguan'); rekapLama.cell(2, 2).v = 46349; /
 const sabtuLama = new Sheet('Sabtu (28 Nov)'); sabtuLama.cell(4, 2).v = 'FILE LAMA';
 const lama = new SS('OLD', 'Laporan_Keuangan_23-29_November_2026', [rekapLama, sabtuLama]);
 const files = [{ ss: lama, getLastUpdated: () => new Date(2099, 0, 1) }, { ss: lap, getLastUpdated: () => new Date(2026, 10, 28) }];
+const arsipSh = new Sheet('Untitled');
+[['Tanggal', 'Nama Mitra', 'Ukuran', 'Kirim', 'Sisa', 'Laku', 'Hak Mitra'],
+ [new Date(2026, 10, 20), 'Pa Yoga', 'Extra Large', 50, 10, 40, 360000],
+ [new Date(2026, 10, 21), 'Ibu Risma', 'Large', 20, 2, 18, 153000],
+ [new Date(2026, 10, 25), 'Pa Yoga', 'Extra Large', 99, 0, 99, 891000]].forEach(r => arsipSh.appendRow(r));
+const arsip = new SS('ARSIP', 'Arsip Penjualan Harian', [arsipSh]);
 const petugas = new Sheet('Petugas'); [['Nama', 'PIN', 'Peran', 'Status'], ['Aa (Owner)', '123456', 'owner', 'Aktif'], ['Rama', '2222', 'petugas', 'Aktif'], ['Om Toni', '3333', 'petugas', 'Nonaktif'], ['Ujang', '4444', 'petugas', 'Aktif']].forEach(r => petugas.appendRow(r));
 const ukuran = new Sheet('Ukuran Kresek'); [['Nama', 'Ukuran'], ['Ibu Risma (Katsu)', 26]].forEach(r => ukuran.appendRow(r));
 const kodeMitra = new Sheet('Mitra'); [['URL portal', ''], ['', ''], ['Nama di spreadsheet', 'Kode'], ['Pa Yoga', 'au9szb25'], ['Ibu Risma (Katsu)', 'dk7yf6cp'], ['Teh Dini (Bolen)', 'urjpeuc6']].forEach(r => kodeMitra.appendRow(r));
@@ -62,7 +68,7 @@ let now = new Date(2026, 11, 4, 12, 0); // Jumat 4 Des jam 12
 const setNow = d => { now = d; };
 const store = {};
 const ctx = {
-  SpreadsheetApp: { newDataValidation: () => { const b = { requireValueInList: () => b, setAllowInvalid: () => b, build: () => ({}) }; return b; }, openById: id => id === 'LAP' ? lap : id === 'OLD' ? lama : portal, open: f => f.ss, flush() {} },
+  SpreadsheetApp: { newDataValidation: () => { const b = { requireValueInList: () => b, setAllowInvalid: () => b, build: () => ({}) }; return b; }, openById: id => id === 'LAP' ? lap : id === 'OLD' ? lama : id === '1D_fhS4M2AtS4Xg6l2HiJ_kdASU6liMFsSiVG5pTl4Qk' ? arsip : portal, open: f => f.ss, flush() {} },
   DriveApp: { getFolderById: () => ({ searchFiles: () => { let i = 0; return { hasNext: () => i < files.length, next: () => files[i++] }; } }) },
   CacheService: { getScriptCache: () => ({ get: k => store[k] || null, put: (k, v) => store[k] = v, remove: k => delete store[k] }) },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },

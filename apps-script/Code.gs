@@ -255,7 +255,7 @@ function simpan_(sesi, ops) {
     ops.forEach(function (op) {
       if (op.id && cache.get('op:' + op.id)) { hasil.push({ id: op.id, ok: true, dobel: true }); return; }
       var tgl = tanggal_(sesi, op.tanggal), b = bukaSheet_(tgl), sh = b.sh, r = Number(op.row);
-      if (op.jenis === 'stokMasuk' || op.jenis === 'hapusPackaging') {
+      if (op.jenis === 'stokMasuk' || op.jenis === 'hapusPackaging' || op.jenis === 'opname') {
         var hp = simpanPackagingLain_(sesi, op, tgl, b);
         if (hp.ok && op.id) cache.put('op:' + op.id, '1', 21600);
         if (hp.log) log.push([new Date(), sesi.nama, tgl.iso].concat(hp.log));
@@ -313,6 +313,15 @@ function simpanPackagingLain_(sesi, op, tgl, b) {
     c.setValue(lama + pack);   // stok baru ditambahkan ke Stok Awal (Tabel 1A)
     return { ok: true, log: [brg.nama, 'stok masuk', lama, lama + pack] };
   }
+  if (op.jenis === 'opname') {
+    // Hitung stok fisik: Stok Awal (C) diatur supaya Sisa (H = C - Terjual) sama dengan hitungan
+    if (!sesi.stok) return { ok: false, pesan: 'Kamu tidak punya izin mengubah stok.' };
+    var b2 = pkgBarang_(b.ss).filter(function (x) { return x.nama === op.barang; })[0], sisa = Math.floor(Number(op.sisa));
+    if (!b2 || !(sisa >= 0) || sisa > 5000) return { ok: false, pesan: 'Data hitung stok tidak valid.' };
+    var terjual = Number(ps.getRange('G' + b2.baris).getValue()) || 0, c2 = ps.getRange('C' + b2.baris), lama2 = c2.getValue();
+    c2.setValue(sisa + terjual);
+    return { ok: true, log: [b2.nama, 'hitung stok', 'sisa ' + b2.sisa, 'sisa ' + sisa] };
+  }
   // hapusPackaging: batalkan catatan packaging hari itu (dicari lewat id catatan aslinya)
   var hari = pkgLog_(b.ss)[tgl.iso] || [], x = hari.filter(function (e) { return e.id && e.id === String(op.ref); })[0];
   if (!x) return { ok: true }; // sudah terhapus atau belum sempat tersimpan
@@ -323,7 +332,8 @@ function simpanPackagingLain_(sesi, op, tgl, b) {
 
 /* ---------- Laporan mitra ---------- */
 
-var RIWAYAT_MULAI = '2026-11-23';   // laporan mitra mulai minggu ini (nama mitra sudah rapi sejak 23 Nov)
+var RIWAYAT_MULAI = '2026-11-23';   // mulai tanggal ini data diambil dari file laporan mingguan
+var ARSIP_ID = '1D_fhS4M2AtS4Xg6l2HiJ_kdASU6liMFsSiVG5pTl4Qk';   // "Arsip Penjualan Harian 19 Okt - 22 Nov 2026": riwayat sebelum RIWAYAT_MULAI
 var RIWAYAT_HARI = 100;             // kira-kira 3 bulan ke belakang
 var POLA_HARI = /^(Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu) \((\d{1,2}) ([A-Za-z]{3})\)$/;
 
@@ -360,6 +370,25 @@ function hariDariFile_(ss, mulaiMs, hariIni) {
   return out;
 }
 
+// Riwayat lama dari file Arsip (kolom: Tanggal, Nama Mitra, Ukuran, Kirim, Sisa, Laku, Hak Mitra). Nama mitra di arsip sudah dirapikan.
+function arsipHari_(hariIni) {
+  var cache = CacheService.getScriptCache(), key = 'arsip:' + hariIni, isi = null;
+  try { isi = JSON.parse(cache.get(key) || 'null'); } catch (e) {}
+  if (isi) return isi;
+  isi = {};
+  var batas = iso_(new Date(tgl_(hariIni).getTime() - RIWAYAT_HARI * 86400000));
+  try {
+    SpreadsheetApp.openById(ARSIP_ID).getSheets()[0].getDataRange().getValues().slice(1).forEach(function (r) {
+      var d = r[0], iso = d && typeof d.getTime === 'function' ? iso_(d) : String(d).slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso >= RIWAYAT_MULAI || iso < batas || !String(r[1]).trim()) return;
+      var h = isi[iso] || (isi[iso] = { label: HARI[tgl_(iso).getDay()], transfer: false, rows: {}, pkg: {}, mulai: '', arsip: true });
+      h.rows[String(r[1]).trim()] = [Number(r[3]) || 0, Number(r[4]) || 0, Number(r[5]) || 0, Number(r[6]) || 0, '', 0, 'cash'];
+    });
+  } catch (e) { return {}; } // arsip tidak bisa dibuka: tampilkan data mingguan saja
+  try { cache.put(key, JSON.stringify(isi), 21600); } catch (e) {}
+  return isi;
+}
+
 // Semua hari sejak RIWAYAT_MULAI dari semua file laporan. File minggu lama disimpan di cache 6 jam, minggu berjalan 1 menit.
 function semuaHari_(hariIni) {
   var batas = Math.max(tgl_(RIWAYAT_MULAI).getTime(), tgl_(hariIni).getTime() - RIWAYAT_HARI * 86400000) - 86400000;
@@ -371,7 +400,7 @@ function semuaHari_(hariIni) {
     if (mulai >= batas) files.push({ ss: ss, f: f, mulai: mulai });
   }
   files.sort(function (a, b) { return a.mulai - b.mulai; });
-  var cache = CacheService.getScriptCache(), hari = {};
+  var cache = CacheService.getScriptCache(), hari = arsipHari_(hariIni);
   files.forEach(function (x, i) {
     var terakhir = i === files.length - 1, key = 'wk:' + x.ss.getId() + ':' + x.f.getLastUpdated().getTime() + ':' + hariIni, isi = null;
     try { isi = JSON.parse(cache.get(key) || 'null'); } catch (e) {}
@@ -384,21 +413,28 @@ function semuaHari_(hariIni) {
 
 function mitra_(k) {
   if (!/^[a-z0-9]{6,16}$/.test(k)) return { ok: false, pesan: 'Link tidak dikenal. Minta link terbaru ke Aa.' };
-  var kode = SpreadsheetApp.openById(PORTAL_ID).getSheetByName('Mitra').getDataRange().getDisplayValues(), produk = [];
-  kode.forEach(function (r) { if (String(r[1]).trim() === k && String(r[0]).trim()) produk.push(String(r[0]).trim()); });
+  var kode = SpreadsheetApp.openById(PORTAL_ID).getSheetByName('Mitra').getDataRange().getDisplayValues(), produk = [], punyaKode = {};
+  kode.forEach(function (r) { var n = String(r[0]).trim(); if (!n) return; punyaKode[n] = 1; if (String(r[1]).trim() === k) produk.push(n); });
+  var dasar = function (n) { return n.replace(/\s*\(.*\)\s*$/, ''); }, basis = produk.map(dasar);
   // shortcut: dicocokkan dengan nama yang sekarang; kalau nama mitra diganti, riwayat dengan nama lama tidak ikut tampil
   if (!produk.length) return { ok: false, pesan: 'Link tidak dikenal. Minta link terbaru ke Aa.' };
   var hariIni = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   var semua = semuaHari_(hariIni), uk = ukuranKresek_(), hk = hargaKresek_(), minggu = {}, tipe = 'cash';
   Object.keys(semua).sort().forEach(function (iso) {
     var h = semua[iso], item = [];
-    produk.forEach(function (n) {
+    // Arsip lama kadang memakai varian nama (mis. "Ibu Bacang (Large)"); ikut dihitung kalau nama dasarnya sama dan nama itu bukan milik kode lain
+    var nama = Object.keys(h.rows).filter(function (n) { return produk.indexOf(n) >= 0 || (h.arsip && !punyaKode[n] && basis.indexOf(dasar(n)) >= 0); });
+    nama.forEach(function (n) {
       var r = h.rows[n]; if (!r) return;
       if (r[6] === 'transfer') tipe = 'transfer';
       item.push({ nama: n, kirim: r[0], sisa: r[1], laku: r[2], rp: r[3], status: r[4], kresek: r[5] });
     });
     var j = jumatDari_(iso);
-    if (!minggu[j]) minggu[j] = { jumat: j, mulai: h.mulai > iso_(new Date(tgl_(j).getTime() - 6 * 86400000)) ? h.mulai : iso_(new Date(tgl_(j).getTime() - 6 * 86400000)), hari: [], transfer: false };
+    // Minggu mulai dari tanggal awal file laporannya, atau hari pertama yang ada di arsip (tidak lebih awal dari Sabtu)
+    var awal = h.mulai && h.mulai < iso ? h.mulai : iso, sabtu = iso_(new Date(tgl_(j).getTime() - 6 * 86400000));
+    if (awal < sabtu) awal = sabtu;
+    if (!minggu[j]) minggu[j] = { jumat: j, mulai: awal, hari: [], transfer: false };
+    else if (awal < minggu[j].mulai) minggu[j].mulai = awal;
     if (h.label === 'Jumat') minggu[j].transfer = h.transfer;
     var pack = [];
     produk.forEach(function (n) { ((h.pkg || {})[n] || []).forEach(function (e) { pack.push({ nama: n, barang: e[0], pack: e[1], total: e[2], cara: e[3] }); }); });
