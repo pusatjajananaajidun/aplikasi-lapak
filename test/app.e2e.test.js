@@ -16,7 +16,7 @@ const srv = http.createServer((req, res) => {
     });
     return;
   }
-  if (req.url === '/config.js') { res.setHeader('Content-Type', 'text/javascript'); res.end('window.API_URL="/api";'); return; }
+  if (req.url.split('?')[0] === '/config.js') { res.setHeader('Content-Type', 'text/javascript'); res.end('window.API_URL="/api";'); return; }
   const f = path.join(ROOT, req.url === '/' ? 'index.html' : req.url.split('?')[0]);
   if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.statusCode = 404; res.end(); return; }
   const ext = path.extname(f);

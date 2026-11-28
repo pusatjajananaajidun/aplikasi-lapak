@@ -17,7 +17,7 @@ assert.strictEqual(j.cell(5, 18).v, 25000);
 
 const srv = http.createServer((req, res) => {
   if (req.url === '/api') { let b = ''; req.on('data', c => b += c); req.on('end', () => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(post(JSON.parse(b)))); }); return; }
-  if (req.url === '/config.js') { res.end('window.API_URL="/api";'); return; }
+  if (req.url.split('?')[0] === '/config.js') { res.end('window.API_URL="/api";'); return; }
   const f = path.join(ROOT, req.url.split('?')[0]);
   if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.statusCode = 404; res.end(); return; }
   res.setHeader('Content-Type', { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }[path.extname(f)] || 'application/octet-stream');
