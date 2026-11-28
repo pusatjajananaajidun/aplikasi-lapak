@@ -1,0 +1,231 @@
+/**
+ * Penghubung Aplikasi Lapak <-> Google Sheets (Pusat Jajanan Aa Jidun).
+ * Dipasang sebagai Web App: Execute as "Me", Who has access "Anyone".
+ * Semua permintaan dari aplikasi masuk lewat doPost dengan body JSON (Content-Type text/plain).
+ *
+ * Yang dibaca/ditulis:
+ * - File laporan minggu berjalan (nama mengandung "Laporan", format Google Sheets, di folder FOLDER_ID).
+ *   Sheet harian bernama "Senin (23 Nov)" dst. Kolom: B nama, D harga setor, F kirim, G sisa,
+ *   H laku, L saldo kemarin, M tagihan, N status bayar, R kresek minggu ini (khusus Jumat).
+ * - File "Portal Mitra" (PORTAL_ID): sheet "Petugas" (PIN), "Ukuran Kresek", "Log Aplikasi".
+ */
+
+var FOLDER_ID = '129y8a01HANR5ZQc3IMkz_qhV8GcX8aci';   // folder DATA USAHA PUSAT JAJANAN AA JIDUN
+var PORTAL_ID = '1FSW9gXAkP1SYmI4_LwOidw-e4TMO7X1M_WV6EbWC-OM'; // file Portal Mitra
+var KRESEK_MULAI = '2026-12-04';                       // tutup buku pertama dengan iuran kresek
+var HARGA_KRESEK = { 18: 85, 24: 125, 26: 155 };
+var HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+var BARIS_AWAL = 4, BARIS_AKHIR = 103;
+
+function doGet() { return json_({ ok: true, app: 'aplikasi-lapak' }); }
+
+function doPost(e) {
+  try {
+    var req = JSON.parse(e.postData.contents || '{}');
+    if (req.aksi === 'login') return json_(login_(String(req.pin || '')));
+    var sesi = sesi_(req.token);
+    if (!sesi) return json_({ ok: false, err: 'sesi', pesan: 'Sesi habis, masuk lagi pakai PIN.' });
+    if (req.aksi === 'hari') return json_(hari_(sesi, req.tanggal));
+    if (req.aksi === 'simpan') return json_(simpan_(sesi, req.ops || []));
+    return json_({ ok: false, pesan: 'Aksi tidak dikenal.' });
+  } catch (err) {
+    return json_({ ok: false, pesan: String(err && err.message || err) });
+  }
+}
+
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+/* ---------- PIN & sesi ---------- */
+
+function login_(pin) {
+  var cache = CacheService.getScriptCache();
+  var gagal = Number(cache.get('gagal') || 0);
+  if (gagal >= 5) return { ok: false, pesan: 'Terlalu banyak PIN salah. Coba lagi 5 menit lagi.' };
+  var rows = SpreadsheetApp.openById(PORTAL_ID).getSheetByName('Petugas').getDataRange().getDisplayValues();
+  for (var i = 1; i < rows.length; i++) {
+    var nama = rows[i][0], p = String(rows[i][1]).trim(), peran = String(rows[i][2] || 'petugas').trim().toLowerCase();
+    if (nama && p && p === pin && String(rows[i][3] || 'Aktif').trim().toLowerCase() !== 'nonaktif') {
+      var token = Utilities.getUuid();
+      cache.put('t:' + token, JSON.stringify({ nama: nama, peran: peran }), 21600);
+      cache.remove('gagal');
+      return { ok: true, token: token, nama: nama, peran: peran };
+    }
+  }
+  cache.put('gagal', String(gagal + 1), 300);
+  return { ok: false, pesan: 'PIN salah, coba lagi.' };
+}
+
+function sesi_(token) {
+  if (!token) return null;
+  var cache = CacheService.getScriptCache(), s = cache.get('t:' + token);
+  if (!s) return null;
+  cache.put('t:' + token, s, 21600); // perpanjang 6 jam tiap dipakai
+  return JSON.parse(s);
+}
+
+/* ---------- Tanggal & file minggu berjalan ---------- */
+
+function tanggal_(sesi, iso) {
+  var tz = Session.getScriptTimeZone();
+  var hariIni = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  // Hanya owner yang boleh membuka tanggal lain (misalnya input susulan dari lembar kertas)
+  if (!iso || sesi.peran !== 'owner') iso = hariIni;
+  var p = iso.split('-');
+  var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  return { iso: iso, d: d, hariIni: hariIni, nama: HARI[d.getDay()] + ' (' + d.getDate() + ' ' + BLN[d.getMonth()] + ')' };
+}
+
+function bukaSheet_(tgl) {
+  var cache = CacheService.getScriptCache(), key = 'f:' + tgl.iso, id = cache.get(key);
+  if (id) {
+    try { var ss0 = SpreadsheetApp.openById(id), sh0 = ss0.getSheetByName(tgl.nama); if (sh0) return { ss: ss0, sh: sh0 }; } catch (e) {}
+  }
+  var it = DriveApp.getFolderById(FOLDER_ID).searchFiles(
+    'title contains "Laporan" and mimeType = "application/vnd.google-apps.spreadsheet" and trashed = false');
+  var cocok = [];
+  while (it.hasNext()) {
+    var f = it.next(), ss = SpreadsheetApp.open(f), sh = ss.getSheetByName(tgl.nama);
+    if (sh) cocok.push({ ss: ss, sh: sh, t: f.getLastUpdated().getTime() });
+  }
+  if (!cocok.length) throw new Error('Sheet "' + tgl.nama + '" belum ada. Pastikan file laporan minggu ini sudah dibuat (tombol Minggu Baru di Portal Mitra).');
+  cocok.sort(function (a, b) { return b.t - a.t; });
+  cache.put(key, cocok[0].ss.getId(), 21600);
+  return cocok[0];
+}
+
+/* ---------- Kresek ---------- */
+
+// Di bawah Rp5.000 dibulatkan ke atas ke Rp500; Rp5.000 ke atas dibulatkan normal ke Rp500 terdekat
+function bulatKresek(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
+
+function ukuranKresek_() {
+  var sh = SpreadsheetApp.openById(PORTAL_ID).getSheetByName('Ukuran Kresek'), map = {};
+  if (!sh) return map;
+  sh.getDataRange().getDisplayValues().slice(1).forEach(function (r) { if (r[0]) map[String(r[0]).trim()] = Number(r[1]) || 18; });
+  return map;
+}
+
+function kresekAktif_(tgl) { return tgl.d.getDay() === 5 && tgl.iso >= KRESEK_MULAI; }
+
+// Pastikan sheet Jumat punya kolom R "Kresek Minggu Ini" dan Total Tagihan = hak + saldo kemarin - kresek
+function pasangKolomKresek_(sh) {
+  if (sh.getRange('R3').getValue() === 'Kresek Minggu Ini') return;
+  sh.getRange('R3').setValue('Kresek Minggu Ini');
+  var f = [];
+  for (var r = BARIS_AWAL; r <= BARIS_AKHIR; r++) f.push(['=K' + r + '+L' + r + '-N(R' + r + ')']);
+  sh.getRange('M' + BARIS_AWAL + ':M' + BARIS_AKHIR).setFormulas(f);
+}
+
+// Laku seminggu per baris = jumlah kolom H di semua sheet harian file ini (baris mitra sama di semua sheet)
+function lakuMinggu_(ss) {
+  var tot = [];
+  ss.getSheets().forEach(function (s) {
+    if (!/^(Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu) \(/.test(s.getName())) return;
+    s.getRange('H' + BARIS_AWAL + ':H' + BARIS_AKHIR).getValues().forEach(function (v, i) { tot[i] = (tot[i] || 0) + (Number(v[0]) || 0); });
+  });
+  return tot;
+}
+
+function hitungKresek_(ss, sh, rowsIdx) {
+  SpreadsheetApp.flush();
+  var laku = lakuMinggu_(ss), ukuran = ukuranKresek_();
+  var nama = sh.getRange('B' + BARIS_AWAL + ':B' + BARIS_AKHIR).getDisplayValues();
+  var out = [];
+  for (var i = 0; i < nama.length; i++) {
+    var uk = ukuran[String(nama[i][0]).trim()] || 18, l = laku[i] || 0;
+    out.push({ laku: l, uk: uk, harga: HARGA_KRESEK[uk] || 85, nominal: l ? bulatKresek(l * (HARGA_KRESEK[uk] || 85)) : 0 });
+  }
+  var vals = out.map(function (k) { return [k.nominal || '']; });
+  sh.getRange('R' + BARIS_AWAL + ':R' + BARIS_AKHIR).setValues(vals);
+  return out;
+}
+
+/* ---------- Baca hari ---------- */
+
+function hari_(sesi, iso) {
+  var tgl = tanggal_(sesi, iso), b = bukaSheet_(tgl), sh = b.sh;
+  var kresek = kresekAktif_(tgl), kr = null;
+  if (kresek) { pasangKolomKresek_(sh); kr = hitungKresek_(b.ss, sh); SpreadsheetApp.flush(); }
+  var n = BARIS_AKHIR - BARIS_AWAL + 1;
+  var v = sh.getRange(BARIS_AWAL, 1, n, 18).getValues();          // A..R
+  var tipe = b.ss.getSheetByName('Master Supplier').getRange(BARIS_AWAL, 6, n, 1).getDisplayValues();
+  var mitra = [];
+  for (var i = 0; i < n; i++) {
+    var r = v[i];
+    if (!r[1]) continue;
+    mitra.push({
+      row: BARIS_AWAL + i, nama: String(r[1]), harga: Number(r[3]) || 0,
+      tipe: String(tipe[i][0]).toUpperCase() === 'TRANSFER' ? 'transfer' : 'cash',
+      kirim: r[5] === '' ? null : Number(r[5]), sisa: r[6] === '' ? null : Number(r[6]),
+      saldo: Number(r[11]) || 0, tagihan: Number(r[12]) || 0, status: String(r[13] || ''),
+      kresek: kr ? kr[i] : null
+    });
+  }
+  return { ok: true, tanggal: tgl.iso, hariIni: tgl.hariIni, sheet: tgl.nama, file: b.ss.getName(), kresek: kresek, mitra: mitra, nama: sesi.nama, peran: sesi.peran };
+}
+
+/* ---------- Simpan ---------- */
+
+function formulaStatus_(r) {
+  return '=IF(B' + r + '="","",IF(AND(\'Master Supplier\'!$F' + r + '="TRANSFER",N(M' + r + ')>0),IF($C$151="Sudah Ditransfer","Lunas Transfer","Siap Transfer"),""))';
+}
+
+function simpan_(sesi, ops) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var cache = CacheService.getScriptCache(), hasil = [], log = [], kresekPerlu = {};
+    ops.forEach(function (op) {
+      if (op.id && cache.get('op:' + op.id)) { hasil.push({ id: op.id, ok: true, dobel: true }); return; }
+      var tgl = tanggal_(sesi, op.tanggal), b = bukaSheet_(tgl), sh = b.sh, r = Number(op.row);
+      if (!(r >= BARIS_AWAL && r <= BARIS_AKHIR)) throw new Error('Baris tidak valid.');
+      var nama = sh.getRange('B' + r).getDisplayValue();
+      if (op.nama && nama !== op.nama) { hasil.push({ id: op.id, ok: false, pesan: 'Nama mitra di baris ' + r + ' berubah, muat ulang data.' }); return; }
+      var sebelum, sesudah;
+      if (op.jenis === 'kirim' || op.jenis === 'sisa') {
+        var cel = sh.getRange((op.jenis === 'kirim' ? 'F' : 'G') + r), val = Math.max(0, Math.floor(Number(op.nilai) || 0));
+        if (op.jenis === 'sisa') { var k = Number(sh.getRange('F' + r).getValue()) || 0; if (val > k) val = k; }
+        sebelum = cel.getValue(); cel.setValue(val); sesudah = val;
+        if (op.jenis === 'sisa' && kresekAktif_(tgl)) kresekPerlu[b.ss.getId() + '|' + tgl.nama] = b;
+      } else if (op.jenis === 'bayar' || op.jenis === 'tahan' || op.jenis === 'batal') {
+        var n = sh.getRange('N' + r); sebelum = n.getValue();
+        if (op.jenis === 'batal') { n.setFormula(formulaStatus_(r)); sesudah = '(otomatis)'; }
+        else { sesudah = op.jenis === 'bayar' ? 'Lunas Cash' : 'Belum Bayar'; n.setValue(sesudah); }
+      } else { hasil.push({ id: op.id, ok: false, pesan: 'Jenis tidak dikenal.' }); return; }
+      if (op.id) cache.put('op:' + op.id, '1', 21600);
+      log.push([new Date(), sesi.nama, tgl.iso, nama, op.jenis, sebelum, sesudah]);
+      hasil.push({ id: op.id, ok: true });
+    });
+    Object.keys(kresekPerlu).forEach(function (k) { var b = kresekPerlu[k]; pasangKolomKresek_(b.sh); hitungKresek_(b.ss, b.sh); });
+    if (log.length) {
+      var ps = SpreadsheetApp.openById(PORTAL_ID), ls = ps.getSheetByName('Log Aplikasi');
+      if (!ls) { ls = ps.insertSheet('Log Aplikasi'); ls.appendRow(['Waktu', 'Petugas', 'Tanggal', 'Mitra', 'Jenis', 'Sebelum', 'Sesudah']); }
+      ls.getRange(ls.getLastRow() + 1, 1, log.length, 7).setValues(log);
+    }
+    return { ok: true, hasil: hasil };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ---------- Pemasangan pertama (jalankan sekali dari editor) ---------- */
+
+function siapkanSheet() {
+  var ps = SpreadsheetApp.openById(PORTAL_ID);
+  if (!ps.getSheetByName('Petugas')) {
+    var p = ps.insertSheet('Petugas');
+    p.appendRow(['Nama', 'PIN', 'Peran', 'Status']);
+    [['Aa (Owner)', '', 'owner', 'Aktif'], ['Teh Indah', '', 'petugas', 'Aktif'], ['Rama', '', 'petugas', 'Aktif'], ['Om Toni', '', 'petugas', 'Aktif']]
+      .forEach(function (r) { p.appendRow(r); });
+    p.getRange('B:B').setNumberFormat('@'); // PIN disimpan sebagai teks supaya 0 di depan tidak hilang
+  }
+  if (!ps.getSheetByName('Ukuran Kresek')) {
+    var k = ps.insertSheet('Ukuran Kresek');
+    k.appendRow(['Nama di spreadsheet', 'Ukuran (18 / 24 / 26)']);
+    [['Ibu Risma (Katsu)', 26], ['Ibu Mia (Teriyaki)', 26], ['Ibu Wati (Ayam Gepuk)', 26], ['Pa Rizal (Gepuk, Salad)', 26],
+     ['Katsu Curry & Omurice', 26], ['Ibu Tuti (Nasi)', 26], ['Ibu Nasi Bakar (Nastel)', 26], ['Teh Susi (Mentai)', 26],
+     ['Nasi Bali', 26], ['Popcorn', 26], ['Mang Oboy', 24]].forEach(function (r) { k.appendRow(r); });
+  }
+  if (!ps.getSheetByName('Log Aplikasi')) ps.insertSheet('Log Aplikasi').appendRow(['Waktu', 'Petugas', 'Tanggal', 'Mitra', 'Jenis', 'Sebelum', 'Sesudah']);
+}

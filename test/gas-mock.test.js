@@ -1,0 +1,62 @@
+// Uji logika apps-script/Code.gs dengan spreadsheet tiruan. Jalankan: node test/gas-mock.test.js
+const assert = require('assert');
+const { ctx, lap, portal, post, Sheet, setNow } = require('./gas-mock');
+
+// 1. Pembulatan kresek
+assert.strictEqual(ctx.bulatKresek(85), 500);
+assert.strictEqual(ctx.bulatKresek(1275), 1500);
+assert.strictEqual(ctx.bulatKresek(4505), 5000);
+assert.strictEqual(ctx.bulatKresek(12070), 12000);
+assert.strictEqual(ctx.bulatKresek(11470), 11500);
+assert.strictEqual(ctx.bulatKresek(6045), 6000);
+assert.strictEqual(ctx.bulatKresek(5250), 5500);
+
+// 2. PIN: salah, nonaktif, benar
+assert.strictEqual(post({ aksi: 'login', pin: '9999' }).ok, false);
+assert.strictEqual(post({ aksi: 'login', pin: '3333' }).ok, false, 'PIN nonaktif ditolak');
+const L = post({ aksi: 'login', pin: '2222' }); assert.ok(L.ok); assert.strictEqual(L.peran, 'petugas');
+assert.strictEqual(post({ aksi: 'hari' }).err, 'sesi', 'tanpa token ditolak');
+
+// 3. Baca hari Jumat: kolom kresek terpasang, rumus tagihan diganti
+const H = post({ aksi: 'hari', token: L.token });
+assert.ok(H.ok, H.pesan); assert.strictEqual(H.sheet, 'Jumat (4 Des)'); assert.strictEqual(H.kresek, true);
+const jum = lap.getSheetByName('Jumat (4 Des)');
+assert.strictEqual(jum.cell(3, 18).v, 'Kresek Minggu Ini');
+assert.strictEqual(jum.cell(4, 13).f, '=K4+L4-N(R4)');
+// laku Sabtu-Kamis 6 x 30 = 180. Pa Yoga 180 x 85 = 15.300 -> 15.500 ; Ibu Risma (26) 180 x 155 = 27.900 -> 28.000
+assert.strictEqual(H.mitra[0].kresek.nominal, 15500);
+assert.strictEqual(H.mitra[1].kresek.nominal, 28000); assert.strictEqual(H.mitra[1].kresek.uk, 26);
+assert.strictEqual(H.mitra[2].tipe, 'transfer');
+
+// 4. Simpan kirim/sisa/bayar + anti dobel + log
+jum.cell(4, 6).v = '';
+let S1 = post({ aksi: 'simpan', token: L.token, ops: [
+  { id: 'a1', row: 4, nama: 'Pa Yoga', jenis: 'kirim', nilai: 40 },
+  { id: 'a2', row: 4, nama: 'Pa Yoga', jenis: 'sisa', nilai: 99 },   // dibatasi jadi 40
+  { id: 'a3', row: 4, nama: 'Pa Yoga', jenis: 'bayar' },
+  { id: 'a4', row: 5, nama: 'Nama Salah', jenis: 'kirim', nilai: 5 },
+] });
+assert.ok(S1.ok, S1.pesan);
+assert.strictEqual(jum.cell(4, 6).v, 40); assert.strictEqual(jum.cell(4, 7).v, 40); assert.strictEqual(jum.cell(4, 14).v, 'Lunas Cash');
+assert.strictEqual(S1.hasil[3].ok, false, 'nama tidak cocok ditolak');
+const S2 = post({ aksi: 'simpan', token: L.token, ops: [{ id: 'a1', row: 4, nama: 'Pa Yoga', jenis: 'kirim', nilai: 1 }] });
+assert.strictEqual(S2.hasil[0].dobel, true); assert.strictEqual(jum.cell(4, 6).v, 40, 'op dobel tidak ditulis ulang');
+post({ aksi: 'simpan', token: L.token, ops: [{ id: 'a5', row: 4, nama: 'Pa Yoga', jenis: 'batal' }] });
+assert.ok(/Master Supplier'!\$F4="TRANSFER"/.test(jum.cell(4, 14).f), 'batal mengembalikan rumus status');
+assert.strictEqual(portal.getSheetByName('Log Aplikasi').getLastRow(), 5, 'header + 4 baris log');
+
+// 5. Petugas tidak bisa buka tanggal lain; owner bisa
+assert.strictEqual(post({ aksi: 'hari', token: L.token, tanggal: '2026-12-03' }).sheet, 'Jumat (4 Des)');
+const O = post({ aksi: 'login', pin: '123456' });
+const HK = post({ aksi: 'hari', token: O.token, tanggal: '2026-12-03' });
+assert.strictEqual(HK.sheet, 'Kamis (3 Des)'); assert.strictEqual(HK.kresek, false);
+
+// 6. Sebelum 4 Des tidak ada kresek
+setNow(new Date(2026, 10, 27, 12, 0));
+lap.sh.push(new Sheet('Jumat (27 Nov)')); lap.getSheetByName('Jumat (27 Nov)').cell(4, 2).v = 'Pa Yoga';
+assert.strictEqual(post({ aksi: 'hari', token: O.token }).kresek, false);
+
+// 7. Kunci setelah 5 kali PIN salah
+for (let i = 0; i < 5; i++) post({ aksi: 'login', pin: '0000' });
+assert.ok(/5 menit/.test(post({ aksi: 'login', pin: '2222' }).pesan));
+console.log('Semua uji Code.gs lulus');

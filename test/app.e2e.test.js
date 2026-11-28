@@ -1,0 +1,83 @@
+// Uji ujung-ke-ujung: aplikasi web di browser HP tiruan <-> Code.gs di atas spreadsheet tiruan.
+// Jalankan: node test/app.e2e.test.js  (butuh Playwright + Chromium)
+const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
+const { chromium } = require('playwright');
+const { lap, post } = require('./gas-mock');
+const ROOT = path.join(__dirname, '..');
+let apiMati = false;
+
+const srv = http.createServer((req, res) => {
+  if (req.url === '/api') {
+    let body = ''; req.on('data', c => body += c);
+    req.on('end', () => {
+      if (apiMati) { res.destroy(); return; }
+      const out = post(JSON.parse(body));
+      res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(out));
+    });
+    return;
+  }
+  if (req.url === '/config.js') { res.setHeader('Content-Type', 'text/javascript'); res.end('window.API_URL="/api";'); return; }
+  const f = path.join(ROOT, req.url === '/' ? 'index.html' : req.url.split('?')[0]);
+  if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.statusCode = 404; res.end(); return; }
+  const ext = path.extname(f);
+  res.setHeader('Content-Type', { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' }[ext] || 'application/octet-stream');
+  res.end(fs.readFileSync(f));
+});
+
+(async () => {
+  await new Promise(r => srv.listen(0, r));
+  const url = 'http://localhost:' + srv.address().port + '/';
+  const b = await chromium.launch();
+  const ctxB = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  const p = await ctxB.newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(url);
+  const jum = lap.getSheetByName('Jumat (4 Des)');
+  jum.cell(4, 6).v = ''; jum.cell(4, 7).v = ''; jum.cell(4, 14).v = '';
+
+  // Masuk pakai PIN Rama
+  for (const k of '2222') await p.click(`[data-k="${k}"]`);
+  await p.click('[data-k="OK"]');
+  await p.waitForSelector('text=Halo, Rama');
+  await p.waitForSelector('#list .m');
+
+  // Setoran pagi: ketik kirim 40 untuk Pa Yoga
+  const kirim = p.locator('#list .m').filter({ hasText: 'Pa Yoga' }).locator('input');
+  await kirim.fill('40'); await kirim.press('Enter');
+  await p.waitForFunction(() => window.__lapak.S.antre.length === 0, null, { timeout: 5000 });
+  assert.strictEqual(jum.cell(4, 6).v, 40, 'kirim tertulis ke sheet');
+
+  // Sisa & bayar: sisa 6 -> laku 34 x 9.000 = 306.000; kresek (180+34) x 85 = 18.190 -> 18.000; bayar 288.000
+  await p.click('#t-sisa');
+  const baris = () => p.locator('#list .m').filter({ hasText: 'Pa Yoga' });
+  const sisa = baris().locator('input'); await sisa.fill('6'); await sisa.press('Enter');
+  await p.waitForFunction(() => window.__lapak.S.antre.length === 0 && !window.__lapak.S.muat, null, { timeout: 5000 });
+  const teks = await baris().innerText();
+  assert.ok(teks.includes('Rp 306.000'), teks);
+  assert.ok(teks.includes('− Rp 18.000'), teks);
+  assert.ok(teks.includes('Sudah dibayar Rp 288.000'), teks);
+  assert.strictEqual(jum.cell(4, 18).v, 18000, 'kresek tertulis di kolom R');
+
+  // Sinyal putus: bayar tetap tercatat di HP, terkirim setelah sinyal kembali
+  apiMati = true;
+  await baris().locator('.pay').click();
+  await p.waitForTimeout(1500);
+  assert.strictEqual(await p.evaluate(() => window.__lapak.S.antre.length), 1, 'masuk antrean');
+  assert.ok((await p.innerText('.sync')).includes('1 data belum terkirim'));
+  assert.notStrictEqual(jum.cell(4, 14).v, 'Lunas Cash');
+  apiMati = false;
+  await p.click('#muat');
+  await p.waitForFunction(() => window.__lapak.S.antre.length === 0, null, { timeout: 5000 });
+  assert.strictEqual(jum.cell(4, 14).v, 'Lunas Cash', 'bayar terkirim setelah sinyal kembali');
+
+  // Mitra transfer tidak punya tombol bayar
+  const tr = await p.locator('#list .m').filter({ hasText: 'Teh Dini' }).count();
+  if (tr) assert.strictEqual(await p.locator('#list .m').filter({ hasText: 'Teh Dini' }).locator('.pay').count(), 0);
+
+  // Lebar halaman pas di HP
+  assert.strictEqual(await p.evaluate(() => document.documentElement.scrollWidth), 390);
+  await p.screenshot({ path: path.join(__dirname, 'layar-sisa.png'), fullPage: false });
+  assert.deepStrictEqual(errs, []);
+  await b.close(); srv.close();
+  console.log('Uji aplikasi web lulus');
+})().catch(e => { console.error(e); process.exit(1); });

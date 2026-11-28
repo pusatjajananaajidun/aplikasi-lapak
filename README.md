@@ -1,0 +1,81 @@
+# Aplikasi Lapak Aa Jidun
+
+Aplikasi web untuk petugas lapak Pasir Koja: masuk pakai PIN, catat setoran pagi (kirim), sisa jam 13.00, dan pembayaran cash ke mitra. Data langsung masuk ke spreadsheet laporan mingguan di Google Drive.
+
+- **Alamat aplikasi:** https://pusatjajananaajidun.github.io/aplikasi-lapak/
+- **Data tetap di Google Sheets.** Repository ini cuma berisi tampilan aplikasi dan kode penghubung, tanpa data mitra atau uang.
+- **Bisa dipakai saat sinyal putus.** Input disimpan dulu di HP dan terkirim sendiri waktu sinyal kembali.
+
+## Isi repository
+
+| File | Fungsi |
+|---|---|
+| `index.html`, `app.css`, `app.js` | Tampilan aplikasi |
+| `config.js` | Alamat penghubung Apps Script |
+| `sw.js`, `manifest.webmanifest`, `icon*` | Supaya aplikasi bisa dibuka cepat dan ditambahkan ke layar utama HP |
+| `apps-script/Code.gs` | Penghubung ke Google Sheets (dipasang di script.google.com) |
+| `test/` | Uji otomatis dengan spreadsheet tiruan |
+
+## Cara pasang (sekali saja)
+
+### 1. Pasang penghubung di Google Apps Script
+
+1. Buka https://script.google.com dari akun Google yang punya folder **DATA USAHA PUSAT JAJANAN AA JIDUN**.
+2. Klik **Proyek baru**. Ganti namanya jadi `Penghubung Aplikasi Lapak`.
+3. Hapus isi `Kode.gs`, lalu tempel seluruh isi file [`apps-script/Code.gs`](apps-script/Code.gs).
+4. Klik ikon **⚙️ Setelan proyek**, centang **Tampilkan file manifes "appsscript.json"**. Buka file `appsscript.json` di editor, ganti isinya dengan [`apps-script/appsscript.json`](apps-script/appsscript.json).
+5. Simpan (ikon disket).
+6. Di bagian atas editor, pilih fungsi **`siapkanSheet`**, lalu klik **Jalankan**. Google akan minta izin akses Drive dan Spreadsheet. Pilih akunmu, klik **Lanjutan**, lalu **Buka Penghubung Aplikasi Lapak (tidak aman)**, lalu **Izinkan**. Peringatan "tidak aman" muncul karena ini script buatan sendiri, bukan dari toko aplikasi.
+7. Buka file **Portal Mitra** di Drive. Sekarang ada 3 sheet baru:
+   - **Petugas**: isi kolom **PIN**. Owner 6 angka, petugas 4 angka. Jangan pakai PIN yang mudah ditebak (1234, tanggal lahir). Kalau ada petugas keluar, ganti Status jadi `Nonaktif`.
+   - **Ukuran Kresek**: daftar mitra yang pakai kresek 26 (bento & popcorn) dan 24 (Mang Oboy). Mitra yang tidak ada di daftar dihitung kresek 18.
+   - **Log Aplikasi**: catatan siapa mengubah apa. Diisi otomatis.
+
+### 2. Jadikan Web App
+
+1. Di editor Apps Script, klik **Terapkan → Deployment baru**.
+2. Klik ikon ⚙️ di sebelah "Pilih jenis", pilih **Aplikasi web**.
+3. Isi:
+   - **Jalankan sebagai:** Saya
+   - **Siapa yang memiliki akses:** Siapa saja
+4. Klik **Terapkan**, lalu salin **URL aplikasi web** (berakhiran `/exec`).
+5. Kirim URL itu ke Claude untuk diisikan ke `config.js`, atau isi sendiri di `config.js` di GitHub.
+
+"Siapa saja" artinya alamat itu bisa dihubungi dari HP mana pun. Datanya tetap aman karena setiap permintaan butuh PIN yang benar, dan salah PIN 5 kali membuat aplikasi terkunci 5 menit.
+
+### 3. Nyalakan GitHub Pages
+
+1. Buka https://github.com/pusatjajananaajidun/aplikasi-lapak/settings/pages
+2. Di **Source** pilih **Deploy from a branch**, branch **main**, folder **/ (root)**, lalu **Save**.
+3. Tunggu 1–2 menit, lalu buka https://pusatjajananaajidun.github.io/aplikasi-lapak/
+
+### 4. Pasang di HP petugas
+
+1. Buka alamat aplikasi di Chrome (Android) atau Safari (iPhone).
+2. Android: menu ⋮ → **Tambahkan ke layar utama**. iPhone: tombol Bagikan → **Tambah ke Layar Utama**.
+3. Masuk pakai PIN masing-masing.
+
+## Cara kerja dengan spreadsheet
+
+- Aplikasi mencari file Google Sheets di folder DATA USAHA yang **namanya mengandung "Laporan"** dan punya sheet hari ini (misalnya `Sabtu (28 Nov)`). Jangan ada dua file berisi sheet dengan nama hari yang sama.
+- Yang ditulis aplikasi di sheet harian:
+  - kolom **F** (Stok Masuk) dari menu Setoran pagi
+  - kolom **G** (Sisa) dari menu Sisa & bayar
+  - kolom **N** (Status Bayar): `Lunas Cash` waktu ditekan "Sudah dibayar", `Belum Bayar` waktu ditekan "Belum diambil". "Batalkan" mengembalikan rumus otomatisnya.
+- **Hari Jumat mulai 4 Des 2026:** aplikasi menambah kolom **R "Kresek Minggu Ini"** di sheet Jumat dan mengubah rumus **Total Tagihan** jadi `hak + saldo kemarin − kresek`. Jadi yang dibayar atau ditransfer hari Jumat sudah bersih dari kresek. Kalau hasilnya minus (Jumat libur), sisanya terbawa dan terpotong di setoran berikutnya.
+- **Iuran kresek:** harga kresek × jumlah laku seminggu (Sabtu–Jumat). Kresek 18 = Rp85, 24 = Rp125, 26 = Rp155. Di bawah Rp5.000 dibulatkan ke atas ke Rp500; Rp5.000 ke atas dibulatkan normal ke Rp500 terdekat.
+- Petugas hanya bisa membuka hari ini. Owner bisa memilih tanggal lain untuk input susulan.
+
+## Mengubah aplikasi
+
+- Ubah tampilan: edit file di repository ini. GitHub Pages memperbarui alamat aplikasi otomatis dalam 1–2 menit. HP petugas memakai versi baru pada pembukaan berikutnya.
+- Ubah penghubung: edit di script.google.com, lalu **Terapkan → Kelola deployment → ✏️ → Versi: Versi baru → Terapkan**. URL-nya tetap sama.
+
+## Uji otomatis
+
+```bash
+node test/gas-mock.test.js
+node test/app.e2e.test.js
+```
+
+Yang pertama menguji `Code.gs` (PIN, kunci 5 menit, penulisan kolom, kresek, pembulatan). Yang kedua menjalankan aplikasi di browser HP tiruan, termasuk saat sinyal putus. Uji kedua butuh Playwright dan Chromium.
