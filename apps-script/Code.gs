@@ -30,6 +30,11 @@ function doPost(e) {
     if (!sesi) return json_({ ok: false, err: 'sesi', pesan: 'Sesi habis, masuk lagi pakai PIN.' });
     if (req.aksi === 'hari') return json_(hari_(sesi, req.tanggal));
     if (req.aksi === 'simpan') return json_(simpan_(sesi, req.ops || []));
+    if (/^kelola/.test(req.aksi)) {
+      if (sesi.peran !== 'owner') return json_({ ok: false, pesan: 'Menu Kelola khusus owner.' });
+      var lk = LockService.getScriptLock(); lk.waitLock(20000);
+      try { return json_(kelola_(sesi, req)); } finally { lk.releaseLock(); }
+    }
     return json_({ ok: false, pesan: 'Aksi tidak dikenal.' });
   } catch (err) {
     return json_({ ok: false, pesan: String(err && err.message || err) });
@@ -415,6 +420,10 @@ function mitra_(k) {
   if (!/^[a-z0-9]{6,16}$/.test(k)) return { ok: false, pesan: 'Link tidak dikenal. Minta link terbaru ke Aa.' };
   var kode = SpreadsheetApp.openById(PORTAL_ID).getSheetByName('Mitra').getDataRange().getDisplayValues(), produk = [], punyaKode = {};
   kode.forEach(function (r) { var n = String(r[0]).trim(); if (!n) return; punyaKode[n] = 1; if (String(r[1]).trim() === k) produk.push(n); });
+  // Nama lama dari menu Kelola (sheet Riwayat Nama) ikut dicocokkan, supaya riwayat sebelum ganti nama tetap tampil
+  var namaLama = [], rn = SpreadsheetApp.openById(PORTAL_ID).getSheetByName('Riwayat Nama');
+  if (rn) { var rv = rn.getDataRange().getDisplayValues().slice(1), ubah = true;
+    while (ubah) { ubah = false; rv.forEach(function (x) { var l = String(x[0]).trim(), b2 = String(x[1]).trim(); if (l && (produk.indexOf(b2) >= 0 || namaLama.indexOf(b2) >= 0) && produk.indexOf(l) < 0 && namaLama.indexOf(l) < 0) { namaLama.push(l); ubah = true; } }); } }
   var dasar = function (n) { return n.replace(/\s*\(.*\)\s*$/, ''); }, basis = produk.map(dasar);
   // shortcut: dicocokkan dengan nama yang sekarang; kalau nama mitra diganti, riwayat dengan nama lama tidak ikut tampil
   if (!produk.length) return { ok: false, pesan: 'Link tidak dikenal. Minta link terbaru ke Aa.' };
@@ -423,7 +432,7 @@ function mitra_(k) {
   Object.keys(semua).sort().forEach(function (iso) {
     var h = semua[iso], item = [];
     // Arsip lama kadang memakai varian nama (mis. "Ibu Bacang (Large)"); ikut dihitung kalau nama dasarnya sama dan nama itu bukan milik kode lain
-    var nama = Object.keys(h.rows).filter(function (n) { return produk.indexOf(n) >= 0 || (h.arsip && !punyaKode[n] && basis.indexOf(dasar(n)) >= 0); });
+    var nama = Object.keys(h.rows).filter(function (n) { return produk.indexOf(n) >= 0 || namaLama.indexOf(n) >= 0 || (h.arsip && !punyaKode[n] && basis.indexOf(dasar(n)) >= 0); });
     nama.forEach(function (n) {
       var r = h.rows[n]; if (!r) return;
       if (r[6] === 'transfer') tipe = 'transfer';
@@ -437,7 +446,7 @@ function mitra_(k) {
     else if (awal < minggu[j].mulai) minggu[j].mulai = awal;
     if (h.label === 'Jumat') minggu[j].transfer = h.transfer;
     var pack = [];
-    produk.forEach(function (n) { ((h.pkg || {})[n] || []).forEach(function (e) { pack.push({ nama: n, barang: e[0], pack: e[1], total: e[2], cara: e[3] }); }); });
+    produk.concat(namaLama).forEach(function (n) { ((h.pkg || {})[n] || []).forEach(function (e) { pack.push({ nama: n, barang: e[0], pack: e[1], total: e[2], cara: e[3] }); }); });
     if (item.length || pack.length) minggu[j].hari.push({ iso: iso, label: h.label, item: item, pack: pack });
   });
   var ukuran = {}; produk.forEach(function (n) { ukuran[n] = infoKresek_(n, uk, hk); });
@@ -445,6 +454,180 @@ function mitra_(k) {
     ok: true, nama: produk[0].replace(/\s*\(.*\)\s*$/, ''), produk: produk, tipe: tipe, ukuran: ukuran,
     hariIni: hariIni, kresekMulai: KRESEK_MULAI, minggu: Object.keys(minggu).sort().map(function (j) { return minggu[j]; })
   };
+}
+
+/* ---------- Kelola (khusus owner): data mitra, harga setor, packaging, kresek ---------- */
+
+var DATABASE_ID = '123WM_ptvSpmihW_ozPfAXf02ZX22lencyYPx7cqprYM'; // "Database Mitra Aa Jidun (PRIVAT)", sheet "Data Mitra"
+var DB_AWAL = 6;   // baris data pertama di Database Mitra
+// Kolom Database: A No, B Nama, C Ukuran, D Status, E WA, G Cara Bayar, H Bank, I Rekening, J Atas Nama, M Sapaan, N Panggilan, O Produk, P Nama lama
+
+function susunNama_(sapaan, panggilan, produk) {
+  var n = [sapaan, panggilan].map(function (x) { return String(x || '').trim(); }).filter(String).join(' ');
+  produk = String(produk || '').trim();
+  return n ? n + (produk ? ' (' + produk + ')' : '') : produk;
+}
+
+function dbSheet_() { return SpreadsheetApp.openById(DATABASE_ID).getSheetByName('Data Mitra'); }
+
+// Baris Database untuk nama tertentu (cocok di kolom B atau kolom P "nama di laporan lama"); 0 kalau tidak ada
+function dbBaris_(sh, nama) {
+  var v = sh.getRange(DB_AWAL, 1, Math.max(1, sh.getLastRow() - DB_AWAL + 1), 16).getDisplayValues();
+  for (var i = 0; i < v.length; i++) if (String(v[i][1]).trim() === nama || String(v[i][15]).trim() === nama) return DB_AWAL + i;
+  return 0;
+}
+
+// Kunci hari-hari sebelum hari ini: rumus diganti nilainya sekarang, supaya perubahan harga/ukuran tidak mengubah yang sudah lewat
+function kunciLewat_(ss, hariIni, kolom, baris) {
+  var mulai = mulaiMinggu_(ss);
+  ss.getSheets().forEach(function (sh) {
+    var m = sh.getName().match(POLA_HARI); if (!m) return;
+    var d = new Date(new Date(mulai).getFullYear(), BLN.indexOf(m[3]), Number(m[2]));
+    if (d.getTime() < mulai - 86400000) d.setFullYear(d.getFullYear() + 1);
+    if (iso_(d) >= hariIni) return;
+    var k = kolom.split(':'), r = sh.getRange(k[0] + (baris || BARIS_AWAL) + ':' + k[1] + (baris || BARIS_AKHIR));
+    r.setValues(r.getValues());
+  });
+}
+
+function kodeBaru_(ada) {
+  var huruf = 'abcdefghjkmnpqrstuvwxyz23456789', k;
+  do { k = ''; for (var i = 0; i < 8; i++) k += huruf.charAt(Math.floor(Math.random() * huruf.length)); } while (ada[k]);
+  return k;
+}
+
+function kelola_(sesi, req) {
+  var hariIni = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  var tgl = tanggal_(sesi, hariIni), b = bukaSheet_(tgl), ss = b.ss, ms = ss.getSheetByName('Master Supplier');
+  var ps = SpreadsheetApp.openById(PORTAL_ID);
+  if (req.aksi === 'kelolaData') return kelolaData_(ss, ms, ps);
+  if (req.aksi === 'kelolaMitra') return kelolaMitra_(sesi, req.m || {}, ss, ms, ps, hariIni);
+  if (req.aksi === 'kelolaHarga') return kelolaHarga_(sesi, req.rows || [], ss, ms, ps, hariIni);
+  if (req.aksi === 'kelolaPkg') return kelolaPkg_(sesi, req.rows || [], ss, ps);
+  if (req.aksi === 'kelolaKresek') return kelolaKresek_(sesi, req.rows || [], ps);
+  return { ok: false, pesan: 'Aksi tidak dikenal.' };
+}
+
+function kelolaData_(ss, ms, ps) {
+  var mv = ms.getRange(BARIS_AWAL, 1, BARIS_AKHIR - BARIS_AWAL + 1, 10).getValues();
+  var harga = [];
+  mv.slice(0, 17).forEach(function (r) { if (String(r[7]).trim()) harga.push([String(r[7]).trim(), Number(r[8]) || 0, Number(r[9]) || 0]); });
+  var db = dbSheet_(), dv = db ? db.getRange(DB_AWAL, 1, Math.max(1, db.getLastRow() - DB_AWAL + 1), 16).getDisplayValues() : [];
+  var kode = {}; ps.getSheetByName('Mitra').getDataRange().getDisplayValues().slice(3).forEach(function (r) { if (r[0]) kode[String(r[0]).trim()] = String(r[1]).trim(); });
+  var uk = ukuranKresek_(), mitra = [];
+  mv.forEach(function (r, i) {
+    var n = String(r[1]).trim(); if (!n) return;
+    var d = dv.filter(function (x) { return String(x[1]).trim() === n || String(x[15]).trim() === n; })[0] || [];
+    mitra.push({ nama: n, ukuran: String(r[2]), cara: String(r[5]).toUpperCase() === 'TRANSFER' ? 'Transfer' : 'Cash', status: d[3] || 'Aktif',
+      sapaan: d[12] || '', panggilan: d[13] || '', produk: d[14] || (d.length ? '' : n), wa: d[4] || '', bank: d[7] || '', rek: d[8] || '', an: d[9] || '',
+      kresek: uk[n] || UKURAN_DEFAULT, kode: kode[n] || '' });
+  });
+  var pkg = pkgBarang_(ss).map(function (x) { var r = ss.getSheetByName('Stok Packaging').getRange(x.baris, 1, 1, 9).getValues()[0]; return [x.nama, Number(r[3]) || 0, x.harga, x.batas]; });
+  var hk = hargaKresek_(), kresek = Object.keys(hk).map(Number).sort(function (a, b) { return a - b; }).map(function (u) { return [u, hk[u]]; });
+  return { ok: true, mitra: mitra, harga: harga, pkg: pkg, kresek: kresek };
+}
+
+function kelolaMitra_(sesi, m, ss, ms, ps, hariIni) {
+  var nama = susunNama_(m.sapaan, m.panggilan, m.produk), lama = String(m.lama || '').trim();
+  if (!nama) return { ok: false, pesan: 'Isi nama panggilan atau produk dulu.' };
+  var harga = kelolaData_(ss, ms, ps).harga.map(function (h) { return h[0]; });
+  if (harga.indexOf(m.ukuran) < 0) return { ok: false, pesan: 'Ukuran tidak dikenal.' };
+  var cara = m.cara === 'Transfer' ? 'TRANSFER' : 'CASH', status = m.status === 'Berhenti' ? 'Berhenti' : 'Aktif', kres = Number(m.kresek) || UKURAN_DEFAULT;
+  var nm = ms.getRange(BARIS_AWAL, 2, BARIS_AKHIR - BARIS_AWAL + 1, 1).getDisplayValues().map(function (r) { return String(r[0]).trim(); });
+  var dobel = nm.some(function (n) { return n === nama && n !== lama; });
+  if (dobel) return { ok: false, pesan: 'Nama "' + nama + '" sudah dipakai mitra lain. Tambahkan pembeda, misalnya produknya.' };
+  var mitraSh = ps.getSheetByName('Mitra'), mv = mitraSh.getDataRange().getDisplayValues(), kodeAda = {};
+  mv.forEach(function (r) { if (r[1]) kodeAda[String(r[1]).trim()] = 1; });
+  var db = dbSheet_(), r, kode = '';
+  if (lama) {
+    var i = nm.indexOf(lama); if (i < 0) return { ok: false, pesan: 'Mitra tidak ditemukan di file minggu ini. Muat ulang.' };
+    r = BARIS_AWAL + i;
+    var sebelum = ms.getRange(r, 2, 1, 5).getDisplayValues()[0];
+    if (sebelum[1] !== m.ukuran) kunciLewat_(ss, hariIni, 'C:E', r);   // ukuran berubah: hari lalu tetap pakai harga lama
+    ms.getRange(r, 2, 1, 2).setValues([[nama, m.ukuran]]); ms.getRange(r, 6).setValue(cara);
+    if (nama !== lama) {
+      // Ganti nama di semua tempat yang mencocokkan nama: Portal Mitra (kode tetap), Ukuran Kresek, catatan packaging minggu ini
+      for (var a = 3; a < mv.length; a++) if (String(mv[a][0]).trim() === lama) { mitraSh.getRange(a + 1, 1).setValue(nama); kode = mv[a][1]; }
+      var rl = ps.getSheetByName('Riwayat Nama') || ps.insertSheet('Riwayat Nama');
+      if (rl.getLastRow() === 0) rl.appendRow(['Nama lama', 'Nama baru', 'Tanggal']);
+      rl.appendRow([lama, nama, hariIni]);
+      var sp = ss.getSheetByName('Stok Packaging');
+      if (sp) { var lg = sp.getRange(LOG_AWAL, 2, LOG_AKHIR - LOG_AWAL + 1, 1).getValues(); lg.forEach(function (x, k) { if (String(x[0]).trim() === lama) sp.getRange(LOG_AWAL + k, 2).setValue(nama); }); }
+    }
+  } else {
+    var kosong = nm.indexOf(''); if (kosong < 0) return { ok: false, pesan: 'Tabel mitra minggu ini penuh (100 baris). Kabari Claude.' };
+    r = BARIS_AWAL + kosong;
+    ms.getRange(r, 2, 1, 3).setValues([[nama, m.ukuran, 0]]); ms.getRange(r, 6).setValue(cara);
+    kode = kodeBaru_(kodeAda);
+    mitraSh.appendRow([nama, kode, 'https://pusatjajananaajidun.github.io/aplikasi-lapak/mitra.html?k=' + kode]);
+  }
+  // Database Mitra (sumber untuk file minggu depan)
+  if (db) {
+    var dr = lama ? dbBaris_(db, lama) : 0;
+    if (!dr) { dr = Math.max(db.getLastRow() + 1, DB_AWAL); db.getRange(dr, 1).setValue(dr - DB_AWAL + 1); db.getRange(dr, 16).setValue(nama); }
+    var bCel = db.getRange(dr, 2);
+    if (!bCel.getFormula()) {
+      var atas = dr > DB_AWAL ? db.getRange(dr - 1, 2).getFormulaR1C1() : '';
+      if (atas && !lama) bCel.setFormulaR1C1(atas); else bCel.setValue(nama);
+    }
+    db.getRange(dr, 3, 1, 3).setValues([[m.ukuran, status, m.wa || '']]);
+    db.getRange(dr, 7, 1, 4).setValues([[m.cara === 'Transfer' ? 'Transfer' : 'Cash', m.bank || '', m.rek || '', m.an || '']]);
+    db.getRange(dr, 13, 1, 3).setValues([[m.sapaan || '', m.panggilan || '', m.produk || '']]);
+  }
+  // Ukuran kresek
+  var ks = ps.getSheetByName('Ukuran Kresek'), kv = ks.getDataRange().getDisplayValues(), ada = 0;
+  for (var q = 1; q < kv.length; q++) if (String(kv[q][0]).trim() === (lama || nama) || String(kv[q][0]).trim() === nama) { ks.getRange(q + 1, 1, 1, 2).setValues([[nama, kres]]); ada = 1; break; }
+  if (!ada) { var kr = 2; while (String(ks.getRange(kr, 1).getValue()).trim()) kr++; ks.getRange(kr, 1, 1, 2).setValues([[nama, kres]]); }
+  catatLog_(sesi, hariIni, nama, lama ? 'ubah mitra' : 'mitra baru', lama || '', nama + ' · ' + m.ukuran + ' · ' + m.cara + ' · ' + status);
+  return { ok: true, nama: nama, kode: kode, link: kode ? 'https://pusatjajananaajidun.github.io/aplikasi-lapak/mitra.html?k=' + kode : '' };
+}
+
+function kelolaHarga_(sesi, rows, ss, ms, ps, hariIni) {
+  var bersih = rows.filter(function (x) { return String(x[0] || '').trim(); }).map(function (x) { return [String(x[0]).trim(), Math.round(Number(x[1]) || 0), Math.round(Number(x[2]) || 0)]; });
+  if (!bersih.length || bersih.length > 17) return { ok: false, pesan: 'Tabel harga tidak valid (maksimal 17 ukuran).' };
+  if (bersih.some(function (x) { return x[1] <= 0 || x[2] <= 0 || x[1] > x[2]; })) return { ok: false, pesan: 'Harga setor harus lebih dari 0 dan tidak boleh lebih besar dari harga jual.' };
+  var dipakai = ms.getRange(BARIS_AWAL, 2, BARIS_AKHIR - BARIS_AWAL + 1, 2).getDisplayValues().filter(function (r) { return String(r[0]).trim(); }).map(function (r) { return String(r[1]).trim(); });
+  var hilang = dipakai.filter(function (u, i) { return u && dipakai.indexOf(u) === i && !bersih.some(function (x) { return x[0] === u; }); });
+  if (hilang.length) return { ok: false, pesan: 'Ukuran ' + hilang.join(', ') + ' masih dipakai mitra. Ganti dulu ukuran mitranya sebelum menghapus.' };
+  kunciLewat_(ss, hariIni, 'D:E');   // semua mitra: hari lalu tetap pakai harga lama
+  var isi = []; for (var i = 0; i < 17; i++) isi.push(bersih[i] || ['', '', '']);
+  ms.getRange(BARIS_AWAL, 8, 17, 3).setValues(isi);
+  catatLog_(sesi, hariIni, '-', 'ubah harga setor', '', bersih.map(function (x) { return x[0] + ' ' + x[1] + '/' + x[2]; }).join(', '));
+  return { ok: true };
+}
+
+function kelolaPkg_(sesi, rows, ss, ps) {
+  var sp = ss.getSheetByName('Stok Packaging'); if (!sp) return { ok: false, pesan: 'Sheet Stok Packaging tidak ada.' };
+  var hariIni = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  // Kunci harga di catatan yang sudah ada (kolom E-G Tabel 2), supaya harga baru hanya berlaku ke depan
+  var lg = sp.getRange(LOG_AWAL, 3, LOG_AKHIR - LOG_AWAL + 1, 1).getValues();
+  lg.forEach(function (x, k) { if (String(x[0]).trim()) { var c = sp.getRange(LOG_AWAL + k, 5, 1, 3); c.setValues(c.getValues()); } });
+  var t = sp.getRange(3, 1, 8, 9).getValues();
+  rows.forEach(function (x) {
+    var n = String(x[0] || '').trim(); if (!n) return;
+    var i = -1; for (var k = 0; k < t.length; k++) if (String(t[k][0]).trim() === n) { i = k; break; }
+    if (i < 0) { for (k = 0; k < t.length; k++) if (!String(t[k][0]).trim()) { i = k; break; } if (i < 0) return; sp.getRange(3 + i, 1).setValue(n); sp.getRange(3 + i, 3).setValue(0); t[i][0] = n; }
+    sp.getRange(3 + i, 4, 1, 2).setValues([[Math.round(Number(x[1]) || 0), Math.round(Number(x[2]) || 0)]]);
+    sp.getRange(3 + i, 9).setValue(Math.round(Number(x[3]) || 0));
+  });
+  catatLog_(sesi, hariIni, '-', 'ubah harga packaging', '', rows.map(function (x) { return x[0] + ' ' + x[2]; }).join(', '));
+  return { ok: true };
+}
+
+function kelolaKresek_(sesi, rows, ps) {
+  var ks = ps.getSheetByName('Ukuran Kresek'), hariIni = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  var bersih = rows.filter(function (x) { return Number(x[0]) > 0 && Number(x[1]) > 0; }).map(function (x) { return [Math.round(Number(x[0])), Math.round(Number(x[1]))]; });
+  if (!bersih.length) return { ok: false, pesan: 'Tabel kresek kosong.' };
+  ks.getRange('D2:E30').clearContent();
+  ks.getRange(2, 4, bersih.length, 2).setValues(bersih);
+  catatLog_(sesi, hariIni, '-', 'ubah harga kresek', '', bersih.map(function (x) { return x[0] + '=' + x[1]; }).join(', '));
+  return { ok: true };
+}
+
+function catatLog_(sesi, iso, nama, jenis, sebelum, sesudah) {
+  var ps = SpreadsheetApp.openById(PORTAL_ID), ls = ps.getSheetByName('Log Aplikasi');
+  if (!ls) { ls = ps.insertSheet('Log Aplikasi'); ls.appendRow(['Waktu', 'Petugas', 'Tanggal', 'Mitra', 'Jenis', 'Sebelum', 'Sesudah']); }
+  ls.appendRow([new Date(), sesi.nama, iso, nama, jenis, sebelum, sesudah]);
 }
 
 /* ---------- Pemasangan pertama (jalankan sekali dari editor) ---------- */

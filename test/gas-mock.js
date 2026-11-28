@@ -7,17 +7,19 @@ function Sheet(name, cells) {
 }
 Sheet.prototype.getName = function () { return this.name; };
 Sheet.prototype.setFrozenRows = function () {};
+Sheet.prototype.getLastColumn = function () { return 16; };
 Sheet.prototype.cell = function (r, c) { return this.c[r + ',' + c] || (this.c[r + ',' + c] = { v: '' }); };
 Sheet.prototype.getRange = function (a, b, n, m) {
   let r, c; if (typeof a === 'string') { if (/^[A-Z]+:[A-Z]+$/.test(a)) { const [c1, c2] = a.split(':').map(col), sh0 = this, o = { setNumberFormat() { return o; }, clearDataValidations() { return o; }, clearContent() { Object.keys(sh0.c).forEach(k => { const cc = +k.split(',')[1]; if (cc >= c1 && cc <= c2) delete sh0.c[k]; }); return o; } }; return o; } [r, c, n, m] = a1(a); } else { r = a; c = b; n = n == null ? 1 : n; m = m == null ? 1 : m; }
-  const sh = this, grid = f => Array.from({ length: n }, (_, i) => Array.from({ length: m }, (_, j) => f(sh.cell(r + i, c + j))));
+  const sh = this, mm = m, grid = f => Array.from({ length: n }, (_, i) => Array.from({ length: m }, (_, j) => f(sh.cell(r + i, c + j))));
   const rg = {
     getValues: () => grid(x => x.v), getDisplayValues: () => grid(x => String(x.v)),
     getValue: () => sh.cell(r, c).v, getDisplayValue: () => String(sh.cell(r, c).v),
     setValue: v => { Object.assign(sh.cell(r, c), { v, f: null }); if ((c === 6 || c === 7) && r >= 4) sh.cell(r, 8).v = Math.max(0, (Number(sh.cell(r, 6).v) || 0) - (Number(sh.cell(r, 7).v) || 0)); }, // tiruan rumus H = MAX(0, F - G)
     setFormula: f => { Object.assign(sh.cell(r, c), { f, v: '#F' }); },
     setValues: vs => { vs.forEach((row, i) => row.forEach((v, j) => Object.assign(sh.cell(r + i, c + j), { v, f: null }))); return rg; },
-    setFontWeight: () => rg, setDataValidation: () => rg,
+    setFontWeight: () => rg, setDataValidation: () => rg, clearContent: () => { for (let i = 0; i < n; i++) for (let j = 0; j < mm; j++) sh.cell(r + i, c + j).v = ''; return rg; },
+    getFormula: () => sh.cell(r, c).f || '', getFormulaR1C1: () => sh.cell(r, c).f || '', setFormulaR1C1: f => { Object.assign(sh.cell(r, c), { f }); return rg; },
     setFormulas: fs => fs.forEach((row, i) => row.forEach((f, j) => Object.assign(sh.cell(r + i, c + j), { f }))),
   };
   return rg;
@@ -38,7 +40,8 @@ SS.prototype.insertSheet = function (n) { const s = new Sheet(n); this.sh.push(s
 const hari = ['Sabtu (28 Nov)', 'Minggu (29 Nov)', 'Senin (30 Nov)', 'Selasa (1 Des)', 'Rabu (2 Des)', 'Kamis (3 Des)', 'Jumat (4 Des)'];
 const mitra = [['Pa Yoga', 9000, 'CASH'], ['Ibu Risma (Katsu)', 8500, 'CASH'], ['Teh Dini (Bolen)', 8500, 'TRANSFER']];
 const master = new Sheet('Master Supplier');
-mitra.forEach((m, i) => { master.cell(4 + i, 2).v = m[0]; master.cell(4 + i, 6).v = m[2]; });
+mitra.forEach((m, i) => { master.cell(4 + i, 2).v = m[0]; master.cell(4 + i, 3).v = i === 1 ? 'Large' : 'Extra Large'; master.cell(4 + i, 6).v = m[2]; });
+[['Extra Large', 9000, 10000], ['Large', 8500, 10000], ['Standard', 8000, 10000]].forEach((h, i) => { master.cell(4 + i, 8).v = h[0]; master.cell(4 + i, 9).v = h[1]; master.cell(4 + i, 10).v = h[2]; });
 const sheets = hari.map((h, di) => {
   const s = new Sheet(h); s.cell(3, 13).v = 'Total Tagihan';
   mitra.forEach((m, i) => { const r = 4 + i; s.cell(r, 2).v = m[0]; s.cell(r, 4).v = m[1]; s.cell(r, 8).v = di < 6 ? 30 : 0; s.cell(r, 12).v = 0; });
@@ -59,6 +62,11 @@ const arsipSh = new Sheet('Untitled');
  [new Date(2026, 10, 21), 'Ibu Risma', 'Large', 20, 2, 18, 153000],
  [new Date(2026, 10, 25), 'Pa Yoga', 'Extra Large', 99, 0, 99, 891000]].forEach(r => arsipSh.appendRow(r));
 const arsip = new SS('ARSIP', 'Arsip Penjualan Harian', [arsipSh]);
+const dbSh = new Sheet('Data Mitra');
+[['DATABASE MITRA'], ['ket'], [''], ['grup'], ['No', 'Nama Mitra', 'Ukuran', 'Status Mitra', 'No WhatsApp', 'Chat', 'Cara Bayar', 'Bank', 'Rek', 'Atas Nama', 'Kelengkapan', 'Catatan', 'Sapaan', 'Nama Panggilan', 'Produk', 'Nama di Laporan Lama'],
+ [1, 'Pa Yoga', 'Extra Large', 'Aktif', '', '', 'Cash', '', '', '', '', '', 'Pa', 'Yoga', '', 'Pa Yoga'],
+ [2, 'Ibu Risma (Katsu)', 'Large', 'Aktif', '', '', 'Cash', '', '', '', '', '', 'Ibu', 'Risma', 'Katsu', 'Ibu Risma (Katsu)']].forEach(r => dbSh.appendRow(r));
+const database = new SS('DB', 'Database Mitra', [dbSh]);
 const petugas = new Sheet('Petugas'); [['Nama', 'PIN', 'Peran', 'Status'], ['Aa (Owner)', '123456', 'owner', 'Aktif'], ['Rama', '2222', 'petugas', 'Aktif'], ['Om Toni', '3333', 'petugas', 'Nonaktif'], ['Ujang', '4444', 'petugas', 'Aktif']].forEach(r => petugas.appendRow(r));
 const ukuran = new Sheet('Ukuran Kresek'); [['Nama', 'Ukuran'], ['Ibu Risma (Katsu)', 26]].forEach(r => ukuran.appendRow(r));
 const kodeMitra = new Sheet('Mitra'); [['URL portal', ''], ['', ''], ['Nama di spreadsheet', 'Kode'], ['Pa Yoga', 'au9szb25'], ['Ibu Risma (Katsu)', 'dk7yf6cp'], ['Teh Dini (Bolen)', 'urjpeuc6']].forEach(r => kodeMitra.appendRow(r));
@@ -68,7 +76,7 @@ let now = new Date(2026, 11, 4, 12, 0); // Jumat 4 Des jam 12
 const setNow = d => { now = d; };
 const store = {};
 const ctx = {
-  SpreadsheetApp: { newDataValidation: () => { const b = { requireValueInList: () => b, setAllowInvalid: () => b, build: () => ({}) }; return b; }, openById: id => id === 'LAP' ? lap : id === 'OLD' ? lama : id === '1D_fhS4M2AtS4Xg6l2HiJ_kdASU6liMFsSiVG5pTl4Qk' ? arsip : portal, open: f => f.ss, flush() {} },
+  SpreadsheetApp: { newDataValidation: () => { const b = { requireValueInList: () => b, setAllowInvalid: () => b, build: () => ({}) }; return b; }, openById: id => id === 'LAP' ? lap : id === 'OLD' ? lama : id === '1D_fhS4M2AtS4Xg6l2HiJ_kdASU6liMFsSiVG5pTl4Qk' ? arsip : id === '123WM_ptvSpmihW_ozPfAXf02ZX22lencyYPx7cqprYM' ? database : portal, open: f => f.ss, flush() {} },
   DriveApp: { getFolderById: () => ({ searchFiles: () => { let i = 0; return { hasNext: () => i < files.length, next: () => files[i++] }; } }) },
   CacheService: { getScriptCache: () => ({ get: k => store[k] || null, put: (k, v) => store[k] = v, remove: k => delete store[k] }) },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
@@ -83,4 +91,4 @@ vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(__dirname + '/../apps-script/Code.gs', 'utf8'), ctx);
 const post = o => ctx.doPost({ postData: { contents: JSON.stringify(o) } });
 
-module.exports = { ctx, lap, portal, post, Sheet, setNow };
+module.exports = { ctx, lap, portal, post, Sheet, setNow, database };

@@ -76,7 +76,9 @@ const srv = http.createServer((req, res) => {
 
   // Packaging: Pa Yoga ambil 3 pack Sumo 500, potong setoran besok
   await p.click('#t-pkg');
-  await p.selectOption('#pk-mitra', { label: 'Pa Yoga' });
+  await p.fill('#pk-q', 'yog');
+  await p.click('[data-pm="4"]');
+  assert.ok((await p.innerText('#pkg')).includes('Ganti'), 'mitra terpilih lewat pencarian');
   await p.click('[data-b="Sumo Thinwall 500 ml"]');
   const jp = p.locator('#pkg .m').first().locator('input'); await jp.fill('3'); await jp.press('Enter');
   assert.ok((await p.innerText('#pkg')).includes('Rp 75.000'), 'total 3 x 25.000');
@@ -100,6 +102,25 @@ const srv = http.createServer((req, res) => {
   await p.waitForFunction(() => window.__lapak.S.antre.length === 0, null, { timeout: 5000 });
   assert.strictEqual(sp.cell(5, 3).v, 16 + (Number(sp.cell(5, 7).v) || 0), 'stok awal disesuaikan dari hitungan fisik');
   await p.screenshot({ path: path.join(__dirname, 'layar-packaging.png'), fullPage: true });
+
+  // Menu Kelola: petugas tidak melihatnya
+  assert.strictEqual(await p.locator('#t-kelola').count(), 0, 'petugas tidak punya tab Kelola');
+  // Owner: buka Kelola, tambah mitra baru
+  await p.click('#keluar').catch(() => {});
+  await p.evaluate(() => { localStorage.clear(); });
+  await p.goto(url);
+  for (const k of '123456') await p.click(`[data-k="${k}"]`);
+  await p.click('[data-k="OK"]');
+  await p.waitForSelector('#t-kelola');
+  await p.click('#t-kelola');
+  await p.waitForSelector('#k-baru');
+  await p.click('#k-baru');
+  await p.selectOption('#k-sp', 'Teh'); await p.fill('#k-pg', 'Sari'); await p.fill('#k-pr', 'Lumpia');
+  assert.strictEqual(await p.innerText('#k-nm'), 'Teh Sari (Lumpia)');
+  await p.click('#k-simpan');
+  await p.waitForSelector('#k-salin', { timeout: 5000 });
+  assert.ok(lap.getSheetByName('Master Supplier').getDataRange().getValues().some(r => r[1] === 'Teh Sari (Lumpia)'), 'mitra baru masuk Master Supplier');
+  await p.screenshot({ path: path.join(__dirname, 'layar-kelola.png'), fullPage: true });
 
   // Lebar halaman pas di HP
   assert.strictEqual(await p.evaluate(() => document.documentElement.scrollWidth), 390);

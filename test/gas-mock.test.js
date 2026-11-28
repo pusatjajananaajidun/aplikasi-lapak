@@ -153,3 +153,51 @@ const sp11 = lap10.getSheetByName('Stok Packaging'); sp11.cell(3, 7).v = 5; // s
 post({ aksi: 'simpan', token: R11.token, ops: [{ id: 'o1', jenis: 'opname', barang: 'Freshware Thinwall 500 ml', sisa: 30 }] });
 assert.strictEqual(sp11.cell(3, 3).v, 35, 'stok awal = sisa fisik 30 + terjual 5');
 console.log('Uji riwayat arsip & hitung stok lulus');
+
+// 12. Menu Kelola (owner)
+const { database: db12, setNow: sn12, portal: portal12 } = require('./gas-mock');
+sn12(new Date(2026, 11, 2, 10, 0)); // Rabu 2 Des
+c9.CacheService.getScriptCache().remove('gagal');
+const OW = post({ aksi: 'login', pin: '123456' }), PT = post({ aksi: 'login', pin: '2222' });
+assert.strictEqual(post({ aksi: 'kelolaData', token: PT.token }).ok, false, 'petugas tidak boleh buka Kelola');
+const KD = post({ aksi: 'kelolaData', token: OW.token });
+assert.ok(KD.ok, KD.pesan); assert.strictEqual(KD.harga.length, 3);
+assert.ok(KD.mitra.find(x => x.nama === 'Ibu Risma (Katsu)' && x.sapaan === 'Ibu' && x.kresek === 26));
+// ubah ukuran Ibu Risma: hari lalu dikunci, hari ini tetap rumus
+const lap12 = require('./gas-mock').lap;
+const sab = lap12.getSheetByName('Sabtu (28 Nov)'), rab12 = lap12.getSheetByName('Rabu (2 Des)');
+sab.cell(5, 4).f = '=VLOOKUP'; rab12.cell(5, 4).f = '=VLOOKUP';
+const UB = post({ aksi: 'kelolaMitra', token: OW.token, m: { lama: 'Ibu Risma (Katsu)', sapaan: 'Ibu', panggilan: 'Risma', produk: 'Katsu', ukuran: 'Extra Large', kresek: 26, cara: 'Cash', status: 'Aktif' } });
+assert.ok(UB.ok, UB.pesan);
+assert.strictEqual(lap12.getSheetByName('Master Supplier').cell(5, 3).v, 'Extra Large');
+assert.ok(!sab.cell(5, 4).f, 'Sabtu (sudah lewat) dikunci jadi nilai');
+assert.strictEqual(rab12.cell(5, 4).f, '=VLOOKUP', 'hari ini tetap pakai rumus');
+assert.strictEqual(db12.getSheetByName('Data Mitra').cell(7, 3).v, 'Extra Large', 'Database ikut diubah');
+// ganti nama Pa Yoga -> Pa Yoga (Gorengan): kode tetap, riwayat lama tetap tampil
+const GN = post({ aksi: 'kelolaMitra', token: OW.token, m: { lama: 'Pa Yoga', sapaan: 'Pa', panggilan: 'Yoga', produk: 'Gorengan', ukuran: 'Extra Large', kresek: 18, cara: 'Cash', status: 'Aktif' } });
+assert.ok(GN.ok, GN.pesan); assert.strictEqual(GN.nama, 'Pa Yoga (Gorengan)'); assert.strictEqual(GN.kode, 'au9szb25');
+assert.strictEqual(lap12.getSheetByName('Master Supplier').cell(4, 2).v, 'Pa Yoga (Gorengan)');
+c9.CacheService.getScriptCache().remove('arsip:2026-12-02');
+const MG = post({ aksi: 'mitra', k: 'au9szb25' });
+assert.ok(MG.ok && MG.minggu.flatMap(w => w.hari).some(h => h.iso === '2026-11-20'), 'riwayat dengan nama lama tetap tampil');
+// nama kembar ditolak
+assert.strictEqual(post({ aksi: 'kelolaMitra', token: OW.token, m: { sapaan: 'Pa', panggilan: 'Yoga', produk: 'Gorengan', ukuran: 'Large', cara: 'Cash' } }).ok, false);
+// mitra baru
+const MB = post({ aksi: 'kelolaMitra', token: OW.token, m: { sapaan: 'Teh', panggilan: 'Rina', produk: 'Cireng', ukuran: 'Standard', kresek: 18, cara: 'Transfer', status: 'Aktif' } });
+assert.ok(MB.ok, MB.pesan); assert.ok(/^[a-z0-9]{8}$/.test(MB.kode)); assert.ok(MB.link.endsWith('?k=' + MB.kode));
+assert.strictEqual(lap12.getSheetByName('Master Supplier').cell(7, 2).v, 'Teh Rina (Cireng)');
+assert.strictEqual(lap12.getSheetByName('Master Supplier').cell(7, 6).v, 'TRANSFER');
+assert.ok(portal12.getSheetByName('Mitra').getDataRange().getValues().some(r => r[0] === 'Teh Rina (Cireng)' && r[1] === MB.kode));
+assert.ok(db12.getSheetByName('Data Mitra').getDataRange().getValues().some(r => r[12] === 'Teh' && r[13] === 'Rina' && r[6] === 'Transfer'));
+// harga setor
+assert.strictEqual(post({ aksi: 'kelolaHarga', token: OW.token, rows: [['Large', 11000, 10000]] }).ok, false, 'setor > jual ditolak');
+const HG = post({ aksi: 'kelolaHarga', token: OW.token, rows: [['Extra Large', 9000, 10000], ['Large', 8700, 10000], ['Standard', 8000, 10000], ['Medium', 4500, 5000]] });
+assert.ok(HG.ok, HG.pesan); assert.strictEqual(lap12.getSheetByName('Master Supplier').cell(5, 9).v, 8700); assert.strictEqual(lap12.getSheetByName('Master Supplier').cell(7, 8).v, 'Medium');
+// packaging & kresek
+const PK = post({ aksi: 'kelolaPkg', token: OW.token, rows: [['Sumo Thinwall 500 ml', 23625, 26000, 20], ['Sumo Thinwall 650 ml', 25125, 27000, 6]] });
+assert.ok(PK.ok, PK.pesan);
+const sp12 = lap12.getSheetByName('Stok Packaging');
+assert.strictEqual(sp12.cell(5, 5).v, 26000); assert.ok([4, 6, 7, 8, 9, 10].some(r => sp12.cell(r, 1).v === 'Sumo Thinwall 650 ml'), 'barang baru masuk baris kosong');
+const KR = post({ aksi: 'kelolaKresek', token: OW.token, rows: [[15, 65], [18, 90], [24, 125], [26, 160]] });
+assert.ok(KR.ok); assert.strictEqual(post({ aksi: 'mitra', k: 'dk7yf6cp' }).ukuran['Ibu Risma (Katsu)'].harga, 160);
+console.log('Uji menu Kelola lulus');
