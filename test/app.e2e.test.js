@@ -55,7 +55,7 @@ const srv = http.createServer((req, res) => {
   const teks = await baris().innerText();
   assert.ok(teks.includes('Rp 306.000'), teks);
   assert.ok(teks.includes('− Rp 18.000'), teks);
-  assert.ok(teks.includes('Sudah dibayar Rp 288.000'), teks);
+  assert.ok(teks.toLowerCase().includes('sudah dibayar rp 288.000'), teks);
   assert.strictEqual(jum.cell(4, 18).v, 18000, 'kresek tertulis di kolom R');
 
   // Sinyal putus: bayar tetap tercatat di HP, terkirim setelah sinyal kembali
@@ -84,6 +84,7 @@ const srv = http.createServer((req, res) => {
   assert.ok((await p.innerText('#pkg')).includes('Rp 75.000'), 'total 3 x 25.000');
   assert.ok((await p.innerText('#pkg')).includes('Perlu restock'), 'peringatan restock');
   await p.click('#pk-simpan');
+  await p.waitForTimeout(800); // tombol tampil "✓ Tersimpan" dulu sebelum menyimpan
   await p.waitForFunction(() => window.__lapak.S.antre.length === 0, null, { timeout: 5000 });
   const sp = lap.getSheetByName('Stok Packaging');
   const brsPkg = [25, 26, 27, 28].find(r => sp.cell(r, 2).v === 'Pa Yoga' && sp.cell(r, 4).v === 3);

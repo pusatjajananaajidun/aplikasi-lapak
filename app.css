@@ -102,3 +102,65 @@ details summary{cursor:pointer;margin-bottom:8px}
 .ktab th{font-size:11.5px;color:var(--muted);text-align:left;padding:6px 3px;border-bottom:1px solid var(--line)}
 .ktab td{padding:5px 3px;border-bottom:1px solid var(--line)}
 .ktab input{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+
+/* ===== Merek Pusat Jajanan Aa Jidun: merah-putih, logo, gerak ringan (hanya transform & opacity) ===== */
+:root{
+  --leaf:#E81014; --leaf-soft:#FDECEC; --merah-tua:#B60C10; --bg:#FBF6F5; --ink:#2A1516; --muted:#7A6162; --line:#F0DEDD;
+  --fri:#FDECEC; --fri-line:#F5C9C9; --sheen:rgba(255,255,255,.6);
+  --fd:"Oswald","Arial Narrow",sans-serif; --fb:"Inter","Segoe UI",Roboto,system-ui,sans-serif;
+  --dur:.18s; --dur-base:.4s; --ease:cubic-bezier(.22,1,.36,1);
+}
+@media (prefers-color-scheme: dark){:root{
+  --leaf:#FF4A4E; --leaf-soft:#3A1A1B; --merah-tua:#9E0A0D; --bg:#160E0F; --card:#211617; --ink:#F3E9E9; --muted:#B39C9D; --line:#3A2829;
+  --fri:#2E1718; --fri-line:#5A2A2B; --sheen:rgba(255,255,255,.08)}}
+body{font-family:var(--fb)}
+h1,.mh b,.m > b,.pin h1{font-family:var(--fd);letter-spacing:.02em}
+.mh b{font-size:17px}
+/* pita merah dengan logo */
+.band{background:#E81014;color:#fff;border-radius:16px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;
+  background-image:radial-gradient(circle at 100% 0,rgba(255,255,255,.14) 0 34%,transparent 35%)}
+.band img{height:40px;width:auto;display:block}
+.band .who{text-align:right;line-height:1.25;min-width:0}
+.band .who b{font-family:var(--fd);font-size:16px;letter-spacing:.03em;text-transform:uppercase;display:block}
+.band .who small{font-size:12px;opacity:.9}
+.band .act{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
+.band .btn-s{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.35);color:#fff;padding:5px 9px}
+.pin .logo{background:#E81014;border-radius:14px;padding:12px 16px}
+.pin .logo img{height:44px;display:block}
+.dots span{border-color:#E81014}.dots span.on{background:#E81014}
+/* status kirim tetap hijau (sudah aman) */
+.sync{background:transparent;color:var(--ok);padding:0 2px}
+.sync.wait{background:var(--warn-soft);color:var(--warn);padding:9px 12px}
+/* tab: kotak merah penuh */
+.tabs{background:transparent;border:0;padding:0;gap:6px}
+.tab{border:1px solid var(--line);background:var(--card);border-radius:12px;font-family:var(--fd);font-weight:500;text-transform:uppercase;letter-spacing:.03em;font-size:14px;transition:transform var(--dur) var(--ease),background-color var(--dur),color var(--dur)}
+.tab[aria-selected="true"]{background:#E81014;border-color:#E81014;color:#fff}
+.seg3 button.on{background:var(--leaf-soft);color:#E81014}
+/* tombol utama: merah tebal, ada bayangan, ambles saat ditekan */
+.pay{background:#E81014;color:#fff;font-family:var(--fd);font-size:17px;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 3px 0 var(--merah-tua);position:relative;overflow:hidden}
+.pay:disabled{box-shadow:none}
+.pay.done{background:var(--ok);box-shadow:0 3px 0 #145a30}
+.pay.done span,.tag.ok{animation:pop var(--dur-base) var(--ease)}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform var(--dur) var(--ease)}
+.pay:active,.hold:active,.step button:active,.tab:active,.btn-s:active,.pk-c:active{transform:scale(.96)}
+.pk-b:active,.pk-hasil button:active{transform:scale(.98)}
+@media (hover:hover) and (pointer:fine){ .pk-b:hover,.m:hover{border-color:#E81014} .pk-b:hover{transform:translateY(-2px)} .pay:hover{transform:translateY(-1px)} }
+.pk-b{position:relative}
+.pk-b.on{border-color:#E81014;background:var(--leaf-soft);color:#E81014}
+.pk-b.on::after{content:"✓";position:absolute;top:-8px;right:-8px;width:22px;height:22px;border-radius:50%;background:#E81014;color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center;animation:pop var(--dur-base) var(--ease)}
+.pk-c.on{border-color:#E81014;background:var(--leaf-soft);color:#E81014}
+.calc .r.tot span:last-child{font-family:var(--fd);font-size:22px}
+.row.minus span:last-child,.calc .r.minus span:last-child{color:#E81014}
+@keyframes pop{from{transform:scale(.5);opacity:0}}
+/* kartu muncul berurutan waktu pindah tab */
+#app.anim .m,#app.anim .sk-card{animation:rise var(--dur-base) var(--ease) both}
+#app.anim .list > :nth-child(2){animation-delay:45ms}#app.anim .list > :nth-child(3){animation-delay:90ms}#app.anim .list > :nth-child(4){animation-delay:135ms}#app.anim .list > :nth-child(n+5){animation-delay:180ms}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+/* skeleton shimmer saat memuat */
+.sk-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.sk{position:relative;overflow:hidden;background:var(--line);border-radius:8px}
+.sk::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,var(--sheen),transparent);animation:shim 1.2s var(--ease) infinite}
+@keyframes shim{to{transform:translateX(100%)}}
+.toast{transition:opacity var(--dur-base),transform var(--dur-base) var(--ease);transform:translate(-50%,16px)}
+.toast.show{transform:translate(-50%,0)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

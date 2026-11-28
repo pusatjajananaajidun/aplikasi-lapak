@@ -126,7 +126,7 @@
     var dots = ""; for (var i = 0; i < 6; i++) dots += '<span class="' + (i < S.pin.length ? "on" : "") + '"></span>';
     var keys = "";
     ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "OK"].forEach(function (k) { keys += '<button type="button" data-k="' + k + '" aria-label="' + (k === "⌫" ? "Hapus" : k) + '">' + k + '</button>'; });
-    a.innerHTML = '<div class="pin"><h1>Lapak Pasir Koja</h1><p class="hint">Masukkan PIN kamu, lalu pencet OK</p><div class="dots">' + dots +
+    a.innerHTML = '<div class="pin"><div class="logo"><img src="logo-putih.png" alt="Pusat Jajanan Aa Jidun"></div><h1>Lapak Pasir Koja</h1><p class="hint">Masukkan PIN kamu, lalu pencet OK</p><div class="dots">' + dots +
       '</div><div class="err">' + esc(S.err) + '</div><div class="keys">' + keys + '</div></div>';
     a.querySelectorAll("[data-k]").forEach(function (b) {
       b.onclick = function () {
@@ -214,13 +214,13 @@
     var n = S.antre.length;
     var sync = n ? n + " data belum terkirim" + (S.offline ? " · terkirim sendiri waktu sinyal kembali" : " · mengirim…")
                  : S.offline ? "Sinyal putus · input tetap bisa" : S.muat ? "Memuat data…" : "Semua data sudah terkirim";
-    var h = '<div class="top"><div><h1>Halo, ' + esc(S.sesi.nama) + '</h1><small>' + (D ? esc(D.sheet) + (D.kresek ? " · tutup buku" : "") : "") + '</small></div>' +
-      '<div class="topb"><button type="button" class="btn-s" id="muat" aria-label="Muat ulang">↻</button><button type="button" class="btn-s" id="keluar">Keluar</button></div></div>';
+    var h = '<div class="band"><img src="logo-putih.png" alt="Pusat Jajanan Aa Jidun"><div class="who"><b>Halo, ' + esc(S.sesi.nama) + '</b><small>' + (D ? esc(D.sheet) + (D.kresek ? " · tutup buku" : "") : "Lapak Pasir Koja") + '</small>' +
+      '<div class="act"><button type="button" class="btn-s" id="muat" aria-label="Muat ulang">↻</button><button type="button" class="btn-s" id="keluar">Keluar</button></div></div></div>';
     if (owner && D) h += '<label class="datepick">Tanggal <input type="date" id="tgl" value="' + D.tanggal + '"></label>';
     if (D && D.tanggal !== D.hariIni) h += '<div class="banner">Kamu sedang membuka tanggal ' + esc(D.sheet) + ', bukan hari ini.</div>';
     h += '<div class="sync' + (n || S.offline ? " wait" : "") + '"><i></i><span>' + sync + '</span></div>';
     if (S.pesan) h += '<div class="banner">' + esc(S.pesan) + '</div>';
-    if (!D) { a.innerHTML = h + '<p class="hint">' + (S.offline ? "Belum ada data tersimpan di HP ini. Sambungkan internet dulu." : "Memuat…") + '</p>'; ikatAtas(); return; }
+    if (!D) { a.innerHTML = h + (S.offline ? '<p class="hint">Belum ada data tersimpan di HP ini. Sambungkan internet dulu.</p>' : '<div class="list">' + kerangka(4) + '</div>'); ikatAtas(); return; }
     h += '<div class="tabs" role="tablist"><button class="tab" role="tab" type="button" id="t-pagi" aria-selected="' + (S.tab === "pagi") + '">Setoran pagi</button>' +
       '<button class="tab" role="tab" type="button" id="t-sisa" aria-selected="' + (S.tab === "sisa") + '">Sisa & bayar</button>' +
       '<button class="tab" role="tab" type="button" id="t-pkg" aria-selected="' + (S.tab === "pkg") + '">Packaging</button>' +
@@ -234,8 +234,12 @@
     var q = document.getElementById("q"); q.oninput = function () { S.q = q.value; daftar(); };
     daftar();
   }
+  function kerangka(n) {
+    var h = ""; for (var i = 0; i < n; i++) h += '<div class="sk-card"><div class="sk" style="height:18px;width:55%"></div><div style="display:grid;grid-template-columns:1fr 52px 72px 52px;gap:8px"><div class="sk" style="height:14px;width:70%;align-self:center"></div><div class="sk" style="height:48px"></div><div class="sk" style="height:48px"></div><div class="sk" style="height:48px"></div></div></div>';
+    return h;
+  }
   function ikatTab() {
-    ["pagi", "sisa", "pkg", "kelola"].forEach(function (t) { var b = document.getElementById("t-" + t); if (b) b.onclick = function () { S.tab = t; render(); }; });
+    ["pagi", "sisa", "pkg", "kelola"].forEach(function (t) { var b = document.getElementById("t-" + t); if (b) b.onclick = function () { if (S.tab === t) return; S.tab = t; animasi(); render(); }; });
   }
 
   /* ---------- Packaging ---------- */
@@ -283,11 +287,15 @@
     sb[1].onclick = function () { F.pack++; render(); };
     ketik(steps, function (n) { F.pack = Math.max(1, n); render(); });
     box.querySelector("#pk-simpan").onclick = function () {
+      var btn = this; btn.classList.add("done"); btn.innerHTML = "<span>✓ Tersimpan</span>"; btn.disabled = true;
+      setTimeout(simpanPkg, 650);
+    };
+    function simpanPkg() {
       var x = S.data.mitra.filter(function (m) { return String(m.row) === F.mitra; })[0];
       catatOp({ row: x.row, nama: x.nama, jenis: "packaging", barang: F.barang, pack: F.pack, cara: F.cara },
         x.nama + " ambil " + F.pack + " pack " + F.barang);
       F.mitra = ""; F.barang = ""; F.pack = 1; F.cara = "potong"; render();
-    };
+    }
     box.querySelectorAll("[data-hapus]").forEach(function (b) { b.onclick = function () { catatOp({ jenis: "hapusPackaging", ref: b.dataset.hapus }, "Catatan packaging dibatalkan"); }; });
     if (S.data.stok) {
       box.querySelector("#st-barang").onchange = function (e) { F.stokBarang = e.target.value; render(); };
@@ -444,6 +452,9 @@
     if (!l.children.length) l.innerHTML = '<p class="hint">' + (q ? "Tidak ada mitra dengan nama itu." : "Belum ada mitra yang setor hari ini.") + '</p>';
   }
 
+  // Kartu muncul berurutan hanya waktu pindah tab atau baru masuk (bukan tiap ketik angka)
+  var animT;
+  function animasi() { var a = document.getElementById("app"); a.classList.add("anim"); clearTimeout(animT); animT = setTimeout(function () { a.classList.remove("anim"); }, 700); }
   function render() {
     var a = document.getElementById("app");
     if (!window.API_URL && !S.sesi) { a.innerHTML = '<div class="pin"><h1>Lapak Pasir Koja</h1><p class="hint">Aplikasi belum disambungkan ke spreadsheet. Isi alamat Apps Script di config.js.</p></div>'; return; }
@@ -451,7 +462,7 @@
   }
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
-  render();
+  render(); animasi();
   if (S.sesi) { if (S.antre.length) kirim(); else muatHari(); }
   window.__lapak = { S: S, hitung: hitung, bulat: bulat }; // untuk uji coba
 })();

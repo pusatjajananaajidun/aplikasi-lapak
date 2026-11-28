@@ -136,7 +136,7 @@
   function render() {
     var a = document.getElementById("app"); a.innerHTML = "";
     if (!S.D) { a.appendChild(el("div", "err", "<h1>Laporan Mitra</h1><p class=\"q\">" + esc(S.pesan || "Memuat laporan…") + "</p>")); return; }
-    a.appendChild(el("header", "", "<h1>" + esc(S.D.nama) + "</h1><p>Pusat Jajanan Aa Jidun · " + (S.D.tipe === "transfer" ? "dibayar transfer tiap Jumat" : "dibayar cash tiap hari") + "</p>"));
+    a.appendChild(el("header", "band", '<img src="logo-putih.png" alt="Pusat Jajanan Aa Jidun"><div><h1>' + esc(S.D.nama) + "</h1><p>" + (S.D.tipe === "transfer" ? "dibayar transfer tiap Jumat" : "dibayar cash tiap hari") + "</p></div>"));
     if (S.lama) a.appendChild(el("p", "note", "Tidak ada sinyal. Ini data terakhir yang tersimpan di HP."));
     var tabs = el("div", "tabs", '<button class="tab" type="button" data-t="hari">Hari ini</button><button class="tab" type="button" data-t="minggu">Mingguan</button><button class="tab" type="button" data-t="bulan">Bulanan</button>');
     tabs.setAttribute("role", "tablist");
@@ -149,6 +149,18 @@
     var v = el("div"); v.style.cssText = "display:flex;flex-direction:column;gap:14px";
     if (S.tab === "hari") viewHari(v); else if (S.tab === "bulan") viewBulan(v); else viewMinggu(v);
     a.append(v, el("p", "foot", "Rincian ini khusus untukmu. Ada yang kurang tepat? Kabari Aa ya."));
+    if (!S.hitung) { S.hitung = true; hitungNaik(a.querySelector(".sum b")); }
+  }
+  // Angka total "berlari" dari 0 sekali saja waktu laporan pertama tampil
+  function hitungNaik(b) {
+    if (!b || !window.requestAnimationFrame || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var akhir = b.textContent, n = Number(akhir.replace(/[^\d]/g, "")), neg = akhir.indexOf("−") >= 0 || akhir.indexOf("-") >= 0, t0 = null;
+    if (!n) return;
+    (function f(t) {
+      t0 = t0 || t; var k = Math.min(1, (t - t0) / 700), x = Math.round(n * (1 - Math.pow(1 - k, 3)));
+      b.textContent = k < 1 ? (neg ? "− " : "") + "Rp " + x.toLocaleString("id-ID") : akhir;
+      if (k < 1) requestAnimationFrame(f);
+    })(performance.now());
   }
 
   function muat() {

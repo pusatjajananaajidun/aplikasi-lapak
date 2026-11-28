@@ -55,3 +55,27 @@ button.wk{width:100%;border:0;background:none;text-align:left;display:grid;grid-
 .foot{font-size:12px;color:var(--muted);text-align:center}
 .day.pk .q{color:var(--warn)}
 .day.pk{border-top:0;padding-top:0}
+
+/* ===== Merek merah-putih ===== */
+:root{--leaf:#E81014;--leaf-soft:#FDECEC;--bg:#FBF6F5;--ink:#2A1516;--muted:#7A6162;--line:#F0DEDD;--fri:#FDECEC;--fri-line:#F5C9C9;
+  --fd:"Oswald","Arial Narrow",sans-serif;--f:"Inter","Segoe UI",Roboto,system-ui,sans-serif;--ease:cubic-bezier(.22,1,.36,1)}
+@media (prefers-color-scheme: dark){:root{--leaf:#FF4A4E;--leaf-soft:#3A1A1B;--bg:#160E0F;--card:#211617;--ink:#F3E9E9;--muted:#B39C9D;--line:#3A2829;--fri:#2E1718;--fri-line:#5A2A2B}}
+body{font-family:var(--f)}
+header.band{background:#E81014;color:#fff;border-radius:16px;padding:14px;display:flex;align-items:center;gap:12px;
+  background-image:radial-gradient(circle at 100% 0,rgba(255,255,255,.14) 0 34%,transparent 35%)}
+header.band img{height:42px;width:auto;flex:none}
+header.band div{min-width:0}
+header.band h1{font-family:var(--fd);text-transform:uppercase;letter-spacing:.02em;font-size:21px;overflow-wrap:anywhere}
+header.band p{color:#fff;opacity:.9}
+.err h1,.nav b{font-family:var(--fd);letter-spacing:.02em}
+.tabs{background:transparent;border:0;padding:0;gap:6px}
+.tab{border:1px solid var(--line);background:var(--card);border-radius:12px;font-family:var(--fd);font-weight:500;text-transform:uppercase;letter-spacing:.03em;transition:transform .18s var(--ease)}
+.tab[aria-selected="true"]{background:#E81014;border-color:#E81014;color:#fff}
+.tab:active,.nav button:active,.wk:active{transform:scale(.97)}
+.sum{background:#E81014;color:#fff;background-image:radial-gradient(circle at 100% 0,rgba(255,255,255,.14) 0 30%,transparent 31%);animation:rise .4s var(--ease) both}
+.sum b{font-family:var(--fd);font-size:34px;letter-spacing:.01em}
+.wrap > div > *{animation:rise .4s var(--ease) both}
+.wrap > div > :nth-child(2){animation-delay:50ms}.wrap > div > :nth-child(n+3){animation-delay:100ms}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@media (hover:hover) and (pointer:fine){.wk:hover{border-color:#E81014}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

@@ -30,6 +30,7 @@ const srv = http.createServer((req, res) => {
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(base + '/mitra.html?k=dk7yf6cp');
   await p.waitForSelector('text=Ibu Risma');
+  await p.waitForTimeout(900); // tunggu angka total selesai berlari
   const t = await p.innerText('#app');
   assert.ok(t.includes('28–4 Des') || t.includes('28 Nov–4 Des'), t);
   assert.ok(t.includes('Min 29') && t.includes('Tidak setor'), 'hari libur tampil Tidak setor');
