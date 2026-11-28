@@ -65,3 +65,21 @@ assert.strictEqual(post({ aksi: 'hari', token: O.token }).kresek, false);
 for (let i = 0; i < 5; i++) post({ aksi: 'login', pin: '0000' });
 assert.ok(/5 menit/.test(post({ aksi: 'login', pin: '2222' }).pesan));
 console.log('Semua uji Code.gs lulus');
+
+// 8. Laporan mitra lewat kode rahasia
+const { setNow: sn2 } = require('./gas-mock');
+sn2(new Date(2026, 11, 4, 15, 0)); // Jumat 4 Des sore
+assert.strictEqual(post({ aksi: 'mitra', k: 'salah123' }).ok, false, 'kode tak dikenal ditolak');
+assert.strictEqual(post({ aksi: 'mitra', k: '../x' }).ok, false, 'format kode aneh ditolak');
+const MR = post({ aksi: 'mitra', k: 'dk7yf6cp' });
+assert.ok(MR.ok, MR.pesan);
+assert.strictEqual(MR.nama, 'Ibu Risma');
+assert.strictEqual(MR.ukuran['Ibu Risma (Katsu)'].uk, 26);
+const wk = MR.minggu.find(w => w.jumat === '2026-12-04');
+assert.ok(wk, 'ada minggu 28 Nov - 4 Des');
+assert.strictEqual(wk.mulai, '2026-11-28');
+assert.ok(wk.hari.length >= 1);
+assert.ok(!JSON.stringify(MR).includes('FILE LAMA'), 'sheet Sabtu di file peralihan tidak ikut');
+assert.ok(!JSON.stringify(MR).includes('Pa Yoga'), 'mitra lain tidak ikut terkirim');
+assert.ok(!JSON.stringify(MR).includes('8500') && !JSON.stringify(MR).includes('"harga":8'), 'harga setor tidak dikirim');
+console.log('Uji laporan mitra lulus');

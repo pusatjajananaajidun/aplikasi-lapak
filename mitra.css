@@ -1,0 +1,55 @@
+/* Laporan mitra: satu kolom selebar HP. Ringkasan minggu di atas, hari-hari biasa sebagai daftar, Jumat (tutup buku + kresek) dipisah di bawah */
+:root{
+  --bg:#eef3ec; --card:#ffffff; --ink:#15241a; --muted:#5b6c60; --line:#d6e1d3;
+  --leaf:#1f5a39; --leaf-soft:#e0eee3; --fri:#fff6e3; --fri-line:#ecd29a; --warn:#9a5b00; --ok:#1f7a43;
+  --f:"Segoe UI",Roboto,system-ui,-apple-system,sans-serif; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0e1511; --card:#17211b; --ink:#e3ece5; --muted:#9aab9f; --line:#2a3a2f;
+  --leaf:#8fd1a6; --leaf-soft:#1c3024; --fri:#2b2414; --fri-line:#5a4a22; --warn:#f0b54d; --ok:#86d6a3; color-scheme:dark}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);font-size:15px;line-height:1.5;
+  padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(48px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+header h1{font-size:24px;margin:0;line-height:1.15}
+header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.tab{border:0;background:none;color:var(--muted);border-radius:9px;padding:9px 4px;font-weight:600;font-size:14px}
+.tab[aria-selected="true"]{background:var(--leaf-soft);color:var(--leaf)}
+.nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px}
+.nav button{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:20px;line-height:1}
+.nav button:disabled{opacity:.35;cursor:default}
+.nav div{text-align:center}
+.nav b{display:block;font-size:17px}
+.nav small{color:var(--muted);font-size:12.5px}
+.sum{background:var(--leaf);color:var(--card);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:2px}
+.sum small{opacity:.85;font-size:13px}
+.sum b{font-size:30px;font-variant-numeric:tabular-nums;line-height:1.2}
+.sum .st{font-size:13px;margin-top:4px;opacity:.9}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px}
+.lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:8px 0 2px}
+.day{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line)}
+.lbl + .day{border-top:0}
+.day .d{font-weight:600}
+.day .q{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.day .v{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.day.off .v,.day.off .q{color:var(--muted)}
+.tick{color:var(--ok);font-size:12px;margin-left:4px}
+.fri{background:var(--fri);border:1px solid var(--fri-line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.fri h2{font-size:16px;margin:0}
+.q{color:var(--muted);font-size:13px;margin:0}
+.row{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.row.minus span:last-child{color:var(--warn)}
+.calc{font-size:12.5px;color:var(--muted);margin:-4px 0 0;font-variant-numeric:tabular-nums}
+.row.tot{border-top:1px solid var(--fri-line);padding-top:8px;font-weight:700;font-size:17px}
+.note{font-size:13px;color:var(--warn);margin:0}
+button.wk{width:100%;border:0;background:none;text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.lbl + button.wk{border-top:0}
+.wk .q{font-size:13px}
+.wk .v{text-align:right;font-weight:600}
+.wk .go{color:var(--leaf);font-size:12.5px;font-weight:600;text-align:right}
+.err{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center}
+.foot{font-size:12px;color:var(--muted);text-align:center}

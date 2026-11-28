@@ -1,0 +1,162 @@
+/* Laporan mitra (link rahasia ?k=KODE). Data diambil dari spreadsheet lewat Apps Script.
+ * Versi terakhir disimpan di HP supaya langsung tampil, lalu diperbarui di belakang. */
+(function () {
+  "use strict";
+  var K = (new URLSearchParams(location.search).get("k") || "").trim();
+  var SIMPAN = "lapak.mitra." + K;
+  var S = { D: null, tab: "minggu", wi: -1, bln: null, lama: false, pesan: "" };
+  var HR = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+  var BL = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+  var BLP = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+  function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
+  function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
+  function tgl(iso) { var p = iso.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function pendek(i) { var d = tgl(i); return HR[d.getDay()] + " " + d.getDate(); }
+  function panjang(i) { var d = tgl(i); return d.getDate() + " " + BL[d.getMonth()]; }
+  function rentang(w) { var a = tgl(w.mulai), b = tgl(w.jumat); return a.getDate() + (a.getMonth() === b.getMonth() ? "" : " " + BL[a.getMonth()]) + "–" + panjang(w.jumat); }
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function produk(n) { return S.D.produk.length > 1 ? (n.match(/\(([^)]*)\)\s*$/) || [0, n])[1] + " · " : ""; }
+
+  /* ---------- Hitungan per minggu ---------- */
+  function hitung(w) {
+    var peta = {}, jual = 0, laku = {}, kres = 0, kresItem = {};
+    w.hari.forEach(function (h) {
+      peta[h.iso] = h;
+      h.item.forEach(function (it) {
+        if (it.rp != null) jual += it.rp;
+        if (it.laku != null) laku[it.nama] = (laku[it.nama] || 0) + it.laku;
+        if (h.iso === w.jumat && it.kresek) { kres += it.kresek; kresItem[it.nama] = it.kresek; }
+      });
+    });
+    return { peta: peta, jual: jual, laku: laku, kres: kres, kresItem: kresItem, aktif: w.jumat >= S.D.kresekMulai, selesai: w.jumat <= S.D.hariIni && !!peta[w.jumat] || w.jumat < S.D.hariIni };
+  }
+
+  /* ---------- Potongan tampilan ---------- */
+  function barisHari(i, h) {
+    if (!h) return el("div", "day off", '<span class="d">' + pendek(i) + '</span><span class="q">Tidak setor</span><span class="v">–</span>');
+    var frag = document.createDocumentFragment();
+    h.item.forEach(function (it, n) {
+      var q = produk(it.nama) + "kirim " + (it.kirim || 0) + (it.laku == null ? " · rekap belum selesai" : " · sisa " + (it.sisa || 0));
+      var v = it.rp == null ? "–" : rp(it.rp) + (S.D.tipe === "cash" && it.status === "Lunas Cash" ? '<span class="tick">✓</span>' : "");
+      frag.appendChild(el("div", "day", '<span class="d">' + (n ? "" : pendek(i)) + '</span><span class="q">' + esc(q) + '</span><span class="v">' + v + '</span>'));
+    });
+    return frag;
+  }
+  function kotakJumat(w, c) {
+    var b = el("div", "fri"), f = c.peta[w.jumat], h = "<h2>Jumat " + panjang(w.jumat) + " · tutup buku</h2>";
+    if (w.jumat > S.D.hariIni) { b.innerHTML = h + '<p class="q">Belum sampai hari Jumat. Kresek minggu ini dihitung dan dipotong hari Jumat.</p>'; return b; }
+    var jualJumat = 0, pending = false;
+    if (f) f.item.forEach(function (it) {
+      if (it.laku == null) pending = true;
+      if (it.rp != null) jualJumat += it.rp;
+      if (it.kirim != null) h += '<p class="q">' + esc(produk(it.nama) + "kirim " + it.kirim + (it.laku == null ? " · rekap belum selesai" : " · sisa " + (it.sisa || 0) + " · laku " + it.laku)) + "</p>";
+    });
+    var setor = f && f.item.some(function (it) { return it.kirim != null; });
+    if (!setor) h += '<p class="q">Tidak setor</p>';
+    else h += '<div class="row"><span>Penjualan hari ini</span><span>' + rp(jualJumat) + "</span></div>";
+    if (S.D.tipe === "transfer") h += '<div class="row"><span>Penjualan seminggu</span><span>' + rp(c.jual) + "</span></div>";
+    if (!c.aktif) h += '<p class="q">Belum ada iuran kresek di minggu ini.</p>';
+    else if (pending) h += '<p class="q">Kresek muncul setelah rekap jam 13.00 selesai.</p>';
+    else {
+      h += '<div class="row minus"><span>Kresek minggu ini</span><span>' + rp(-c.kres) + "</span></div>";
+      Object.keys(c.kresItem).forEach(function (n) {
+        var u = S.D.ukuran[n] || { uk: 18, harga: 85 }, l = c.laku[n] || 0;
+        h += '<p class="calc">' + esc(produk(n)) + "Ukuran " + u.uk + (u.uk === 26 ? " (menu bento)" : "") + " · " + l + " pcs × Rp" + u.harga + " = Rp" + (l * u.harga).toLocaleString("id-ID") + " → " + rp(c.kresItem[n]) + "</p>";
+      });
+    }
+    if (S.D.tipe === "transfer") {
+      h += '<div class="row tot"><span>' + (w.transfer ? "Ditransfer" : "Akan ditransfer") + "</span><span>" + rp(c.jual - c.kres) + (w.transfer ? ' <span class="tick">✓</span>' : "") + "</span></div>";
+    } else if (setor && !pending) {
+      var bersih = jualJumat - c.kres;
+      h += bersih >= 0 ? '<div class="row tot"><span>Dibayar hari ini</span><span>' + rp(bersih) + (f.item.some(function (it) { return it.status === "Lunas Cash"; }) ? ' <span class="tick">✓</span>' : "") + "</span></div>"
+                       : '<p class="note">Kresek ' + rp(-bersih) + " dipotong dari setoran berikutnya.</p>";
+    } else if (!setor && c.kres) h += '<p class="note">Kresek ' + rp(c.kres) + " dipotong dari setoran berikutnya.</p>";
+    b.innerHTML = h; return b;
+  }
+  function ringkas(w, c) {
+    if (S.D.tipe === "transfer") return el("div", "sum", "<small>" + (w.transfer ? "Ditransfer" : "Akan ditransfer") + "</small><b>" + rp(c.jual - c.kres) + '</b><span class="st">' + (w.transfer ? "Sudah ditransfer ✓" : "Ditransfer hari Jumat " + panjang(w.jumat)) + "</span>");
+    var st = !c.aktif ? "Sebelum ada iuran kresek" : c.selesai ? "Sudah termasuk potongan kresek" : "Kresek dipotong hari Jumat";
+    return el("div", "sum", "<small>Penjualan " + (w.jumat >= S.D.hariIni ? "minggu ini" : "minggu itu") + "</small><b>" + rp(c.jual - (c.selesai ? c.kres : 0)) + '</b><span class="st">' + st + "</span>");
+  }
+
+  /* ---------- Tab ---------- */
+  function viewMinggu(v) {
+    var W = S.D.minggu; if (S.wi < 0) S.wi = W.length - 1;
+    var w = W[S.wi], c = hitung(w), akhir = S.wi === W.length - 1;
+    var nav = el("div", "nav", '<button type="button" aria-label="Minggu sebelumnya">‹</button><div><b>' + rentang(w) + "</b><small>" + (akhir ? "Minggu ini" : "Minggu lalu") + '</small></div><button type="button" aria-label="Minggu berikutnya">›</button>');
+    var bs = nav.querySelectorAll("button"); bs[0].disabled = S.wi === 0; bs[1].disabled = akhir;
+    bs[0].onclick = function () { S.wi--; render(); }; bs[1].onclick = function () { S.wi++; render(); };
+    var box = el("div", "box"), d = tgl(w.mulai), akhirHari = w.jumat > S.D.hariIni ? S.D.hariIni : iso(new Date(tgl(w.jumat).getTime() - 864e5));
+    box.appendChild(el("p", "lbl", pendek(w.mulai).split(" ")[0] + "–Kamis"));
+    var ada = false;
+    for (; iso(d) <= akhirHari && iso(d) < w.jumat; d.setDate(d.getDate() + 1)) { box.appendChild(barisHari(iso(d), c.peta[iso(d)])); ada = true; }
+    if (!ada) box.appendChild(el("p", "q", "Belum ada hari yang lewat di minggu ini."));
+    v.append(nav, ringkas(w, c), box, kotakJumat(w, c));
+  }
+  function viewHari(v) {
+    var w = S.D.minggu[S.D.minggu.length - 1], c = hitung(w), hi = S.D.hariIni;
+    if (hi === w.jumat) { v.appendChild(kotakJumat(w, c)); return; }
+    var box = el("div", "box"); box.appendChild(el("p", "lbl", "Hari ini · " + panjang(hi)));
+    if (hi < w.mulai || hi > w.jumat) box.appendChild(el("p", "q", "Belum ada data hari ini."));
+    else {
+      var h = c.peta[hi];
+      if (!h) box.appendChild(el("p", "q", "Belum ada setoran tercatat hari ini. Kalau sudah setor, rekap muncul setelah jam 13.00."));
+      else box.appendChild(barisHari(hi, h));
+    }
+    v.append(box, el("p", "foot", "Penjualan minggu ini sejauh ini: " + rp(c.jual)));
+  }
+  function viewBulan(v) {
+    var W = S.D.minggu, kunci = [];
+    W.forEach(function (w) { var k = w.jumat.slice(0, 7); if (kunci.indexOf(k) < 0) kunci.push(k); });
+    if (!S.bln || kunci.indexOf(S.bln) < 0) S.bln = kunci[kunci.length - 1];
+    var bi = kunci.indexOf(S.bln), p = S.bln.split("-"), nama = BLP[+p[1] - 1] + " " + p[0];
+    var nav = el("div", "nav", '<button type="button" aria-label="Bulan sebelumnya">‹</button><div><b>' + nama + '</b><small>Minggu masuk ke bulan hari Jumat-nya</small></div><button type="button" aria-label="Bulan berikutnya">›</button>');
+    var bs = nav.querySelectorAll("button"); bs[0].disabled = bi === 0; bs[1].disabled = bi === kunci.length - 1;
+    bs[0].onclick = function () { S.bln = kunci[bi - 1]; render(); }; bs[1].onclick = function () { S.bln = kunci[bi + 1]; render(); };
+    var box = el("div", "box", '<p class="lbl">Per minggu · pencet untuk lihat rincian harian</p>'), tj = 0, tk = 0;
+    W.forEach(function (w, i) {
+      if (w.jumat.slice(0, 7) !== S.bln) return;
+      var c = hitung(w), k = c.selesai ? c.kres : 0; tj += c.jual; tk += k;
+      var b = el("button", "wk", "<span>" + rentang(w) + '</span><span class="v">' + rp(c.jual - k) + '</span><span class="q">Penjualan ' + rp(c.jual) + (c.aktif ? " · kresek " + rp(-k) : " · belum ada kresek") + '</span><span class="go">Rincian ›</span>');
+      b.type = "button"; b.onclick = function () { S.wi = i; S.tab = "minggu"; render(); };
+      box.appendChild(b);
+    });
+    v.append(nav, el("div", "sum", "<small>" + (S.D.tipe === "transfer" ? "Diterima " : "Penjualan bersih ") + nama + "</small><b>" + rp(tj - tk) + '</b><span class="st">Penjualan ' + rp(tj) + " · kresek " + rp(-tk) + "</span>"), box);
+  }
+
+  function render() {
+    var a = document.getElementById("app"); a.innerHTML = "";
+    if (!S.D) { a.appendChild(el("div", "err", "<h1>Laporan Mitra</h1><p class=\"q\">" + esc(S.pesan || "Memuat laporan…") + "</p>")); return; }
+    a.appendChild(el("header", "", "<h1>" + esc(S.D.nama) + "</h1><p>Pusat Jajanan Aa Jidun · " + (S.D.tipe === "transfer" ? "dibayar transfer tiap Jumat" : "dibayar cash tiap hari") + "</p>"));
+    if (S.lama) a.appendChild(el("p", "note", "Tidak ada sinyal. Ini data terakhir yang tersimpan di HP."));
+    var tabs = el("div", "tabs", '<button class="tab" type="button" data-t="hari">Hari ini</button><button class="tab" type="button" data-t="minggu">Mingguan</button><button class="tab" type="button" data-t="bulan">Bulanan</button>');
+    tabs.setAttribute("role", "tablist");
+    tabs.querySelectorAll(".tab").forEach(function (t) {
+      t.setAttribute("role", "tab"); t.setAttribute("aria-selected", t.dataset.t === S.tab);
+      t.onclick = function () { S.tab = t.dataset.t; if (S.tab === "minggu") S.wi = S.D.minggu.length - 1; render(); };
+    });
+    a.appendChild(tabs);
+    if (!S.D.minggu.length) { a.appendChild(el("div", "err", '<p class="q">Belum ada penjualan tercatat.</p>')); return; }
+    var v = el("div"); v.style.cssText = "display:flex;flex-direction:column;gap:14px";
+    if (S.tab === "hari") viewHari(v); else if (S.tab === "bulan") viewBulan(v); else viewMinggu(v);
+    a.append(v, el("p", "foot", "Rincian ini khusus untukmu. Ada yang kurang tepat? Kabari Aa ya."));
+  }
+
+  function muat() {
+    if (!K) { S.pesan = "Link tidak lengkap. Minta link laporan ke Aa."; render(); return; }
+    try { var lama = JSON.parse(localStorage.getItem(SIMPAN)); if (lama) { S.D = lama; render(); } } catch (e) {}
+    fetch(window.API_URL, { method: "POST", body: JSON.stringify({ aksi: "mitra", k: K }) })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (!res.ok) { S.D = null; S.pesan = res.pesan; try { localStorage.removeItem(SIMPAN); } catch (e) {} render(); return; }
+        var pindah = !S.D; S.D = res; S.lama = false; if (pindah) S.wi = -1;
+        try { localStorage.setItem(SIMPAN, JSON.stringify(res)); } catch (e) {}
+        render();
+      })
+      .catch(function () { if (S.D) { S.lama = true; } else S.pesan = "Tidak ada sinyal. Coba buka lagi nanti."; render(); });
+  }
+  render(); muat();
+  window.__mitra = S; // untuk uji coba
+})();

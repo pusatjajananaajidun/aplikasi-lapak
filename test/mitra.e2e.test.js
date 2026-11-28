@@ -1,0 +1,55 @@
+// Uji halaman laporan mitra di browser HP tiruan dengan Code.gs + spreadsheet tiruan.
+// Jalankan: node test/mitra.e2e.test.js
+const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
+const { chromium } = require('playwright');
+const { lap, post, setNow } = require('./gas-mock');
+const ROOT = path.join(__dirname, '..');
+setNow(new Date(2026, 11, 4, 15, 0)); // Jumat 4 Des, sesudah rekap
+// Ibu Risma (baris 5): Sabtu-Kamis kirim 30 sisa 0 (laku 30), Jumat kirim 14 sisa 2 (laku 12); harga setor 8.500
+['Sabtu (28 Nov)', 'Minggu (29 Nov)', 'Senin (30 Nov)', 'Selasa (1 Des)', 'Rabu (2 Des)', 'Kamis (3 Des)'].forEach(n => {
+  const s = lap.getSheetByName(n); s.cell(5, 6).v = 30; s.cell(5, 7).v = 0; s.cell(5, 8).v = 30; s.cell(5, 11).v = 255000; s.cell(5, 14).v = 'Lunas Cash';
+});
+const j = lap.getSheetByName('Jumat (4 Des)'); j.cell(5, 6).v = 14; j.cell(5, 7).v = 2; j.cell(5, 8).v = 12; j.cell(5, 11).v = 102000;
+lap.getSheetByName('Minggu (29 Nov)').cell(5, 6).v = ''; lap.getSheetByName('Minggu (29 Nov)').cell(5, 7).v = ''; lap.getSheetByName('Minggu (29 Nov)').cell(5, 11).v = 0; lap.getSheetByName('Minggu (29 Nov)').cell(5, 8).v = 0;
+// Kresek dihitung saat petugas membuka hari Jumat: (5 x 30 + 12) = 162 pcs x 155 = 25.110 -> 25.000
+const O = post({ aksi: 'login', pin: '123456' }); post({ aksi: 'hari', token: O.token });
+assert.strictEqual(j.cell(5, 18).v, 25000);
+
+const srv = http.createServer((req, res) => {
+  if (req.url === '/api') { let b = ''; req.on('data', c => b += c); req.on('end', () => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(post(JSON.parse(b)))); }); return; }
+  if (req.url === '/config.js') { res.end('window.API_URL="/api";'); return; }
+  const f = path.join(ROOT, req.url.split('?')[0]);
+  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.statusCode = 404; res.end(); return; }
+  res.setHeader('Content-Type', { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }[path.extname(f)] || 'application/octet-stream');
+  res.end(fs.readFileSync(f));
+});
+(async () => {
+  await new Promise(r => srv.listen(0, r));
+  const base = 'http://localhost:' + srv.address().port;
+  const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })).newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(base + '/mitra.html?k=dk7yf6cp');
+  await p.waitForSelector('text=Ibu Risma');
+  const t = await p.innerText('#app');
+  assert.ok(t.includes('28–4 Des') || t.includes('28 Nov–4 Des'), t);
+  assert.ok(t.includes('Min 29') && t.includes('Tidak setor'), 'hari libur tampil Tidak setor');
+  assert.ok(t.includes('Rp 255.000'), 'penjualan harian');
+  assert.ok(t.includes('− Rp 25.000'), 'kresek Jumat');
+  assert.ok(t.includes('162 pcs × Rp155 = Rp25.110 → Rp 25.000'), t);
+  assert.ok(t.includes('Dibayar hari ini') && t.includes('Rp 77.000'), 'Jumat: 102.000 - 25.000');
+  // total minggu: 5 x 255.000 + 102.000 = 1.377.000 - 25.000 = 1.352.000
+  assert.ok(t.includes('Rp 1.352.000'), 'ringkasan minggu sudah dipotong kresek');
+  assert.ok(!t.includes('8.500'), 'harga setor per pcs tidak tampil');
+  await p.screenshot({ path: path.join(__dirname, 'layar-mitra.png'), fullPage: true });
+  assert.ok(await p.locator('[aria-label="Minggu sebelumnya"]').isDisabled(), 'cuma satu minggu di data tiruan');
+  await p.click('[data-t="bulan"]');
+  assert.ok((await p.innerText('#app')).includes('Desember 2026'));
+  await p.click('button.wk');
+  assert.ok((await p.innerText('#app')).includes('Minggu ini'));
+  await p.goto(base + '/mitra.html?k=salah123');
+  await p.waitForSelector('text=Link tidak dikenal');
+  assert.strictEqual(await p.evaluate(() => document.documentElement.scrollWidth), 390);
+  assert.deepStrictEqual(errs, []);
+  await b.close(); srv.close();
+  console.log('Uji halaman mitra lulus');
+})().catch(e => { console.error(e); process.exit(1); });

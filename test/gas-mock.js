@@ -49,7 +49,8 @@ const lama = new SS('OLD', 'Laporan_Keuangan_23-29_November_2026', [rekapLama, s
 const files = [{ ss: lama, getLastUpdated: () => new Date(2099, 0, 1) }, { ss: lap, getLastUpdated: () => new Date(2026, 10, 28) }];
 const petugas = new Sheet('Petugas'); [['Nama', 'PIN', 'Peran', 'Status'], ['Aa (Owner)', '123456', 'owner', 'Aktif'], ['Rama', '2222', 'petugas', 'Aktif'], ['Om Toni', '3333', 'petugas', 'Nonaktif']].forEach(r => petugas.appendRow(r));
 const ukuran = new Sheet('Ukuran Kresek'); [['Nama', 'Ukuran'], ['Ibu Risma (Katsu)', 26]].forEach(r => ukuran.appendRow(r));
-const portal = new SS('PORTAL', 'Portal Mitra', [petugas, ukuran]);
+const kodeMitra = new Sheet('Mitra'); [['URL portal', ''], ['', ''], ['Nama di spreadsheet', 'Kode'], ['Pa Yoga', 'au9szb25'], ['Ibu Risma (Katsu)', 'dk7yf6cp'], ['Teh Dini (Bolen)', 'urjpeuc6']].forEach(r => kodeMitra.appendRow(r));
+const portal = new SS('PORTAL', 'Portal Mitra', [petugas, ukuran, kodeMitra]);
 
 let now = new Date(2026, 11, 4, 12, 0); // Jumat 4 Des jam 12
 const setNow = d => { now = d; };

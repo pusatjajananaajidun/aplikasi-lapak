@@ -24,6 +24,7 @@ function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents || '{}');
     if (req.aksi === 'login') return json_(login_(String(req.pin || '')));
+    if (req.aksi === 'mitra') return json_(mitra_(String(req.k || '')));   // laporan mitra: pakai kode rahasia, tanpa PIN
     var sesi = sesi_(req.token);
     if (!sesi) return json_({ ok: false, err: 'sesi', pesan: 'Sesi habis, masuk lagi pakai PIN.' });
     if (req.aksi === 'hari') return json_(hari_(sesi, req.tanggal));
@@ -99,7 +100,7 @@ function bukaSheet_(tgl) {
 // Tanggal hari pertama minggu buku (Rekap Mingguan!B2); 0 kalau tidak terbaca
 function mulaiMinggu_(ss) {
   try { var v = ss.getSheetByName('Rekap Mingguan').getRange('B2').getValue();
-    if (v instanceof Date) return v.getTime();
+    if (v && typeof v.getTime === 'function') return v.getTime();
     v = Number(v) || 0; return v ? (v - 25569) * 86400000 : 0; } // angka seri tanggal Sheets -> milidetik
   catch (e) { return 0; }
 }
@@ -217,6 +218,92 @@ function simpan_(sesi, ops) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/* ---------- Laporan mitra ---------- */
+
+var RIWAYAT_MULAI = '2026-11-23';   // laporan mitra mulai minggu ini (nama mitra sudah rapi sejak 23 Nov)
+var RIWAYAT_HARI = 100;             // kira-kira 3 bulan ke belakang
+var POLA_HARI = /^(Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu) \((\d{1,2}) ([A-Za-z]{3})\)$/;
+
+function iso_(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function tgl_(iso) { var p = iso.split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
+function jumatDari_(iso) { var d = tgl_(iso); d.setDate(d.getDate() + (5 - d.getDay() + 7) % 7); return iso_(d); }
+
+// Isi semua sheet harian satu file: { iso: { label, transfer, rows: { nama: [kirim, sisa, laku, rp, status, kresek, tipe] } } }
+function hariDariFile_(ss, mulaiMs, hariIni) {
+  var mulai = new Date(mulaiMs), out = {};
+  var ms = ss.getSheetByName('Master Supplier');
+  var tipe = ms ? ms.getRange(BARIS_AWAL, 6, BARIS_AKHIR - BARIS_AWAL + 1, 1).getDisplayValues() : [];
+  ss.getSheets().forEach(function (sh) {
+    var m = sh.getName().match(POLA_HARI); if (!m) return;
+    var bln = BLN.indexOf(m[3]); if (bln < 0) return;
+    var d = new Date(mulai.getFullYear(), bln, Number(m[2]));
+    if (d.getTime() < mulaiMs - 86400000) d.setFullYear(d.getFullYear() + 1); // minggu yang menyeberang ke tahun baru
+    var iso = iso_(d); if (iso > hariIni) return;
+    var v = sh.getRange(BARIS_AWAL, 1, BARIS_AKHIR - BARIS_AWAL + 1, 18).getValues(), rows = {}, ada = false;
+    for (var i = 0; i < v.length; i++) {
+      var r = v[i], nama = String(r[1]).trim(); if (!nama) continue;
+      var kirim = r[5] === '' ? null : Number(r[5]), sisa = r[6] === '' ? null : Number(r[6]), kres = Number(r[17]) || 0;
+      if (kirim == null && sisa == null && !kres) continue;
+      // Hari ini sebelum sisa diisi, angka laku belum benar (terbaca habis semua): jangan ditampilkan dulu
+      var belum = iso === hariIni && kirim && sisa == null;
+      rows[nama] = [kirim, sisa, belum ? null : Number(r[7]) || 0, belum ? null : Number(r[10]) || 0, String(r[13] || ''), kres,
+                    String((tipe[i] || [''])[0]).toUpperCase() === 'TRANSFER' ? 'transfer' : 'cash'];
+      ada = true;
+    }
+    if (ada) out[iso] = { label: m[1], transfer: sh.getRange('C151').getDisplayValue() === 'Sudah Ditransfer', rows: rows };
+  });
+  return out;
+}
+
+// Semua hari sejak RIWAYAT_MULAI dari semua file laporan. File minggu lama disimpan di cache 6 jam, minggu berjalan 1 menit.
+function semuaHari_(hariIni) {
+  var batas = Math.max(tgl_(RIWAYAT_MULAI).getTime(), tgl_(hariIni).getTime() - RIWAYAT_HARI * 86400000) - 86400000;
+  var it = DriveApp.getFolderById(FOLDER_ID).searchFiles(
+    'title contains "Laporan" and mimeType = "application/vnd.google-apps.spreadsheet" and trashed = false');
+  var files = [];
+  while (it.hasNext()) {
+    var f = it.next(), ss = SpreadsheetApp.open(f), mulai = mulaiMinggu_(ss);
+    if (mulai >= batas) files.push({ ss: ss, f: f, mulai: mulai });
+  }
+  files.sort(function (a, b) { return a.mulai - b.mulai; });
+  var cache = CacheService.getScriptCache(), hari = {};
+  files.forEach(function (x, i) {
+    var terakhir = i === files.length - 1, key = 'wk:' + x.ss.getId() + ':' + x.f.getLastUpdated().getTime() + ':' + hariIni, isi = null;
+    try { isi = JSON.parse(cache.get(key) || 'null'); } catch (e) {}
+    if (!isi) { isi = hariDariFile_(x.ss, x.mulai, hariIni); try { cache.put(key, JSON.stringify(isi), terakhir ? 60 : 21600); } catch (e) {} }
+    // File yang minggunya mulai lebih akhir menang kalau tanggalnya kembar (file peralihan 23-29 Nov)
+    Object.keys(isi).forEach(function (iso) { isi[iso].mulai = iso_(new Date(x.mulai)); hari[iso] = isi[iso]; });
+  });
+  return hari;
+}
+
+function mitra_(k) {
+  if (!/^[a-z0-9]{6,16}$/.test(k)) return { ok: false, pesan: 'Link tidak dikenal. Minta link terbaru ke Aa.' };
+  var kode = SpreadsheetApp.openById(PORTAL_ID).getSheetByName('Mitra').getDataRange().getDisplayValues(), produk = [];
+  kode.forEach(function (r) { if (String(r[1]).trim() === k && String(r[0]).trim()) produk.push(String(r[0]).trim()); });
+  // shortcut: dicocokkan dengan nama yang sekarang; kalau nama mitra diganti, riwayat dengan nama lama tidak ikut tampil
+  if (!produk.length) return { ok: false, pesan: 'Link tidak dikenal. Minta link terbaru ke Aa.' };
+  var hariIni = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  var semua = semuaHari_(hariIni), uk = ukuranKresek_(), minggu = {}, tipe = 'cash';
+  Object.keys(semua).sort().forEach(function (iso) {
+    var h = semua[iso], item = [];
+    produk.forEach(function (n) {
+      var r = h.rows[n]; if (!r) return;
+      if (r[6] === 'transfer') tipe = 'transfer';
+      item.push({ nama: n, kirim: r[0], sisa: r[1], laku: r[2], rp: r[3], status: r[4], kresek: r[5] });
+    });
+    var j = jumatDari_(iso);
+    if (!minggu[j]) minggu[j] = { jumat: j, mulai: h.mulai > iso_(new Date(tgl_(j).getTime() - 6 * 86400000)) ? h.mulai : iso_(new Date(tgl_(j).getTime() - 6 * 86400000)), hari: [], transfer: false };
+    if (h.label === 'Jumat') minggu[j].transfer = h.transfer;
+    if (item.length) minggu[j].hari.push({ iso: iso, label: h.label, item: item });
+  });
+  var ukuran = {}; produk.forEach(function (n) { var u = uk[n] || 18; ukuran[n] = { uk: u, harga: HARGA_KRESEK[u] || 85 }; });
+  return {
+    ok: true, nama: produk[0].replace(/\s*\(.*\)\s*$/, ''), produk: produk, tipe: tipe, ukuran: ukuran,
+    hariIni: hariIni, kresekMulai: KRESEK_MULAI, minggu: Object.keys(minggu).sort().map(function (j) { return minggu[j]; })
+  };
 }
 
 /* ---------- Pemasangan pertama (jalankan sekali dari editor) ---------- */

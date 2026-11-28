@@ -1,6 +1,9 @@
 # Aplikasi Lapak Aa Jidun
 
-Aplikasi web untuk petugas lapak Pasir Koja: masuk pakai PIN, catat setoran pagi (kirim), sisa jam 13.00, dan pembayaran cash ke mitra. Data langsung masuk ke spreadsheet laporan mingguan di Google Drive.
+Aplikasi web untuk lapak Pasir Koja:
+
+- **Petugas** (`index.html`): masuk pakai PIN, catat setoran pagi (kirim), sisa jam 13.00, dan pembayaran cash ke mitra. Data langsung masuk ke spreadsheet laporan mingguan di Google Drive.
+- **Mitra** (`mitra.html?k=KODE`): tiap mitra membuka link rahasianya sendiri untuk melihat penjualan harian, mingguan, bulanan, dan potongan kresek hari Jumat. Kode mitra diambil dari sheet **Mitra** di file Portal Mitra.
 
 - **Alamat aplikasi:** https://pusatjajananaajidun.github.io/aplikasi-lapak/
 - **Data tetap di Google Sheets.** Repository ini cuma berisi tampilan aplikasi dan kode penghubung, tanpa data mitra atau uang.
@@ -10,7 +13,8 @@ Aplikasi web untuk petugas lapak Pasir Koja: masuk pakai PIN, catat setoran pagi
 
 | File | Fungsi |
 |---|---|
-| `index.html`, `app.css`, `app.js` | Tampilan aplikasi |
+| `index.html`, `app.css`, `app.js` | Tampilan aplikasi petugas |
+| `mitra.html`, `mitra.css`, `mitra.js` | Laporan untuk mitra |
 | `config.js` | Alamat penghubung Apps Script |
 | `sw.js`, `manifest.webmanifest`, `icon*` | Supaya aplikasi bisa dibuka cepat dan ditambahkan ke layar utama HP |
 | `apps-script/Code.gs` | Penghubung ke Google Sheets (dipasang di script.google.com) |
@@ -66,6 +70,10 @@ Aplikasi web untuk petugas lapak Pasir Koja: masuk pakai PIN, catat setoran pagi
 - **Iuran kresek:** harga kresek × jumlah laku seminggu (Sabtu–Jumat). Kresek 18 = Rp85, 24 = Rp125, 26 = Rp155. Di bawah Rp5.000 dibulatkan ke atas ke Rp500; Rp5.000 ke atas dibulatkan normal ke Rp500 terdekat.
 - Petugas hanya bisa membuka hari ini. Owner bisa memilih tanggal lain untuk input susulan.
 
+## Link laporan mitra
+
+Format: `https://pusatjajananaajidun.github.io/aplikasi-lapak/mitra.html?k=KODE`. KODE ada di sheet **Mitra** file Portal Mitra (kolom Kode). Mitra yang punya beberapa produk memakai satu kode. Riwayat mulai minggu 23 Nov 2026, sampai sekitar 3 bulan ke belakang. Harga setor per pcs tidak ditampilkan.
+
 ## Mengubah aplikasi
 
 - Ubah tampilan: edit file di repository ini. GitHub Pages memperbarui alamat aplikasi otomatis dalam 1–2 menit. HP petugas memakai versi baru pada pembukaan berikutnya.
@@ -76,6 +84,7 @@ Aplikasi web untuk petugas lapak Pasir Koja: masuk pakai PIN, catat setoran pagi
 ```bash
 node test/gas-mock.test.js
 node test/app.e2e.test.js
+node test/mitra.e2e.test.js
 ```
 
 Yang pertama menguji `Code.gs` (PIN, kunci 5 menit, penulisan kolom, kresek, pembulatan). Yang kedua menjalankan aplikasi di browser HP tiruan, termasuk saat sinyal putus. Uji kedua butuh Playwright dan Chromium.
