@@ -32,7 +32,7 @@ Aplikasi web untuk lapak Pasir Koja:
 6. Di bagian atas editor, pilih fungsi **`siapkanSheet`**, lalu klik **Jalankan**. Google akan minta izin akses Drive dan Spreadsheet. Pilih akunmu, klik **Lanjutan**, lalu **Buka Penghubung Aplikasi Lapak (tidak aman)**, lalu **Izinkan**. Peringatan "tidak aman" muncul karena ini script buatan sendiri, bukan dari toko aplikasi.
 7. Buka file **Portal Mitra** di Drive. Sekarang ada 3 sheet baru:
    - **Petugas**: isi kolom **PIN**. Owner 6 angka, petugas 4 angka. Jangan pakai PIN yang mudah ditebak (1234, tanggal lahir). Kalau ada petugas keluar, ganti Status jadi `Nonaktif`.
-   - **Ukuran Kresek**: daftar mitra yang pakai kresek 26 (bento & popcorn) dan 24 (Mang Oboy). Mitra yang tidak ada di daftar dihitung kresek 18.
+   - **Ukuran Kresek**: jalankan juga fungsi **`rapikanKresek`** sekali. Sheet ini lalu berisi semua mitra (kolom B: pilih ukuran kresek) dan tabel harga per lembar (kolom D–E, bisa diubah kapan saja). Mitra baru otomatis dihitung ukuran 18 sampai ukurannya dipilih; jalankan `rapikanKresek` lagi supaya nama mitra baru muncul di daftar.
    - **Log Aplikasi**: catatan siapa mengubah apa. Diisi otomatis.
 
 ### 2. Jadikan Web App
@@ -67,7 +67,7 @@ Aplikasi web untuk lapak Pasir Koja:
   - kolom **G** (Sisa) dari menu Sisa & bayar
   - kolom **N** (Status Bayar): `Lunas Cash` waktu ditekan "Sudah dibayar", `Belum Bayar` waktu ditekan "Belum diambil". "Batalkan" mengembalikan rumus otomatisnya.
 - **Hari Jumat mulai 4 Des 2026:** aplikasi menambah kolom **R "Kresek Minggu Ini"** di sheet Jumat dan mengubah rumus **Total Tagihan** jadi `hak + saldo kemarin − kresek`. Jadi yang dibayar atau ditransfer hari Jumat sudah bersih dari kresek. Kalau hasilnya minus (Jumat libur), sisanya terbawa dan terpotong di setoran berikutnya.
-- **Iuran kresek:** harga kresek × jumlah laku seminggu (Sabtu–Jumat). Kresek 18 = Rp85, 24 = Rp125, 26 = Rp155. Di bawah Rp5.000 dibulatkan ke atas ke Rp500; Rp5.000 ke atas dibulatkan normal ke Rp500 terdekat.
+- **Iuran kresek:** harga kresek × jumlah laku seminggu (Sabtu–Jumat). Ukuran per mitra dan harga per lembar diatur di sheet **Ukuran Kresek** di Portal Mitra (awal: 15 = Rp65, 18 = Rp85, 24 = Rp125, 26 = Rp155). Di bawah Rp5.000 dibulatkan ke atas ke Rp500; Rp5.000 ke atas dibulatkan normal ke Rp500 terdekat.
 - Petugas hanya bisa membuka hari ini. Owner bisa memilih tanggal lain untuk input susulan.
 
 ## Link laporan mitra

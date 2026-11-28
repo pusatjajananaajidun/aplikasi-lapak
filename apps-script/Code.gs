@@ -13,7 +13,8 @@
 var FOLDER_ID = '129y8a01HANR5ZQc3IMkz_qhV8GcX8aci';   // folder DATA USAHA PUSAT JAJANAN AA JIDUN
 var PORTAL_ID = '1FSW9gXAkP1SYmI4_LwOidw-e4TMO7X1M_WV6EbWC-OM'; // file Portal Mitra
 var KRESEK_MULAI = '2026-12-04';                       // tutup buku pertama dengan iuran kresek
-var HARGA_KRESEK = { 18: 85, 24: 125, 26: 155 };
+var HARGA_KRESEK = { 15: 65, 18: 85, 24: 125, 26: 155 };   // cadangan; harga yang dipakai diatur di sheet Ukuran Kresek (kolom D-E)
+var UKURAN_DEFAULT = 18;
 var HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 var BARIS_AWAL = 4, BARIS_AKHIR = 103;
@@ -110,11 +111,21 @@ function mulaiMinggu_(ss) {
 // Di bawah Rp5.000 dibulatkan ke atas ke Rp500; Rp5.000 ke atas dibulatkan normal ke Rp500 terdekat
 function bulatKresek(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
 
+// Sheet "Ukuran Kresek" di Portal Mitra: kolom A nama mitra, B ukuran kresek; kolom D ukuran, E harga per lembar
 function ukuranKresek_() {
   var sh = SpreadsheetApp.openById(PORTAL_ID).getSheetByName('Ukuran Kresek'), map = {};
   if (!sh) return map;
-  sh.getDataRange().getDisplayValues().slice(1).forEach(function (r) { if (r[0]) map[String(r[0]).trim()] = Number(r[1]) || 18; });
+  sh.getDataRange().getDisplayValues().slice(1).forEach(function (r) { if (r[0] && Number(r[1])) map[String(r[0]).trim()] = Number(r[1]); });
   return map;
+}
+function hargaKresek_() {
+  var harga = JSON.parse(JSON.stringify(HARGA_KRESEK)), sh = SpreadsheetApp.openById(PORTAL_ID).getSheetByName('Ukuran Kresek');
+  if (sh) sh.getDataRange().getValues().slice(1).forEach(function (r) { var u = Number(r[3]), h = Number(String(r[4]).replace(/[^0-9]/g, '')); if (u && h) harga[u] = h; });
+  return harga;
+}
+function infoKresek_(nama, ukuran, harga) {
+  var u = ukuran[String(nama).trim()] || UKURAN_DEFAULT;
+  return { uk: u, harga: harga[u] || harga[UKURAN_DEFAULT] || 85 };
 }
 
 function kresekAktif_(tgl) { return tgl.d.getDay() === 5 && tgl.iso >= KRESEK_MULAI; }
@@ -140,12 +151,12 @@ function lakuMinggu_(ss) {
 
 function hitungKresek_(ss, sh, rowsIdx) {
   SpreadsheetApp.flush();
-  var laku = lakuMinggu_(ss), ukuran = ukuranKresek_();
+  var laku = lakuMinggu_(ss), ukuran = ukuranKresek_(), harga = hargaKresek_();
   var nama = sh.getRange('B' + BARIS_AWAL + ':B' + BARIS_AKHIR).getDisplayValues();
   var out = [];
   for (var i = 0; i < nama.length; i++) {
-    var uk = ukuran[String(nama[i][0]).trim()] || 18, l = laku[i] || 0;
-    out.push({ laku: l, uk: uk, harga: HARGA_KRESEK[uk] || 85, nominal: l ? bulatKresek(l * (HARGA_KRESEK[uk] || 85)) : 0 });
+    var k = infoKresek_(nama[i][0], ukuran, harga), l = laku[i] || 0;
+    out.push({ laku: l, uk: k.uk, harga: k.harga, nominal: l ? bulatKresek(l * k.harga) : 0 });
   }
   var vals = out.map(function (k) { return [k.nominal || '']; });
   sh.getRange('R' + BARIS_AWAL + ':R' + BARIS_AKHIR).setValues(vals);
@@ -286,7 +297,7 @@ function mitra_(k) {
   // shortcut: dicocokkan dengan nama yang sekarang; kalau nama mitra diganti, riwayat dengan nama lama tidak ikut tampil
   if (!produk.length) return { ok: false, pesan: 'Link tidak dikenal. Minta link terbaru ke Aa.' };
   var hariIni = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  var semua = semuaHari_(hariIni), uk = ukuranKresek_(), minggu = {}, tipe = 'cash';
+  var semua = semuaHari_(hariIni), uk = ukuranKresek_(), hk = hargaKresek_(), minggu = {}, tipe = 'cash';
   Object.keys(semua).sort().forEach(function (iso) {
     var h = semua[iso], item = [];
     produk.forEach(function (n) {
@@ -299,7 +310,7 @@ function mitra_(k) {
     if (h.label === 'Jumat') minggu[j].transfer = h.transfer;
     if (item.length) minggu[j].hari.push({ iso: iso, label: h.label, item: item });
   });
-  var ukuran = {}; produk.forEach(function (n) { var u = uk[n] || 18; ukuran[n] = { uk: u, harga: HARGA_KRESEK[u] || 85 }; });
+  var ukuran = {}; produk.forEach(function (n) { ukuran[n] = infoKresek_(n, uk, hk); });
   return {
     ok: true, nama: produk[0].replace(/\s*\(.*\)\s*$/, ''), produk: produk, tipe: tipe, ukuran: ukuran,
     hariIni: hariIni, kresekMulai: KRESEK_MULAI, minggu: Object.keys(minggu).sort().map(function (j) { return minggu[j]; })
@@ -325,4 +336,29 @@ function siapkanSheet() {
      ['Nasi Bali', 26], ['Popcorn', 26], ['Mang Oboy', 24]].forEach(function (r) { k.appendRow(r); });
   }
   if (!ps.getSheetByName('Log Aplikasi')) ps.insertSheet('Log Aplikasi').appendRow(['Waktu', 'Petugas', 'Tanggal', 'Mitra', 'Jenis', 'Sebelum', 'Sesudah']);
+}
+
+// Jalankan dari editor kapan saja (misalnya sesudah ada mitra baru): mengisi sheet Ukuran Kresek dengan SEMUA mitra
+// dari sheet Mitra (ukuran yang sudah diisi tidak berubah, mitra baru dapat 18), plus tabel harga kresek dan pilihan dropdown.
+function rapikanKresek() {
+  var ps = SpreadsheetApp.openById(PORTAL_ID), sh = ps.getSheetByName('Ukuran Kresek') || ps.insertSheet('Ukuran Kresek');
+  var lama = ukuranKresek_(), harga = hargaKresek_();
+  var nama = [];
+  ps.getSheetByName('Mitra').getDataRange().getDisplayValues().slice(3).forEach(function (r) {
+    var n = String(r[0]).trim(); if (n && nama.indexOf(n) < 0) nama.push(n);
+  });
+  Object.keys(lama).forEach(function (n) { if (nama.indexOf(n) < 0) nama.push(n); });
+  nama.sort(function (a, b) { return a.localeCompare(b); });
+  sh.getRange('A:B').clearContent().clearDataValidations();
+  sh.getRange(1, 1, 1, 2).setValues([['Nama mitra', 'Ukuran kresek']]).setFontWeight('bold');
+  if (nama.length) sh.getRange(2, 1, nama.length, 2).setValues(nama.map(function (n) { return [n, lama[n] || UKURAN_DEFAULT]; }));
+  var ukuran = Object.keys(harga).map(Number).sort(function (a, b) { return a - b; });
+  sh.getRange('D:E').clearContent();
+  sh.getRange(1, 4, 1, 2).setValues([['Ukuran', 'Harga per lembar (Rp)']]).setFontWeight('bold');
+  sh.getRange(2, 4, ukuran.length, 2).setValues(ukuran.map(function (u) { return [u, harga[u]]; }));
+  sh.getRange('G1').setValue('Cara pakai: pilih ukuran kresek tiap mitra di kolom B. Harga kresek diubah di kolom E. ' +
+    'Ukuran baru: tambah baris di kolom D-E, lalu jalankan rapikanKresek lagi supaya muncul di pilihan. Iuran = laku seminggu x harga, dipotong hari Jumat.');
+  if (nama.length) sh.getRange(2, 2, nama.length, 1).setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInList(ukuran.map(String), true).setAllowInvalid(false).build());
+  sh.setFrozenRows(1);
 }

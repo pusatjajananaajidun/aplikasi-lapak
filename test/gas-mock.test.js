@@ -83,3 +83,19 @@ assert.ok(!JSON.stringify(MR).includes('FILE LAMA'), 'sheet Sabtu di file perali
 assert.ok(!JSON.stringify(MR).includes('Pa Yoga'), 'mitra lain tidak ikut terkirim');
 assert.ok(!JSON.stringify(MR).includes('8500') && !JSON.stringify(MR).includes('"harga":8'), 'harga setor tidak dikirim');
 console.log('Uji laporan mitra lulus');
+
+// 9. Sheet Ukuran Kresek: semua mitra + tabel harga yang bisa diubah
+const { ctx: c9, portal: portal9 } = require('./gas-mock');
+c9.rapikanKresek();
+const uks = portal9.getSheetByName('Ukuran Kresek');
+const isi = uks.getDataRange().getValues();
+assert.deepStrictEqual(isi[0].slice(0, 2), ['Nama mitra', 'Ukuran kresek']);
+const baris = isi.slice(1).filter(r => r[0]).map(r => r[0] + '=' + r[1]);
+assert.ok(baris.includes('Ibu Risma (Katsu)=26'), 'ukuran lama dipertahankan');
+assert.ok(baris.includes('Pa Yoga=18'), 'mitra yang belum diatur dapat 18');
+assert.ok(isi.some(r => r[3] === 26 && r[4] === 155), 'tabel harga terisi');
+// harga 26 dinaikkan jadi Rp160 di sheet -> hitungan kresek ikut
+isi.forEach((r, i) => { if (r[3] === 26) uks.cell(i + 1, 5).v = 160; });
+const MR2 = post({ aksi: 'mitra', k: 'dk7yf6cp' });
+assert.strictEqual(MR2.ukuran['Ibu Risma (Katsu)'].harga, 160);
+console.log('Uji sheet Ukuran Kresek lulus');

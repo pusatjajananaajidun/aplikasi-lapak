@@ -6,18 +6,21 @@ function Sheet(name, cells) {
   this.name = name; this.c = cells || {}; // key "r,c" -> {v, f}
 }
 Sheet.prototype.getName = function () { return this.name; };
+Sheet.prototype.setFrozenRows = function () {};
 Sheet.prototype.cell = function (r, c) { return this.c[r + ',' + c] || (this.c[r + ',' + c] = { v: '' }); };
 Sheet.prototype.getRange = function (a, b, n, m) {
-  let r, c; if (typeof a === 'string') { if (/^[A-Z]+:[A-Z]+$/.test(a)) return { setNumberFormat() {} }; [r, c, n, m] = a1(a); } else { r = a; c = b; n = n == null ? 1 : n; m = m == null ? 1 : m; }
+  let r, c; if (typeof a === 'string') { if (/^[A-Z]+:[A-Z]+$/.test(a)) { const [c1, c2] = a.split(':').map(col), sh0 = this, o = { setNumberFormat() { return o; }, clearDataValidations() { return o; }, clearContent() { Object.keys(sh0.c).forEach(k => { const cc = +k.split(',')[1]; if (cc >= c1 && cc <= c2) delete sh0.c[k]; }); return o; } }; return o; } [r, c, n, m] = a1(a); } else { r = a; c = b; n = n == null ? 1 : n; m = m == null ? 1 : m; }
   const sh = this, grid = f => Array.from({ length: n }, (_, i) => Array.from({ length: m }, (_, j) => f(sh.cell(r + i, c + j))));
-  return {
+  const rg = {
     getValues: () => grid(x => x.v), getDisplayValues: () => grid(x => String(x.v)),
     getValue: () => sh.cell(r, c).v, getDisplayValue: () => String(sh.cell(r, c).v),
     setValue: v => { Object.assign(sh.cell(r, c), { v, f: null }); if ((c === 6 || c === 7) && r >= 4) sh.cell(r, 8).v = Math.max(0, (Number(sh.cell(r, 6).v) || 0) - (Number(sh.cell(r, 7).v) || 0)); }, // tiruan rumus H = MAX(0, F - G)
     setFormula: f => { Object.assign(sh.cell(r, c), { f, v: '#F' }); },
-    setValues: vs => vs.forEach((row, i) => row.forEach((v, j) => Object.assign(sh.cell(r + i, c + j), { v, f: null }))),
+    setValues: vs => { vs.forEach((row, i) => row.forEach((v, j) => Object.assign(sh.cell(r + i, c + j), { v, f: null }))); return rg; },
+    setFontWeight: () => rg, setDataValidation: () => rg,
     setFormulas: fs => fs.forEach((row, i) => row.forEach((f, j) => Object.assign(sh.cell(r + i, c + j), { f }))),
   };
+  return rg;
 };
 Sheet.prototype.getDataRange = function () {
   let mr = 0, mc = 0; Object.keys(this.c).forEach(k => { const [r, c] = k.split(',').map(Number); mr = Math.max(mr, r); mc = Math.max(mc, c); });
@@ -56,7 +59,7 @@ let now = new Date(2026, 11, 4, 12, 0); // Jumat 4 Des jam 12
 const setNow = d => { now = d; };
 const store = {};
 const ctx = {
-  SpreadsheetApp: { openById: id => id === 'LAP' ? lap : id === 'OLD' ? lama : portal, open: f => f.ss, flush() {} },
+  SpreadsheetApp: { newDataValidation: () => { const b = { requireValueInList: () => b, setAllowInvalid: () => b, build: () => ({}) }; return b; }, openById: id => id === 'LAP' ? lap : id === 'OLD' ? lama : portal, open: f => f.ss, flush() {} },
   DriveApp: { getFolderById: () => ({ searchFiles: () => { let i = 0; return { hasNext: () => i < files.length, next: () => files[i++] }; } }) },
   CacheService: { getScriptCache: () => ({ get: k => store[k] || null, put: (k, v) => store[k] = v, remove: k => delete store[k] }) },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
