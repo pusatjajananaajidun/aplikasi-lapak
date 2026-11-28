@@ -21,26 +21,31 @@
 
   /* ---------- Hitungan per minggu ---------- */
   function hitung(w) {
-    var peta = {}, jual = 0, laku = {}, kres = 0, kresItem = {};
+    var peta = {}, jual = 0, laku = {}, kres = 0, kresItem = {}, pkgPotong = 0;
     w.hari.forEach(function (h) {
       peta[h.iso] = h;
+      (h.pack || []).forEach(function (p) { if (p.cara === "potong") pkgPotong += p.total; });
       h.item.forEach(function (it) {
         if (it.rp != null) jual += it.rp;
         if (it.laku != null) laku[it.nama] = (laku[it.nama] || 0) + it.laku;
         if (h.iso === w.jumat && it.kresek) { kres += it.kresek; kresItem[it.nama] = it.kresek; }
       });
     });
-    return { peta: peta, jual: jual, laku: laku, kres: kres, kresItem: kresItem, aktif: w.jumat >= S.D.kresekMulai, selesai: w.jumat <= S.D.hariIni && !!peta[w.jumat] || w.jumat < S.D.hariIni };
+    return { peta: peta, jual: jual, laku: laku, kres: kres, kresItem: kresItem, pkg: pkgPotong, aktif: w.jumat >= S.D.kresekMulai, selesai: w.jumat <= S.D.hariIni && !!peta[w.jumat] || w.jumat < S.D.hariIni };
   }
 
   /* ---------- Potongan tampilan ---------- */
   function barisHari(i, h) {
     if (!h) return el("div", "day off", '<span class="d">' + pendek(i) + '</span><span class="q">Tidak setor</span><span class="v">–</span>');
     var frag = document.createDocumentFragment();
+    if (!h.item.length) frag.appendChild(el("div", "day off", '<span class="d">' + pendek(i) + '</span><span class="q">Tidak setor</span><span class="v">–</span>'));
     h.item.forEach(function (it, n) {
       var q = produk(it.nama) + "kirim " + (it.kirim || 0) + (it.laku == null ? " · rekap belum selesai" : " · sisa " + (it.sisa || 0));
       var v = it.rp == null ? "–" : rp(it.rp) + (S.D.tipe === "cash" && it.status === "Lunas Cash" ? '<span class="tick">✓</span>' : "");
       frag.appendChild(el("div", "day", '<span class="d">' + (n ? "" : pendek(i)) + '</span><span class="q">' + esc(q) + '</span><span class="v">' + v + '</span>'));
+    });
+    (h.pack || []).forEach(function (p) {
+      frag.appendChild(el("div", "day pk", '<span class="d"></span><span class="q">Ambil ' + esc(p.barang) + " · " + p.pack + " pack · " + (p.cara === "potong" ? "dipotong dari setoran berikutnya" : "bayar cash") + '</span><span class="v">' + rp(p.total) + "</span>"));
     });
     return frag;
   }
@@ -53,6 +58,7 @@
       if (it.rp != null) jualJumat += it.rp;
       if (it.kirim != null) h += '<p class="q">' + esc(produk(it.nama) + "kirim " + it.kirim + (it.laku == null ? " · rekap belum selesai" : " · sisa " + (it.sisa || 0) + " · laku " + it.laku)) + "</p>";
     });
+    if (f) (f.pack || []).forEach(function (p) { h += '<p class="q">Ambil ' + esc(p.barang) + " · " + p.pack + " pack · " + rp(p.total) + (p.cara === "potong" ? " · dipotong dari setoran berikutnya" : " · cash") + "</p>"; });
     var setor = f && f.item.some(function (it) { return it.kirim != null; });
     if (!setor) h += '<p class="q">Tidak setor</p>';
     else h += '<div class="row"><span>Penjualan hari ini</span><span>' + rp(jualJumat) + "</span></div>";
@@ -77,7 +83,8 @@
   }
   function ringkas(w, c) {
     if (S.D.tipe === "transfer") return el("div", "sum", "<small>" + (w.transfer ? "Ditransfer" : "Akan ditransfer") + "</small><b>" + rp(c.jual - c.kres) + '</b><span class="st">' + (w.transfer ? "Sudah ditransfer ✓" : "Ditransfer hari Jumat " + panjang(w.jumat)) + "</span>");
-    var st = !c.aktif ? "Sebelum ada iuran kresek" : c.selesai ? "Sudah termasuk potongan kresek" : "Kresek dipotong hari Jumat";
+    var st = (!c.aktif ? "Sebelum ada iuran kresek" : c.selesai ? "Sudah termasuk potongan kresek" : "Kresek dipotong hari Jumat") +
+      (c.pkg ? " · packaging diambil " + rp(c.pkg) + " (dipotong dari setoran)" : "");
     return el("div", "sum", "<small>Penjualan " + (w.jumat >= S.D.hariIni ? "minggu ini" : "minggu itu") + "</small><b>" + rp(c.jual - (c.selesai ? c.kres : 0)) + '</b><span class="st">' + st + "</span>");
   }
 

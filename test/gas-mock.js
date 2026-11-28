@@ -44,13 +44,16 @@ const sheets = hari.map((h, di) => {
   mitra.forEach((m, i) => { const r = 4 + i; s.cell(r, 2).v = m[0]; s.cell(r, 4).v = m[1]; s.cell(r, 8).v = di < 6 ? 30 : 0; s.cell(r, 12).v = 0; });
   return s;
 });
-const lap = new SS('LAP', 'Laporan_Keuangan_28_Nov-4_Des_2026', [master].concat(sheets));
+const stokPkg = new Sheet('Stok Packaging');
+[[3, 'Freshware Thinwall 500 ml', 25000, 68, 40], [5, 'Sumo Thinwall 500 ml', 25000, 11, 20]].forEach(([r, n, h, sisa, batas]) => {
+  stokPkg.cell(r, 1).v = n; stokPkg.cell(r, 3).v = sisa; stokPkg.cell(r, 5).v = h; stokPkg.cell(r, 8).v = sisa; stokPkg.cell(r, 9).v = batas; });
+const lap = new SS('LAP', 'Laporan_Keuangan_28_Nov-4_Des_2026', [master, stokPkg].concat(sheets));
 const rekapBaru = new Sheet('Rekap Mingguan'); rekapBaru.cell(2, 2).v = new Date(2026, 10, 28); lap.sh.push(rekapBaru);
 const rekapLama = new Sheet('Rekap Mingguan'); rekapLama.cell(2, 2).v = 46349; // 23 Nov 2026 sebagai angka seri
 const sabtuLama = new Sheet('Sabtu (28 Nov)'); sabtuLama.cell(4, 2).v = 'FILE LAMA';
 const lama = new SS('OLD', 'Laporan_Keuangan_23-29_November_2026', [rekapLama, sabtuLama]);
 const files = [{ ss: lama, getLastUpdated: () => new Date(2099, 0, 1) }, { ss: lap, getLastUpdated: () => new Date(2026, 10, 28) }];
-const petugas = new Sheet('Petugas'); [['Nama', 'PIN', 'Peran', 'Status'], ['Aa (Owner)', '123456', 'owner', 'Aktif'], ['Rama', '2222', 'petugas', 'Aktif'], ['Om Toni', '3333', 'petugas', 'Nonaktif']].forEach(r => petugas.appendRow(r));
+const petugas = new Sheet('Petugas'); [['Nama', 'PIN', 'Peran', 'Status'], ['Aa (Owner)', '123456', 'owner', 'Aktif'], ['Rama', '2222', 'petugas', 'Aktif'], ['Om Toni', '3333', 'petugas', 'Nonaktif'], ['Ujang', '4444', 'petugas', 'Aktif']].forEach(r => petugas.appendRow(r));
 const ukuran = new Sheet('Ukuran Kresek'); [['Nama', 'Ukuran'], ['Ibu Risma (Katsu)', 26]].forEach(r => ukuran.appendRow(r));
 const kodeMitra = new Sheet('Mitra'); [['URL portal', ''], ['', ''], ['Nama di spreadsheet', 'Kode'], ['Pa Yoga', 'au9szb25'], ['Ibu Risma (Katsu)', 'dk7yf6cp'], ['Teh Dini (Bolen)', 'urjpeuc6']].forEach(r => kodeMitra.appendRow(r));
 const portal = new SS('PORTAL', 'Portal Mitra', [petugas, ukuran, kodeMitra]);

@@ -99,3 +99,39 @@ isi.forEach((r, i) => { if (r[3] === 26) uks.cell(i + 1, 5).v = 160; });
 const MR2 = post({ aksi: 'mitra', k: 'dk7yf6cp' });
 assert.strictEqual(MR2.ukuran['Ibu Risma (Katsu)'].harga, 160);
 console.log('Uji sheet Ukuran Kresek lulus');
+
+// 10. Packaging: catat cash / potong setoran, batalkan, stok masuk, dan potongan ke setoran berikutnya
+const { lap: lap10, setNow: sn10 } = require('./gas-mock');
+sn10(new Date(2026, 11, 2, 9, 0)); // Rabu 2 Des pagi
+c9.CacheService.getScriptCache().remove('gagal'); // buka kunci dari uji 7
+const R = post({ aksi: 'login', pin: '2222' }), U = post({ aksi: 'login', pin: '4444' });
+assert.strictEqual(R.stok, true, 'Rama boleh input stok'); assert.strictEqual(U.stok, false, 'petugas lain tidak');
+const HP = post({ aksi: 'hari', token: R.token });
+assert.ok(HP.pkg.barang.find(x => x.nama === 'Sumo Thinwall 500 ml').restock, 'Sumo 500 sisa 11 <= batas 20');
+const rab = lap10.getSheetByName('Rabu (2 Des)');
+assert.strictEqual(rab.cell(3, 19).v, 'Packaging (potong besok)');
+assert.ok(/SUMIFS\('Stok Packaging'!\$F\$25:\$F\$224/.test(rab.cell(4, 19).f), 'kolom S menjumlah packaging potong setoran');
+assert.strictEqual(rab.cell(4, 16).f, '=M4-O4-N(S4)', 'sisa saldo dikurangi packaging');
+assert.ok(lap10.getSheetByName('Sabtu (28 Nov)').cell(4, 16).f === '=M4-O4-N(S4)', 'semua sheet harian ikut dipasang');
+const SP = post({ aksi: 'simpan', token: R.token, ops: [
+  { id: 'p1', row: 4, nama: 'Pa Yoga', jenis: 'packaging', barang: 'Sumo Thinwall 500 ml', pack: 3, cara: 'potong' },
+  { id: 'p2', row: 5, nama: 'Ibu Risma (Katsu)', jenis: 'packaging', barang: 'Freshware Thinwall 500 ml', pack: 1, cara: 'cash' },
+  { id: 'p3', row: 5, nama: 'Ibu Risma (Katsu)', jenis: 'packaging', barang: 'Barang Ngasal', pack: 1, cara: 'cash' },
+] });
+assert.ok(SP.hasil[0].ok && SP.hasil[1].ok && !SP.hasil[2].ok, JSON.stringify(SP));
+const sp = lap10.getSheetByName('Stok Packaging');
+assert.strictEqual(sp.cell(25, 2).v, 'Pa Yoga'); assert.strictEqual(sp.cell(25, 3).v, 'Sumo Thinwall 500 ml'); assert.strictEqual(sp.cell(25, 4).v, 3);
+assert.strictEqual(sp.cell(25, 8).v, 'Potong Setoran'); assert.strictEqual(sp.cell(26, 8).v, 'Lunas Cash');
+assert.ok(typeof sp.cell(25, 1).v.getTime === 'function', 'tanggal tertulis sebagai tanggal');
+assert.strictEqual(post({ aksi: 'hari', token: R.token }).pkg.hariIni.length, 2);
+post({ aksi: 'simpan', token: R.token, ops: [{ id: 'p4', jenis: 'hapusPackaging', ref: 'p2' }] });
+assert.strictEqual(sp.cell(26, 2).v, '', 'catatan dibatalkan');
+assert.strictEqual(post({ aksi: 'hari', token: R.token }).pkg.hariIni.length, 1);
+const st = post({ aksi: 'simpan', token: U.token, ops: [{ id: 's1', jenis: 'stokMasuk', barang: 'Sumo Thinwall 500 ml', pack: 20 }] });
+assert.strictEqual(st.hasil[0].ok, false, 'petugas tanpa izin ditolak');
+post({ aksi: 'simpan', token: R.token, ops: [{ id: 's2', jenis: 'stokMasuk', barang: 'Sumo Thinwall 500 ml', pack: 20 }] });
+assert.strictEqual(sp.cell(5, 3).v, 31, 'stok awal 11 + 20');
+const MP = post({ aksi: 'mitra', k: 'au9szb25' });
+const hariRabu = MP.minggu.flatMap(w => w.hari).find(h => h.iso === '2026-12-02');
+assert.ok(hariRabu && hariRabu.pack.length === 1 && hariRabu.pack[0].cara === 'potong', 'packaging tampil di laporan mitra');
+console.log('Uji packaging lulus');

@@ -53,3 +53,5 @@ button.wk{width:100%;border:0;background:none;text-align:left;display:grid;grid-
 .wk .go{color:var(--leaf);font-size:12.5px;font-weight:600;text-align:right}
 .err{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center}
 .foot{font-size:12px;color:var(--muted);text-align:center}
+.day.pk .q{color:var(--warn)}
+.day.pk{border-top:0;padding-top:0}

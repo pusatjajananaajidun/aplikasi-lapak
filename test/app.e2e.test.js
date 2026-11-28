@@ -74,6 +74,28 @@ const srv = http.createServer((req, res) => {
   const tr = await p.locator('#list .m').filter({ hasText: 'Teh Dini' }).count();
   if (tr) assert.strictEqual(await p.locator('#list .m').filter({ hasText: 'Teh Dini' }).locator('.pay').count(), 0);
 
+  // Packaging: Pa Yoga ambil 3 pack Sumo 500, potong setoran besok
+  await p.click('#t-pkg');
+  await p.selectOption('#pk-mitra', { label: 'Pa Yoga' });
+  await p.click('[data-b="Sumo Thinwall 500 ml"]');
+  const jp = p.locator('#pkg .m').first().locator('input'); await jp.fill('3'); await jp.press('Enter');
+  assert.ok((await p.innerText('#pkg')).includes('Rp 75.000'), 'total 3 x 25.000');
+  assert.ok((await p.innerText('#pkg')).includes('Perlu restock'), 'peringatan restock');
+  await p.click('#pk-simpan');
+  await p.waitForFunction(() => window.__lapak.S.antre.length === 0, null, { timeout: 5000 });
+  const sp = lap.getSheetByName('Stok Packaging');
+  const brsPkg = [25, 26, 27, 28].find(r => sp.cell(r, 2).v === 'Pa Yoga' && sp.cell(r, 4).v === 3);
+  assert.ok(brsPkg, 'packaging tertulis di Tabel 2');
+  assert.strictEqual(sp.cell(brsPkg, 8).v, 'Potong Setoran');
+  // Rama boleh input stok masuk
+  await p.selectOption('#st-barang', 'Freshware Thinwall 500 ml');
+  const sm = p.locator('#st-step input'); await sm.fill('10'); await sm.press('Enter');
+  const awal = sp.cell(3, 3).v;
+  await p.click('#st-simpan');
+  await p.waitForFunction(() => window.__lapak.S.antre.length === 0, null, { timeout: 5000 });
+  assert.strictEqual(sp.cell(3, 3).v, awal + 10, 'stok masuk tertulis');
+  await p.screenshot({ path: path.join(__dirname, 'layar-packaging.png'), fullPage: true });
+
   // Lebar halaman pas di HP
   assert.strictEqual(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   await p.screenshot({ path: path.join(__dirname, 'layar-sisa.png'), fullPage: false });

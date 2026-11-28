@@ -2,7 +2,7 @@
 
 Aplikasi web untuk lapak Pasir Koja:
 
-- **Petugas** (`index.html`): masuk pakai PIN, catat setoran pagi (kirim), sisa jam 13.00, dan pembayaran cash ke mitra. Data langsung masuk ke spreadsheet laporan mingguan di Google Drive.
+- **Petugas** (`index.html`): masuk pakai PIN, catat setoran pagi (kirim), sisa jam 13.00, pembayaran cash ke mitra, dan packaging (thinwall, mika bento) yang diambil mitra. Data langsung masuk ke spreadsheet laporan mingguan di Google Drive.
 - **Mitra** (`mitra.html?k=KODE`): tiap mitra membuka link rahasianya sendiri untuk melihat penjualan harian, mingguan, bulanan, dan potongan kresek hari Jumat. Kode mitra diambil dari sheet **Mitra** di file Portal Mitra.
 
 - **Alamat aplikasi:** https://pusatjajananaajidun.github.io/aplikasi-lapak/
@@ -68,6 +68,7 @@ Aplikasi web untuk lapak Pasir Koja:
   - kolom **N** (Status Bayar): `Lunas Cash` waktu ditekan "Sudah dibayar", `Belum Bayar` waktu ditekan "Belum diambil". "Batalkan" mengembalikan rumus otomatisnya.
 - **Hari Jumat mulai 4 Des 2026:** aplikasi menambah kolom **R "Kresek Minggu Ini"** di sheet Jumat dan mengubah rumus **Total Tagihan** jadi `hak + saldo kemarin − kresek`. Jadi yang dibayar atau ditransfer hari Jumat sudah bersih dari kresek. Kalau hasilnya minus (Jumat libur), sisanya terbawa dan terpotong di setoran berikutnya.
 - **Iuran kresek:** harga kresek × jumlah laku seminggu (Sabtu–Jumat). Ukuran per mitra dan harga per lembar diatur di sheet **Ukuran Kresek** di Portal Mitra (awal: 15 = Rp65, 18 = Rp85, 24 = Rp125, 26 = Rp155). Di bawah Rp5.000 dibulatkan ke atas ke Rp500; Rp5.000 ke atas dibulatkan normal ke Rp500 terdekat.
+- **Packaging:** menu Packaging mencatat ke Tabel 2 sheet **Stok Packaging** (tanggal, nama mitra persis, barang, pack, status, id). Pilihan bayar: `Lunas Cash` atau `Potong Setoran`. Di semua sheet harian aplikasi menambah kolom **S "Packaging (potong besok)"** dan mengubah **Sisa Saldo (P)** jadi `Tagihan − Dibayar − S`, sehingga packaging yang dipotong otomatis mengurangi setoran berikutnya. **Stok masuk** menambah kolom Stok Awal di Tabel 1A; yang boleh: owner, Rama, Teh Indah (atau isi kolom E "Input Stok" = Ya/Tidak di sheet Petugas).
 - Petugas hanya bisa membuka hari ini. Owner bisa memilih tanggal lain untuk input susulan.
 
 ## Link laporan mitra
