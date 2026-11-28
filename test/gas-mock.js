@@ -42,6 +42,11 @@ const sheets = hari.map((h, di) => {
   return s;
 });
 const lap = new SS('LAP', 'Laporan_Keuangan_28_Nov-4_Des_2026', [master].concat(sheets));
+const rekapBaru = new Sheet('Rekap Mingguan'); rekapBaru.cell(2, 2).v = new Date(2026, 10, 28); lap.sh.push(rekapBaru);
+const rekapLama = new Sheet('Rekap Mingguan'); rekapLama.cell(2, 2).v = 46349; // 23 Nov 2026 sebagai angka seri
+const sabtuLama = new Sheet('Sabtu (28 Nov)'); sabtuLama.cell(4, 2).v = 'FILE LAMA';
+const lama = new SS('OLD', 'Laporan_Keuangan_23-29_November_2026', [rekapLama, sabtuLama]);
+const files = [{ ss: lama, getLastUpdated: () => new Date(2099, 0, 1) }, { ss: lap, getLastUpdated: () => new Date(2026, 10, 28) }];
 const petugas = new Sheet('Petugas'); [['Nama', 'PIN', 'Peran', 'Status'], ['Aa (Owner)', '123456', 'owner', 'Aktif'], ['Rama', '2222', 'petugas', 'Aktif'], ['Om Toni', '3333', 'petugas', 'Nonaktif']].forEach(r => petugas.appendRow(r));
 const ukuran = new Sheet('Ukuran Kresek'); [['Nama', 'Ukuran'], ['Ibu Risma (Katsu)', 26]].forEach(r => ukuran.appendRow(r));
 const portal = new SS('PORTAL', 'Portal Mitra', [petugas, ukuran]);
@@ -50,8 +55,8 @@ let now = new Date(2026, 11, 4, 12, 0); // Jumat 4 Des jam 12
 const setNow = d => { now = d; };
 const store = {};
 const ctx = {
-  SpreadsheetApp: { openById: id => id === 'LAP' ? lap : portal, open: () => lap, flush() {} },
-  DriveApp: { getFolderById: () => ({ searchFiles: () => { let d = false; return { hasNext: () => !d, next: () => { d = true; return { getLastUpdated: () => now }; } }; } }) },
+  SpreadsheetApp: { openById: id => id === 'LAP' ? lap : id === 'OLD' ? lama : portal, open: f => f.ss, flush() {} },
+  DriveApp: { getFolderById: () => ({ searchFiles: () => { let i = 0; return { hasNext: () => i < files.length, next: () => files[i++] }; } }) },
   CacheService: { getScriptCache: () => ({ get: k => store[k] || null, put: (k, v) => store[k] = v, remove: k => delete store[k] }) },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
   Utilities: { getUuid: () => 'tok-' + Math.random().toString(36).slice(2), formatDate: d => d.toISOString().slice(0, 10).replace(/(\d+)-(\d+)-(\d+)/, (_, y, m, dd) => y + '-' + m + '-' + dd) },

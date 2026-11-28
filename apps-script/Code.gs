@@ -86,12 +86,22 @@ function bukaSheet_(tgl) {
   var cocok = [];
   while (it.hasNext()) {
     var f = it.next(), ss = SpreadsheetApp.open(f), sh = ss.getSheetByName(tgl.nama);
-    if (sh) cocok.push({ ss: ss, sh: sh, t: f.getLastUpdated().getTime() });
+    if (sh) cocok.push({ ss: ss, sh: sh, t: f.getLastUpdated().getTime(), mulai: mulaiMinggu_(ss) });
   }
   if (!cocok.length) throw new Error('Sheet "' + tgl.nama + '" belum ada. Pastikan file laporan minggu ini sudah dibuat (tombol Minggu Baru di Portal Mitra).');
-  cocok.sort(function (a, b) { return b.t - a.t; });
-  cache.put(key, cocok[0].ss.getId(), 21600);
+  // Kalau dua file punya sheet bernama sama (misalnya file peralihan 23-29 Nov juga punya "Sabtu (28 Nov)"),
+  // pakai file yang minggunya mulai paling akhir
+  cocok.sort(function (a, b) { return (b.mulai - a.mulai) || (b.t - a.t); });
+  cache.put(key, cocok[0].ss.getId(), 600); // 10 menit, supaya file minggu baru cepat terbaca
   return cocok[0];
+}
+
+// Tanggal hari pertama minggu buku (Rekap Mingguan!B2); 0 kalau tidak terbaca
+function mulaiMinggu_(ss) {
+  try { var v = ss.getSheetByName('Rekap Mingguan').getRange('B2').getValue();
+    if (v instanceof Date) return v.getTime();
+    v = Number(v) || 0; return v ? (v - 25569) * 86400000 : 0; } // angka seri tanggal Sheets -> milidetik
+  catch (e) { return 0; }
 }
 
 /* ---------- Kresek ---------- */

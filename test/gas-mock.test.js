@@ -51,6 +51,11 @@ const O = post({ aksi: 'login', pin: '123456' });
 const HK = post({ aksi: 'hari', token: O.token, tanggal: '2026-12-03' });
 assert.strictEqual(HK.sheet, 'Kamis (3 Des)'); assert.strictEqual(HK.kresek, false);
 
+// 5b. File peralihan 23-29 Nov juga punya "Sabtu (28 Nov)": harus pakai file minggu yang baru
+const HS = post({ aksi: 'hari', token: O.token, tanggal: '2026-11-28' });
+assert.strictEqual(HS.file, 'Laporan_Keuangan_28_Nov-4_Des_2026', 'pilih file minggu terbaru, bukan file peralihan');
+assert.ok(!HS.mitra.some(m => m.nama === 'FILE LAMA'));
+
 // 6. Sebelum 4 Des tidak ada kresek
 setNow(new Date(2026, 10, 27, 12, 0));
 lap.sh.push(new Sheet('Jumat (27 Nov)')); lap.getSheetByName('Jumat (27 Nov)').cell(4, 2).v = 'Pa Yoga';
