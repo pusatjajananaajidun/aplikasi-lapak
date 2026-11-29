@@ -567,6 +567,10 @@ function kelola_(sesi, req) {
   var ps = SpreadsheetApp.openById(PORTAL_ID);
   if (req.aksi === 'kelolaData') return kelolaData_(ss, ms, ps);
   if (req.aksi === 'kelolaMitra') return kelolaMitra_(sesi, req.m || {}, ss, ms, ps, hariIni);
+  if (req.aksi === 'kelolaAbsen') return absenData_(SpreadsheetApp.openById(PORTAL_ID));
+  if (req.aksi === 'kelolaAbsenSet') return absenSet_(sesi, req, SpreadsheetApp.openById(PORTAL_ID), hariIni);
+  if (req.aksi === 'kelolaAmbilGaji') return ambilGaji_(sesi, req, SpreadsheetApp.openById(PORTAL_ID), hariIni);
+  if (req.aksi === 'kelolaKaryawan') return karyawanSimpan_(sesi, req.rows || [], SpreadsheetApp.openById(PORTAL_ID));
   if (req.aksi === 'kelolaHapus') return kelolaHapus_(sesi, String(req.nama || '').trim(), ss, ms, ps, hariIni);
   if (req.aksi === 'kelolaHarga') return kelolaHarga_(sesi, req.rows || [], ss, ms, ps, hariIni);
   if (req.aksi === 'kelolaPkg') return kelolaPkg_(sesi, req.rows || [], ss, ps);
@@ -711,6 +715,61 @@ function kelolaHapus_(sesi, nama, ss, ms, ps, hariIni) {
   var db = dbSheet_(), dr = db ? dbBaris_(db, nama) : 0;
   if (dr) db.getRange(dr, 4).setValue('Berhenti');   // data kontak tetap disimpan, tidak ikut minggu depan
   catatLog_(sesi, hariIni, nama, 'hapus mitra', nama, '(dihapus)');
+  return { ok: true };
+}
+
+/* ---------- Absen & gaji karyawan (Portal Mitra: sheet Karyawan, Absen, Ambil Gaji) ---------- */
+// Gaji = jumlah upah hari Masuk (upah dicatat per hari, jadi ganti tarif tidak mengubah hari yang sudah lewat) - gaji yang sudah diambil.
+
+var KARYAWAN_AWAL = [['Teh Indah', 120000, 'Aktif'], ['Rama', 60000, 'Aktif'], ['Om Toni', 10000, 'Aktif']];
+function sheetAbsen_(ps) {
+  var k = ps.getSheetByName('Karyawan');
+  if (!k) { k = ps.insertSheet('Karyawan'); k.appendRow(['Nama', 'Gaji Harian', 'Status']); KARYAWAN_AWAL.forEach(function (r) { k.appendRow(r); }); }
+  var a = ps.getSheetByName('Absen');
+  if (!a) { a = ps.insertSheet('Absen'); a.appendRow(['Tanggal', 'Nama', 'Status', 'Upah', 'Dicatat oleh', 'Waktu']); }
+  var g = ps.getSheetByName('Ambil Gaji');
+  if (!g) { g = ps.insertSheet('Ambil Gaji'); g.appendRow(['Tanggal', 'Nama', 'Jumlah', 'Dicatat oleh', 'Waktu']); }
+  return { k: k, a: a, g: g };
+}
+function isoSel_(v) { return v && typeof v.getTime === 'function' ? iso_(v) : String(v).slice(0, 10); }
+function absenData_(ps) {
+  var sh = sheetAbsen_(ps), karyawan = [], absen = {}, ambil = {};
+  sh.k.getDataRange().getValues().slice(1).forEach(function (r) { if (String(r[0]).trim()) karyawan.push({ nama: String(r[0]).trim(), gaji: Number(r[1]) || 0, status: String(r[2] || 'Aktif') }); });
+  sh.a.getDataRange().getValues().slice(1).forEach(function (r) {
+    var n = String(r[1]).trim(); if (!n || !r[0]) return;
+    (absen[n] = absen[n] || {})[isoSel_(r[0])] = [String(r[2]) === 'Libur' ? 'l' : 'm', Number(r[3]) || 0];
+  });
+  sh.g.getDataRange().getValues().slice(1).forEach(function (r) { var n = String(r[1]).trim(); if (n && Number(r[2])) (ambil[n] = ambil[n] || []).push([isoSel_(r[0]), Number(r[2])]); });
+  return { ok: true, karyawan: karyawan, absen: absen, ambil: ambil };
+}
+function absenSet_(sesi, req, ps, hariIni) {
+  var sh = sheetAbsen_(ps), nama = String(req.nama || '').trim(), iso = String(req.tanggal || ''), st = req.status;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso > hariIni) return { ok: false, pesan: 'Tanggal tidak valid.' };
+  var kar = absenData_(ps).karyawan.filter(function (k) { return k.nama === nama; })[0];
+  if (!kar) return { ok: false, pesan: 'Karyawan tidak dikenal.' };
+  var v = sh.a.getDataRange().getValues(), baris = 0;
+  for (var i = 1; i < v.length; i++) if (String(v[i][1]).trim() === nama && isoSel_(v[i][0]) === iso) { baris = i + 1; break; }
+  if (!st) { if (baris) sh.a.getRange(baris, 1, 1, 6).setValues([['', '', '', '', '', '']]); return { ok: true }; }
+  var row = [tgl_(iso), nama, st === 'l' ? 'Libur' : 'Masuk', st === 'l' ? 0 : kar.gaji, sesi.nama, new Date()];
+  if (baris) { if (st !== 'l' && Number(v[baris - 1][3])) row[3] = Number(v[baris - 1][3]); sh.a.getRange(baris, 1, 1, 6).setValues([row]); }
+  else sh.a.appendRow(row);
+  return { ok: true };
+}
+function ambilGaji_(sesi, req, ps, hariIni) {
+  var sh = sheetAbsen_(ps), nama = String(req.nama || '').trim(), j = Math.floor(Number(req.jumlah) || 0);
+  if (!absenData_(ps).karyawan.some(function (k) { return k.nama === nama; })) return { ok: false, pesan: 'Karyawan tidak dikenal.' };
+  if (!j || Math.abs(j) > 50000000) return { ok: false, pesan: 'Jumlah tidak valid.' };
+  sh.g.appendRow([tgl_(hariIni), nama, j, sesi.nama, new Date()]);
+  catatLog_(sesi, hariIni, nama, 'ambil gaji', '', j);
+  return { ok: true };
+}
+function karyawanSimpan_(sesi, rows, ps) {
+  var sh = sheetAbsen_(ps), bersih = [];
+  rows.forEach(function (r) { var n = String(r[0] || '').trim(), g = Math.floor(Number(r[1]) || 0); if (n) bersih.push([n, g, r[2] === 'Nonaktif' ? 'Nonaktif' : 'Aktif']); });
+  if (!bersih.length) return { ok: false, pesan: 'Isi minimal satu karyawan.' };
+  var lama = sh.k.getLastRow(); if (lama > 1) sh.k.getRange(2, 1, lama - 1, 3).setValues(Array.from({ length: lama - 1 }, function () { return ['', '', '']; }));
+  sh.k.getRange(2, 1, bersih.length, 3).setValues(bersih);
+  catatLog_(sesi, '', '-', 'ubah karyawan', '', bersih.map(function (x) { return x[0] + ' ' + x[1]; }).join(', '));
   return { ok: true };
 }
 

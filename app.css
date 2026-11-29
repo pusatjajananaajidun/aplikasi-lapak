@@ -191,3 +191,24 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;transit
 @media (prefers-color-scheme: dark){.tag.ok{background:#1c3024;color:#86d6a3}}
 .mh small.uk{display:block;font-size:12px;margin-top:1px}
 .k-hapus,#k-hapus-ya{color:#B3261E;border-color:#F5C9C9}
+/* owner: 5 tab */
+.tabs.t5{grid-template-columns:repeat(5,1fr);gap:4px}
+.tabs.t5 .tab{font-size:13px;padding:10px 2px}
+/* absen */
+.who-k{display:flex;gap:6px;flex-wrap:wrap}
+.who-k button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 13px;font-weight:600}
+.who-k button.on{background:#E81014;border-color:#E81014;color:#fff}
+.nav-k{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center}
+.nav-k b{font-family:var(--fd);text-transform:uppercase;letter-spacing:.03em}
+.nav-k .btn-s{height:36px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal .ch{font-size:11px;color:var(--muted);font-weight:600}
+.cal button{aspect-ratio:1;min-width:0;padding:0;border-radius:10px;border:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;gap:2px;font-size:15px}
+.cal button small{font-size:8.5px;font-weight:700;text-transform:uppercase;min-height:9px}
+.cal button.m{background:#E3F2E8;border-color:var(--ok);color:var(--ok)}
+.cal button.l{background:var(--leaf-soft);border-color:#E81014;color:#E81014}
+.cal button:disabled{opacity:.35}
+.cal button:active{transform:scale(.92)}
+details.m summary{cursor:pointer;list-style:none}
+details.m summary::-webkit-details-marker{display:none}
+details.m summary b::after{content:" ▾";color:var(--muted)}

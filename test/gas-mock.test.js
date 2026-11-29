@@ -254,3 +254,34 @@ console.log('Uji menu Kelola lulus');
   assert.ok(post({ aksi: 'hari', token: O14.token }).mitra.every(m => typeof m.ukuran === 'string'), 'hari mengirim ukuran');
   console.log('Uji hapus mitra lulus');
 }
+
+// 15. Absen & gaji
+{
+  const { setNow: sn15, portal: p15 } = require('./gas-mock');
+  sn15(new Date(2026, 10, 29, 10, 0)); // Minggu 29 Nov
+  const O15 = post({ aksi: 'login', pin: '123456' }), P15 = post({ aksi: 'login', pin: '2222' });
+  assert.strictEqual(post({ aksi: 'kelolaAbsen', token: P15.token }).ok, false, 'petugas tidak bisa buka absen');
+  const A0 = post({ aksi: 'kelolaAbsen', token: O15.token });
+  assert.ok(A0.ok && A0.karyawan.find(k => k.nama === 'Teh Indah' && k.gaji === 120000), 'karyawan awal terpasang');
+  const set = (t, st) => post({ aksi: 'kelolaAbsenSet', token: O15.token, nama: 'Teh Indah', tanggal: t, status: st });
+  ['2026-11-25', '2026-11-26', '2026-11-27', '2026-11-29'].forEach(t => assert.ok(set(t, 'm').ok));
+  assert.ok(set('2026-11-28', 'l').ok);
+  assert.strictEqual(set('2026-11-30', 'm').ok, false, 'tanggal depan ditolak');
+  set('2026-11-27', 'l'); set('2026-11-26', '');            // ganti jadi libur, lalu dikosongkan
+  assert.ok(post({ aksi: 'kelolaAmbilGaji', token: O15.token, nama: 'Teh Indah', jumlah: 100000 }).ok);
+  assert.strictEqual(post({ aksi: 'kelolaAmbilGaji', token: O15.token, nama: 'Siapa', jumlah: 1 }).ok, false);
+  const A = post({ aksi: 'kelolaAbsen', token: O15.token });
+  const ab = A.absen['Teh Indah'];
+  assert.deepStrictEqual(Object.keys(ab).sort(), ['2026-11-25', '2026-11-27', '2026-11-28', '2026-11-29']);
+  const masuk = Object.values(ab).filter(x => x[0] === 'm'), upah = masuk.reduce((a, x) => a + x[1], 0);
+  assert.strictEqual(masuk.length, 2); assert.strictEqual(upah, 240000);
+  assert.deepStrictEqual(A.ambil['Teh Indah'], [['2026-11-29', 100000]]);
+  // Tarif naik: hari yang sudah dicatat tetap upah lama
+  post({ aksi: 'kelolaKaryawan', token: O15.token, rows: [['Teh Indah', 130000, 'Aktif'], ['Rama', 60000, 'Aktif'], ['Om Toni', 10000, 'Aktif']] });
+  set('2026-11-29', 'm');
+  assert.strictEqual(post({ aksi: 'kelolaAbsen', token: O15.token }).absen['Teh Indah']['2026-11-29'][1], 120000, 'upah lama tidak berubah');
+  set('2026-11-24', 'm');
+  assert.strictEqual(post({ aksi: 'kelolaAbsen', token: O15.token }).absen['Teh Indah']['2026-11-24'][1], 130000, 'hari baru pakai tarif baru');
+  assert.ok(p15.getSheetByName('Absen') && p15.getSheetByName('Ambil Gaji'));
+  console.log('Uji absen & gaji lulus');
+}

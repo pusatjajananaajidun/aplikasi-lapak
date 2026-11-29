@@ -246,9 +246,12 @@
     h += '<div class="tabs" role="tablist"><button class="tab" role="tab" type="button" id="t-pagi" aria-selected="' + (S.tab === "pagi") + '">Setoran pagi</button>' +
       '<button class="tab" role="tab" type="button" id="t-sisa" aria-selected="' + (S.tab === "sisa") + '">Sisa & bayar</button>' +
       '<button class="tab" role="tab" type="button" id="t-pkg" aria-selected="' + (S.tab === "pkg") + '">Packaging</button>' +
-      (owner ? '<button class="tab" role="tab" type="button" id="t-kelola" aria-selected="' + (S.tab === "kelola") + '">Kelola</button>' : '') + '</div>';
-    if (owner) h = h.replace('<div class="tabs" role="tablist">', '<div class="tabs t4" role="tablist">');
+      (owner ? '<button class="tab" role="tab" type="button" id="t-absen" aria-selected="' + (S.tab === "absen") + '">Absen</button>' +
+               '<button class="tab" role="tab" type="button" id="t-kelola" aria-selected="' + (S.tab === "kelola") + '">Kelola</button>' : '') + '</div>';
+    // Owner punya 5 tab: label dipendekkan supaya muat di layar HP
+    if (owner) h = h.replace('<div class="tabs" role="tablist">', '<div class="tabs t5" role="tablist">').replace(">Setoran pagi<", ">Pagi<").replace(">Sisa & bayar<", ">Sisa<").replace(">Packaging<", ">Pack<");
     if (S.tab === "pkg") { a.innerHTML = h + '<div id="pkg" class="list"></div>'; ikatTab(); ikatAtas(); viewPkg(document.getElementById("pkg")); return; }
+    if (S.tab === "absen" && owner) { a.innerHTML = h + '<div id="absen" class="list"></div>'; ikatTab(); ikatAtas(); viewAbsen(document.getElementById("absen")); return; }
     if (S.tab === "kelola" && owner) { a.innerHTML = h + '<div id="kelola" class="list"></div>'; ikatTab(); ikatAtas(); viewKelola(document.getElementById("kelola")); return; }
     if (owner && S.tab === "sisa") h += '<div id="tf"></div>';
     h += '<div class="prog" id="prog"></div><input type="search" id="q" placeholder="Cari nama mitra…" aria-label="Cari nama mitra" value="' + esc(S.q) + '"><div class="list" id="list"></div>';
@@ -294,7 +297,7 @@
     return h;
   }
   function ikatTab() {
-    ["pagi", "sisa", "pkg", "kelola"].forEach(function (t) { var b = document.getElementById("t-" + t); if (b) b.onclick = function () { if (S.tab === t) return; S.tab = t; animasi(); render(); }; });
+    ["pagi", "sisa", "pkg", "absen", "kelola"].forEach(function (t) { var b = document.getElementById("t-" + t); if (b) b.onclick = function () { if (S.tab === t) return; S.tab = t; animasi(); render(); }; });
   }
 
   /* ---------- Packaging ---------- */
@@ -385,6 +388,92 @@
     return '<label class="datepick" style="flex-direction:column;align-items:stretch">Siapa yang ambil?<input type="search" id="pk-q" placeholder="Ketik nama mitra, mis. yog" value="' + esc(F.q || "") + '" autocomplete="off"></label>' +
       '<div class="pk-hasil">' + (hasil.length ? hasil.map(function (m) { return '<button type="button" data-pm="' + m.row + '"><span>' + esc(m.nama) + '</span>' + (m.kirim ? '<span class="tag ok">Setor hari ini</span>' : '') + '</button>'; }).join("")
         : '<p class="hint">Tidak ada mitra dengan nama itu.</p>') + '</div>';
+  }
+
+  /* ---------- Absen & gaji (khusus owner) ---------- */
+  var A = { data: null, busy: false, pesan: "", nama: null, bln: null };
+  var BLN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+  function muatAbsen() {
+    A.busy = true; A.pesan = ""; render();
+    api("kelolaAbsen").then(function (res) { A.busy = false; if (sesiHabis(res)) return; if (!res.ok) A.pesan = res.pesan; else A.data = res; render(); })
+      .catch(function () { A.busy = false; A.pesan = "Tidak ada sinyal. Absen butuh internet."; render(); });
+  }
+  function hitungGaji(nama, bln) {
+    var ab = A.data.absen[nama] || {}, am = A.data.ambil[nama] || [], r = { m: 0, l: 0, gaji: 0, ambil: 0, semua: 0 };
+    Object.keys(ab).forEach(function (t) {
+      var x = ab[t]; if (x[0] === "m") r.semua += x[1];
+      if (t.slice(0, 7) !== bln) return;
+      if (x[0] === "m") { r.m++; r.gaji += x[1]; } else r.l++;
+    });
+    am.forEach(function (x) { r.semua -= x[1]; if (x[0].slice(0, 7) === bln) r.ambil += x[1]; });
+    return r;
+  }
+  function viewAbsen(box) {
+    if (!A.data && !A.busy && !A.pesan) muatAbsen();
+    if (A.pesan) { box.innerHTML = '<div class="banner">' + esc(A.pesan) + ' <button type="button" class="btn-s" id="a-ulang">Coba lagi</button></div>'; box.querySelector("#a-ulang").onclick = muatAbsen; return; }
+    if (!A.data) { box.innerHTML = kerangka(2); return; }
+    var hi = S.data.hariIni || S.data.tanggal, aktif = A.data.karyawan.filter(function (k) { return k.status !== "Nonaktif"; });
+    if (!A.nama || !aktif.some(function (k) { return k.nama === A.nama; })) A.nama = aktif.length ? aktif[0].nama : null;
+    A.bln = A.bln || hi.slice(0, 7);
+    var kar = A.data.karyawan.filter(function (k) { return k.nama === A.nama; })[0];
+    var h = '<div class="m"><div class="who-k">' + aktif.map(function (k) { return '<button type="button" data-an="' + esc(k.nama) + '" class="' + (k.nama === A.nama ? "on" : "") + '">' + esc(k.nama) + '</button>'; }).join("") + '</div>';
+    if (kar) {
+      var p = A.bln.split("-").map(Number), awal = new Date(p[0], p[1] - 1, 1), n = new Date(p[0], p[1], 0).getDate(), ab = A.data.absen[kar.nama] || {};
+      h += '<div class="nav-k"><button type="button" class="btn-s" id="a-prev" aria-label="Bulan sebelumnya">‹</button><b>' + BLN[p[1] - 1] + " " + p[0] + '</b><button type="button" class="btn-s" id="a-next" aria-label="Bulan berikutnya"' + (A.bln >= hi.slice(0, 7) ? " disabled" : "") + '>›</button></div>' +
+        '<p class="hint">Pencet tanggal: sekali Masuk, dua kali Libur, tiga kali kosong.</p><div class="cal">' +
+        ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"].map(function (d) { return '<span class="ch">' + d + '</span>'; }).join("");
+      for (var b = 0; b < awal.getDay(); b++) h += '<span></span>';
+      for (var t = 1; t <= n; t++) {
+        var iso = A.bln + "-" + ("0" + t).slice(-2), x = ab[iso], st = x ? x[0] : "";
+        h += '<button type="button" data-at="' + iso + '" class="' + st + '"' + (iso > hi ? " disabled" : "") + ' aria-label="' + t + " " + BLN[p[1] - 1] + ": " + (st === "m" ? "masuk" : st === "l" ? "libur" : "belum diisi") + '">' + t + '<small>' + (st === "m" ? "Masuk" : st === "l" ? "Libur" : "") + '</small></button>';
+      }
+      var g = hitungGaji(kar.nama, A.bln);
+      h += '</div></div><div class="m"><div class="mh"><b>Gaji ' + esc(kar.nama) + ' · ' + BLN[p[1] - 1] + '</b><span class="tag">' + rp(kar.gaji) + '/hari</span></div><div class="calc">' +
+        '<div class="r"><span>Masuk</span><span>' + g.m + ' hari</span></div><div class="r"><span>Libur</span><span>' + g.l + ' hari</span></div>' +
+        '<div class="r"><span>Gaji bulan ini</span><span>' + rp(g.gaji) + '</span></div><div class="r minus"><span>Diambil bulan ini</span><span>' + rp(-g.ambil) + '</span></div>' +
+        '<div class="r tot"><span>Belum diambil (semua)</span><span>' + rp(g.semua) + '</span></div></div>' +
+        '<div class="step on1"><span>Ambil gaji</span><input type="text" inputmode="numeric" id="a-jml" placeholder="Rp" aria-label="Jumlah gaji diambil"></div>' +
+        '<button type="button" class="pay" id="a-ambil"' + (A.busy ? " disabled" : "") + '>Catat ambil gaji</button>';
+      var riw = (A.data.ambil[kar.nama] || []).filter(function (x) { return x[0].slice(0, 7) === A.bln; });
+      if (riw.length) h += '<div class="calc">' + riw.map(function (x) { return '<div class="r"><span>Ambil ' + esc(x[0].slice(8)) + " " + BLN[p[1] - 1].slice(0, 3) + '</span><span>' + rp(x[1]) + '</span></div>'; }).join("") + '</div>';
+      h += '</div>';
+    }
+    h += '<details class="m"><summary><b>Atur karyawan & gaji harian</b></summary><table class="ktab"><thead><tr><th>Nama</th><th>Gaji/hari</th><th>Status</th></tr></thead><tbody>' +
+      A.data.karyawan.concat([{ nama: "", gaji: "", status: "Aktif" }]).map(function (k, i) {
+        return '<tr><td><input data-ak="' + i + '" data-k="0" value="' + esc(k.nama) + '" placeholder="Nama baru"></td><td><input inputmode="numeric" data-ak="' + i + '" data-k="1" value="' + k.gaji + '"></td><td><select data-ak="' + i + '" data-k="2">' + opsi(["Aktif", "Nonaktif"], k.status) + '</select></td></tr>';
+      }).join("") + '</tbody></table><p class="hint">Gaji baru berlaku untuk hari yang dicentang setelah ini. Hari yang sudah tercatat tetap pakai gaji lama.</p><button type="button" class="pay" id="a-kar">Simpan karyawan</button></details>';
+    box.innerHTML = h;
+    box.querySelectorAll("[data-an]").forEach(function (b) { b.onclick = function () { A.nama = b.dataset.an; render(); }; });
+    var geser = function (d) { var q = A.bln.split("-").map(Number), x = new Date(q[0], q[1] - 1 + d, 1); A.bln = x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2); render(); };
+    if (box.querySelector("#a-prev")) { box.querySelector("#a-prev").onclick = function () { geser(-1); }; box.querySelector("#a-next").onclick = function () { geser(1); }; }
+    box.querySelectorAll("[data-at]").forEach(function (b) {
+      b.onclick = function () {
+        var nama = kar.nama, t = b.dataset.at, ab = A.data.absen[nama] || (A.data.absen[nama] = {}), lama = ab[t], st = !lama ? "m" : lama[0] === "m" ? "l" : "";
+        if (st) ab[t] = [st, st === "m" ? (lama && lama[1]) || kar.gaji : 0]; else delete ab[t];
+        render();
+        api("kelolaAbsenSet", { nama: nama, tanggal: t, status: st }).then(function (res) {
+          if (sesiHabis(res)) return;
+          if (!res.ok) { if (lama) ab[t] = lama; else delete ab[t]; toast(res.pesan || "Gagal menyimpan."); render(); }
+        }).catch(function () { if (lama) ab[t] = lama; else delete ab[t]; toast("Tidak ada sinyal, absen belum tersimpan."); render(); });
+      };
+    });
+    var am = box.querySelector("#a-ambil");
+    if (am) am.onclick = function () {
+      var j = parseInt(box.querySelector("#a-jml").value.replace(/\D/g, ""), 10), nama = kar.nama;
+      if (!j) { toast("Isi jumlahnya dulu."); return; }
+      A.busy = true; render();
+      api("kelolaAmbilGaji", { nama: nama, jumlah: j }).then(function (res) {
+        A.busy = false; if (sesiHabis(res)) return;
+        if (!res.ok) { toast(res.pesan); render(); return; }
+        toast(nama + " ambil gaji " + rp(j)); A.data = null; muatAbsen();
+      }).catch(function () { A.busy = false; toast("Tidak ada sinyal. Coba lagi."); render(); });
+    };
+    box.querySelector("#a-kar").onclick = function () {
+      var rows = []; box.querySelectorAll("[data-ak]").forEach(function (i) { var r = +i.dataset.ak; rows[r] = rows[r] || []; rows[r][+i.dataset.k] = i.dataset.k === "1" ? +i.value.replace(/\D/g, "") : i.value.trim(); });
+      rows = rows.filter(function (r) { return r && r[0]; });
+      api("kelolaKaryawan", { rows: rows }).then(function (res) { if (sesiHabis(res)) return; toast(res.ok ? "Data karyawan disimpan" : res.pesan); if (res.ok) { A.data = null; muatAbsen(); } })
+        .catch(function () { toast("Tidak ada sinyal. Coba lagi."); });
+    };
   }
 
   /* ---------- Kelola (khusus owner) ---------- */

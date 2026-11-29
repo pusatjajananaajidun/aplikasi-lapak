@@ -73,6 +73,7 @@ Aplikasi web untuk lapak Pasir Koja:
 - **Daftar transfer (khusus PIN owner):** di tab Sisa & bayar ada daftar mitra transfer yang punya tagihan, lengkap dengan bank dan no rekening dari Database Mitra (tombol Salin). Centang = kolom N jadi `Lunas Transfer`. Kalau semua sudah dicentang, **C151** otomatis jadi `Sudah Ditransfer` sehingga laporan mitra menampilkan "Sudah ditransfer ✓".
 - **Satu mitra beberapa produk/harga:** di tab Sisa & bayar produk-produk satu mitra (satu kode di sheet **Mitra**, atau nama depan yang sama) dijejerkan dan ditutup kotak **Total**, dengan satu tombol bayar untuk semuanya.
 - **Laporan mitra sebelum sisa diisi:** yang tampil cuma jumlah kirim dengan tulisan "sisa belum diinput"; penjualan baru muncul setelah sisa diisi.
+- **Absen & gaji (tab Absen, khusus PIN owner):** pilih karyawan, pencet tanggal di kalender (sekali Masuk, dua kali Libur, tiga kali kosong). Gaji = jumlah upah hari Masuk − gaji yang sudah diambil; sisa yang belum diambil terus terbawa. Data di Portal Mitra: sheet **Karyawan** (nama, gaji harian, status), **Absen** (tanggal, nama, status, upah hari itu), **Ambil Gaji**. Ganti gaji harian hanya berlaku untuk hari yang dicentang sesudahnya.
 - Petugas hanya bisa membuka hari ini. Owner bisa memilih tanggal lain untuk input susulan.
 
 ## Link laporan mitra

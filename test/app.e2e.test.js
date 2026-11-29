@@ -158,6 +158,22 @@ const srv = http.createServer((req, res) => {
   assert.strictEqual(jum.cell(5, 14).v, 'Lunas Cash'); assert.strictEqual(jum.cell(7, 14).v, 'Lunas Cash', 'dua produk dibayar sekaligus');
   await p.screenshot({ path: path.join(__dirname, 'layar-grup.png'), fullPage: true });
 
+  // Absen: owner centang Teh Indah masuk tanggal 1 & 2, libur tanggal 3, lalu ambil gaji
+  await p.click('#t-absen');
+  await p.waitForSelector('[data-at="2026-12-01"]', { timeout: 5000 });
+  const tunggu = () => p.waitForTimeout(400);
+  await p.click('[data-at="2026-12-01"]'); await tunggu();
+  await p.click('[data-at="2026-12-02"]'); await tunggu();
+  await p.click('[data-at="2026-12-03"]'); await tunggu(); await p.click('[data-at="2026-12-03"]'); await tunggu();
+  const absenSh = portal.getSheetByName('Absen').getDataRange().getValues().filter(r => r[1] === 'Teh Indah');
+  assert.strictEqual(absenSh.filter(r => r[2] === 'Masuk').length, 2, JSON.stringify(absenSh));
+  assert.strictEqual(absenSh.filter(r => r[2] === 'Libur').length, 1);
+  assert.ok((await p.innerText('#absen')).includes('Rp 240.000'), 'gaji 2 hari x 120.000');
+  assert.ok(await p.locator('[data-at="2026-12-05"]').isDisabled(), 'tanggal depan tidak bisa dipencet');
+  await p.fill('#a-jml', '100000'); await p.click('#a-ambil');
+  await p.waitForFunction(() => document.querySelector('#absen') && document.querySelector('#absen').innerText.includes('Rp 140.000'), null, { timeout: 5000 });
+  await p.screenshot({ path: path.join(__dirname, 'layar-absen.png'), fullPage: true });
+
   // Lebar halaman pas di HP
   assert.strictEqual(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   await p.screenshot({ path: path.join(__dirname, 'layar-sisa.png'), fullPage: false });
