@@ -68,7 +68,7 @@ const dbSh = new Sheet('Data Mitra');
  [1, 'Pa Yoga', 'Extra Large', 'Aktif', '', '', 'Cash', '', '', '', '', '', 'Pa', 'Yoga', '', 'Pa Yoga'],
  [2, 'Ibu Risma (Katsu)', 'Large', 'Aktif', '', '', 'Cash', '', '', '', '', '', 'Ibu', 'Risma', 'Katsu', 'Ibu Risma (Katsu)']].forEach(r => dbSh.appendRow(r));
 const database = new SS('DB', 'Database Mitra', [dbSh]);
-const petugas = new Sheet('Petugas'); [['Nama', 'PIN', 'Peran', 'Status'], ['Aa (Owner)', '123456', 'owner', 'Aktif'], ['Rama', '2222', 'petugas', 'Aktif'], ['Om Toni', '3333', 'petugas', 'Nonaktif'], ['Ujang', '4444', 'petugas', 'Aktif']].forEach(r => petugas.appendRow(r));
+const petugas = new Sheet('Petugas'); [['Nama', 'PIN', 'Peran', 'Status'], ['Aa (Owner)', '123456', 'owner', 'Aktif'], ['Rama', '2222', 'petugas', 'Aktif'], ['Om Toni', '3333', 'petugas', 'Nonaktif'], ['Ujang', '4444', 'petugas', 'Aktif', 'Tidak']].forEach(r => petugas.appendRow(r));
 const ukuran = new Sheet('Ukuran Kresek'); [['Nama', 'Ukuran'], ['Ibu Risma (Katsu)', 26]].forEach(r => ukuran.appendRow(r));
 const kodeMitra = new Sheet('Mitra'); [['URL portal', ''], ['', ''], ['Nama di spreadsheet', 'Kode'], ['Pa Yoga', 'au9szb25'], ['Ibu Risma (Katsu)', 'dk7yf6cp'], ['Teh Dini (Bolen)', 'urjpeuc6']].forEach(r => kodeMitra.appendRow(r));
 const portal = new SS('PORTAL', 'Portal Mitra', [petugas, ukuran, kodeMitra]);

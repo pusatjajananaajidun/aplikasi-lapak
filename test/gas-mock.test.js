@@ -45,9 +45,10 @@ post({ aksi: 'simpan', token: L.token, ops: [{ id: 'a5', row: 4, nama: 'Pa Yoga'
 assert.ok(/Master Supplier'!\$F4="TRANSFER"/.test(jum.cell(4, 14).f), 'batal mengembalikan rumus status');
 assert.strictEqual(portal.getSheetByName('Log Aplikasi').getLastRow(), 5, 'header + 4 baris log');
 
-// 5. Petugas tidak bisa buka tanggal lain; owner bisa
-assert.strictEqual(post({ aksi: 'hari', token: L.token, tanggal: '2026-12-03' }).sheet, 'Jumat (4 Des)');
+// 5. Semua petugas boleh buka tanggal lain (input susulan)
+assert.strictEqual(post({ aksi: 'hari', token: L.token, tanggal: '2026-12-03' }).sheet, 'Kamis (3 Des)');
 const O = post({ aksi: 'login', pin: '123456' });
+assert.strictEqual(O.nama, 'Jidun', 'sapaan owner Halo, Jidun');
 const HK = post({ aksi: 'hari', token: O.token, tanggal: '2026-12-03' });
 assert.strictEqual(HK.sheet, 'Kamis (3 Des)'); assert.strictEqual(HK.kresek, false);
 
@@ -105,7 +106,7 @@ const { lap: lap10, setNow: sn10 } = require('./gas-mock');
 sn10(new Date(2026, 11, 2, 9, 0)); // Rabu 2 Des pagi
 c9.CacheService.getScriptCache().remove('gagal'); // buka kunci dari uji 7
 const R = post({ aksi: 'login', pin: '2222' }), U = post({ aksi: 'login', pin: '4444' });
-assert.strictEqual(R.stok, true, 'Rama boleh input stok'); assert.strictEqual(U.stok, false, 'petugas lain tidak');
+assert.strictEqual(R.stok, true, 'semua boleh input stok'); assert.strictEqual(U.stok, false, 'kecuali kolom E diisi Tidak');
 const HP = post({ aksi: 'hari', token: R.token });
 assert.ok(HP.pkg.barang.find(x => x.nama === 'Sumo Thinwall 500 ml').restock, 'Sumo 500 sisa 11 <= batas 20');
 const rab = lap10.getSheetByName('Rabu (2 Des)');
@@ -164,7 +165,8 @@ const { database: db12, setNow: sn12, portal: portal12 } = require('./gas-mock')
 sn12(new Date(2026, 11, 2, 10, 0)); // Rabu 2 Des
 c9.CacheService.getScriptCache().remove('gagal');
 const OW = post({ aksi: 'login', pin: '123456' }), PT = post({ aksi: 'login', pin: '2222' });
-assert.strictEqual(post({ aksi: 'kelolaData', token: PT.token }).ok, false, 'petugas tidak boleh buka Kelola');
+assert.strictEqual(post({ aksi: 'kelolaData', token: PT.token }).ok, true, 'petugas juga boleh buka Kelola');
+assert.strictEqual(post({ aksi: 'kelolaLaporan', token: PT.token }).ok, false, 'laporan tetap khusus owner');
 const KD = post({ aksi: 'kelolaData', token: OW.token });
 assert.ok(KD.ok, KD.pesan); assert.strictEqual(KD.harga.length, 3);
 assert.ok(KD.mitra.find(x => x.nama === 'Ibu Risma (Katsu)' && x.sapaan === 'Ibu' && x.kresek === 26));
@@ -220,9 +222,7 @@ console.log('Uji menu Kelola lulus');
   const H13 = post({ aksi: 'hari', token: O13.token });
   const td = H13.mitra.find(m => m.nama === 'Teh Dini (Bolen)');
   assert.deepStrictEqual(td.rek, { bank: 'BCA', no: '1234567890', an: 'Dini R' }, 'owner dapat no rekening');
-  assert.ok(!post({ aksi: 'hari', token: P13.token }).mitra.find(m => m.nama === 'Teh Dini (Bolen)').rek, 'petugas tidak dapat no rekening');
-  const ditolak = post({ aksi: 'simpan', token: P13.token, ops: [{ id: 't0', row: rT, nama: 'Teh Dini (Bolen)', jenis: 'transfer' }] });
-  assert.strictEqual(ditolak.hasil[0].ok, false, 'petugas tidak bisa centang transfer');
+  assert.ok(post({ aksi: 'hari', token: P13.token }).mitra.find(m => m.nama === 'Teh Dini (Bolen)').rek, 'petugas juga dapat no rekening');
   post({ aksi: 'simpan', token: O13.token, ops: [{ id: 't1', row: rT, nama: 'Teh Dini (Bolen)', jenis: 'transfer' }] });
   assert.strictEqual(jm.cell(rT, 14).v, 'Lunas Transfer');
   assert.strictEqual(jm.cell(151, 3).v, 'Sudah Ditransfer', 'semua transfer lunas -> C151');
@@ -240,7 +240,6 @@ console.log('Uji menu Kelola lulus');
   const { lap: l14, setNow: sn14, portal: p14 } = require('./gas-mock');
   sn14(new Date(2026, 11, 2, 10, 0));
   const O14 = post({ aksi: 'login', pin: '123456' }), P14 = post({ aksi: 'login', pin: '2222' });
-  assert.strictEqual(post({ aksi: 'kelolaHapus', token: P14.token, nama: 'Pa Yoga' }).ok, false, 'petugas tidak bisa hapus');
   const lama = String(l14.getSheetByName('Master Supplier').cell(4, 2).v); // baris 4 sudah ada setoran di file contoh
   const h1 = post({ aksi: 'kelolaHapus', token: O14.token, nama: lama });
   assert.ok(!h1.ok && /Berhenti/.test(h1.pesan), 'mitra yang sudah setor tidak bisa dihapus: ' + h1.pesan);
@@ -260,7 +259,7 @@ console.log('Uji menu Kelola lulus');
   const { setNow: sn15, portal: p15 } = require('./gas-mock');
   sn15(new Date(2026, 10, 29, 10, 0)); // Minggu 29 Nov
   const O15 = post({ aksi: 'login', pin: '123456' }), P15 = post({ aksi: 'login', pin: '2222' });
-  assert.strictEqual(post({ aksi: 'kelolaAbsen', token: P15.token }).ok, false, 'petugas tidak bisa buka absen');
+  assert.strictEqual(post({ aksi: 'kelolaAbsen', token: P15.token }).ok, true, 'petugas juga bisa buka absen');
   const A0 = post({ aksi: 'kelolaAbsen', token: O15.token });
   assert.ok(A0.ok && A0.karyawan.find(k => k.nama === 'Teh Indah' && k.gaji === 120000), 'karyawan awal terpasang');
   const set = (t, st) => post({ aksi: 'kelolaAbsenSet', token: O15.token, nama: 'Teh Indah', tanggal: t, status: st });

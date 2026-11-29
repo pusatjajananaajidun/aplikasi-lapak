@@ -42,7 +42,8 @@ function doPost(e) {
       try { return json_(produkSet_(sesi, req.p || {})); } finally { lp.releaseLock(); }
     }
     if (/^kelola/.test(req.aksi)) {
-      if (sesi.peran !== 'owner') return json_({ ok: false, pesan: 'Menu Kelola khusus owner.' });
+      // Semua petugas punya akses yang sama; yang khusus owner cuma laporan keuangan
+      if (req.aksi === 'kelolaLaporan' && sesi.peran !== 'owner') return json_({ ok: false, pesan: 'Laporan khusus owner.' });
       var lk = LockService.getScriptLock(); lk.waitLock(20000);
       try { return json_(kelola_(sesi, req)); } finally { lk.releaseLock(); }
     }
@@ -66,7 +67,8 @@ function login_(pin) {
     if (nama && p && p === pin && String(rows[i][3] || 'Aktif').trim().toLowerCase() !== 'nonaktif') {
       // Kolom E "Input Stok" (Ya/Tidak). Kalau kosong: owner, Rama, dan Teh Indah boleh input stok packaging masuk
       var e = String(rows[i][4] || '').trim().toLowerCase();
-      var stok = peran === 'owner' || e === 'ya' || (!e && ['rama', 'teh indah'].indexOf(String(nama).trim().toLowerCase()) >= 0);
+      var stok = e !== 'tidak';   // semua boleh input stok, kecuali kolom E diisi "Tidak"
+      if (peran === 'owner' && /^aa\b/i.test(String(nama).trim())) nama = 'Jidun';   // sapaan owner: "Halo, Jidun"
       var token = Utilities.getUuid();
       cache.put('t:' + token, JSON.stringify({ nama: nama, peran: peran, stok: stok }), 21600);
       cache.remove('gagal');
@@ -91,7 +93,7 @@ function tanggal_(sesi, iso) {
   var tz = Session.getScriptTimeZone();
   var hariIni = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
   // Hanya owner yang boleh membuka tanggal lain (misalnya input susulan dari lembar kertas)
-  if (!iso || sesi.peran !== 'owner') iso = hariIni;
+  if (!iso) iso = hariIni;   // semua petugas boleh buka tanggal lain (input susulan)
   var p = iso.split('-');
   var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
   return { iso: iso, d: d, hariIni: hariIni, nama: HARI[d.getDay()] + ' (' + d.getDate() + ' ' + BLN[d.getMonth()] + ')' };
@@ -267,7 +269,7 @@ function hari_(sesi, iso) {
     });
   }
   var pkg = { barang: pkgBarang_(b.ss), hariIni: (pkgLog_(b.ss)[tgl.iso] || []) };
-  if (sesi.peran === 'owner') pasangRekening_(mitra);
+  pasangRekening_(mitra);
   pasangGrup_(mitra);
   return { ok: true, tanggal: tgl.iso, hariIni: tgl.hariIni, sheet: tgl.nama, file: b.ss.getName(), kresek: kresek, mitra: mitra, pkg: pkg,
            nama: sesi.nama, peran: sesi.peran, stok: !!sesi.stok };
@@ -344,7 +346,6 @@ function simpan_(sesi, ops) {
         sebelum = cel.getValue(); cel.setValue(val); sesudah = val;
         if (op.jenis === 'sisa' && kresekAktif_(tgl)) kresekPerlu[b.ss.getId() + '|' + tgl.nama] = b;
       } else if (op.jenis === 'bayar' || op.jenis === 'tahan' || op.jenis === 'batal' || op.jenis === 'transfer') {
-        if (op.jenis === 'transfer' && sesi.peran !== 'owner') { hasil.push({ id: op.id, ok: false, pesan: 'Centang transfer khusus owner.' }); return; }
         var n = sh.getRange('N' + r); sebelum = n.getValue();
         var rowTransfer = String(b.ss.getSheetByName('Master Supplier').getRange('F' + r).getDisplayValue()).toUpperCase() === 'TRANSFER';
         // C151 sudah "Sudah Ditransfer" (diisi manual)? Kunci dulu status yang lain supaya batal satu tidak membatalkan semua

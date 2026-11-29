@@ -83,6 +83,9 @@ const srv = http.createServer((req, res) => {
   const jp = p.locator('#pkg .m').first().locator('input'); await jp.fill('3'); await jp.press('Enter');
   assert.ok((await p.innerText('#pkg')).includes('Rp 75.000'), 'total 3 x 25.000');
   assert.ok((await p.innerText('#pkg')).includes('Perlu restock'), 'peringatan restock');
+  // Barang kedua sekaligus: Freshware 1 pack -> total 100.000, dua catatan
+  await p.click('[data-b="Freshware Thinwall 500 ml"]');
+  assert.ok((await p.innerText('#pkg')).includes('Rp 100.000'), 'total 2 barang');
   await p.click('#pk-simpan');
   await p.waitForTimeout(800); // tombol tampil "✓ Tersimpan" dulu sebelum menyimpan
   await p.waitForFunction(() => window.__lapak.S.antre.length === 0, null, { timeout: 5000 });
@@ -90,10 +93,11 @@ const srv = http.createServer((req, res) => {
   const brsPkg = [25, 26, 27, 28, 29, 30].find(r => sp.cell(r, 2).v === 'Pa Yoga' && sp.cell(r, 4).v === 3);
   assert.ok(brsPkg, 'packaging tertulis di Tabel 2');
   assert.strictEqual(sp.cell(brsPkg, 8).v, 'Potong Hari Ini', 'pilihan awal: potong setoran hari ini');
-  // Packaging pagi langsung mengurangi bayar sore: 306.000 - 18.000 kresek - 75.000 = 213.000
+  assert.ok([25, 26, 27, 28, 29, 30].some(r => sp.cell(r, 2).v === 'Pa Yoga' && sp.cell(r, 3).v === 'Freshware Thinwall 500 ml' && sp.cell(r, 4).v === 1), 'barang kedua ikut tersimpan');
+  // Packaging pagi langsung mengurangi bayar sore: 306.000 - 18.000 kresek - 100.000 = 188.000
   await p.click('#t-sisa');
   const tYoga = (await baris().innerText()).toLowerCase();
-  assert.ok(tYoga.includes('packaging diambil pagi') && tYoga.includes('rp 213.000'), tYoga);
+  assert.ok(tYoga.includes('packaging diambil pagi') && tYoga.includes('rp 188.000'), tYoga);
   await p.click('#t-pkg');
   // Rama boleh input stok masuk
   await p.selectOption('#st-barang', 'Freshware Thinwall 500 ml');
@@ -143,7 +147,8 @@ const srv = http.createServer((req, res) => {
   await p.screenshot({ path: path.join(__dirname, 'layar-kas.png'), fullPage: true });
 
   // Menu Kelola: petugas tidak melihatnya
-  assert.strictEqual(await p.locator('#t-kelola').count(), 0, 'petugas tidak punya tab Kelola');
+  assert.strictEqual(await p.locator('#t-kelola').count(), 1, 'petugas juga punya tab Kelola');
+  assert.strictEqual(await p.locator('#t-absen').count(), 1, 'petugas juga punya tab Absen');
   // Owner: buka Kelola, tambah mitra baru
   await p.click('#keluar').catch(() => {});
   await p.evaluate(() => { localStorage.clear(); });

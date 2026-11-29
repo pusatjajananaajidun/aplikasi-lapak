@@ -77,7 +77,8 @@ Aplikasi web untuk lapak Pasir Koja:
 - **Katalog produk (tab Produk, semua petugas):** cari produk ("siapa yang bisa bikin risol?"), lihat semua produk satu mitra, tambah/ubah produk dengan harga jual dan status **Produk utama / Kadang-kadang / Berhenti**, tombol WA langsung chat mitra. Waktu menambah, muncul peringatan kalau ada produk mirip. Data di sheet **Produk** (Portal Mitra), isi awalnya dari nama mitra yang ada produknya. No WA dari Database Mitra.
 - **Kas (tab Kas, semua petugas):** Batch 1 = uang cash dihitung siang; Batch 2 = cash waktu tutup + QRIS seharian. Pengeluaran: keterangan + jumlah + uang dari **Laci kasir** atau **Uang kas** (bisa dihapus kalau salah). Data di Portal Mitra: sheet **Kas Harian** dan **Pengeluaran**. Petugas tidak melihat hasil cek kas.
 - **Laporan (tab Laporan, khusus PIN owner):** per hari/minggu (Sabtu–Jumat)/bulan: omset (jajanan laku × harga jual + packaging), profit (− hak mitra − modal packaging − pengeluaran; laporan bulanan juga − gaji), cash, QRIS, grafik, **cek kas** (seharusnya = penjualan jajanan + packaging cash − bayar mitra cash − pengeluaran dari laci, dibanding Batch 1 + Batch 2 + QRIS), uang mitra yang belum diambil, mitra terlaris. Data dari awal bulan lalu. Hari sebelum 23 Nov memakai arsip; harga jualnya ditaksir dari tabel harga per ukuran minggu ini.
-- Petugas hanya bisa membuka hari ini. Owner bisa memilih tanggal lain untuk input susulan.
+- **Akses:** semua petugas punya menu yang sama (termasuk Kelola, Absen, daftar transfer, buka tanggal lain). Yang khusus PIN owner cuma **Laporan**. Kolom E "Input Stok" di sheet Petugas diisi `Tidak` kalau ada yang tidak boleh ubah stok. Owner yang namanya diawali "Aa" disapa "Halo, Jidun".
+- **Packaging:** satu mitra bisa ambil beberapa barang sekaligus (pencet beberapa barang, atur jumlah pack masing-masing, sekali Simpan). Owner bisa memilih tanggal lain untuk input susulan.
 
 ## Link laporan mitra
 
