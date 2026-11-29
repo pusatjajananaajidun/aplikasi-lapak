@@ -930,7 +930,7 @@
   function namaSusun(sp, pg, pr) { var n = [sp, pg].map(function (x) { return (x || "").trim(); }).filter(Boolean).join(" "); pr = (pr || "").trim(); return n ? n + (pr ? " (" + pr + ")" : "") : pr; }
   function viewKelola(box) {
     if (!K.data && !K.busy && !K.pesan) { muatKelola(); }
-    var h = '<div class="seg3">' + [["mitra", "Mitra"], ["harga", "Harga setor"], ["lain", "Pack & kresek"]].map(function (x) {
+    var h = '<div class="seg3 s4">' + [["mitra", "Mitra"], ["link", "Link"], ["harga", "Harga"], ["lain", "Pack & kresek"]].map(function (x) {
       return '<button type="button" data-ks="' + x[0] + '" class="' + (K.sub === x[0] ? "on" : "") + '">' + x[1] + '</button>'; }).join("") + '</div>';
     if (K.pesan) h += '<div class="banner">' + esc(K.pesan) + ' <button type="button" class="btn-s" id="k-ulang">Coba lagi</button></div>';
     if (!K.data) { box.innerHTML = h + (K.pesan ? "" : '<p class="hint">Memuat data…</p>'); ikatKelola(box); return; }
@@ -967,6 +967,25 @@
         '<button type="button" class="pay" id="k-simpan"' + (K.busy ? " disabled" : "") + '>' + (K.busy ? "Menyimpan…" : "Simpan") + '</button>' +
         (baru ? '' : K.hapus ? '<div class="banner">Yakin hapus <b>' + esc(m.nama) + '</b>? Cuma bisa kalau minggu ini belum pernah setor. <div class="acts" style="margin-top:8px"><button type="button" class="hold" id="k-hapus-ya">Ya, hapus</button><button type="button" class="hold" id="k-hapus-tidak">Batal</button></div></div>'
           : '<button type="button" class="hold k-hapus" id="k-hapus">Hapus mitra</button>') + '</div>';
+    } else if (K.sub === "link") {
+      // Kumpulan link: aplikasi petugas + laporan semua mitra (satu kode bisa beberapa produk)
+      var app = linkMitra("x").replace(/mitra\.html\?k=x$/, ""), grup = {}, urut = [], ql = (K.ql || "").toLowerCase();
+      D.mitra.forEach(function (m) { if (!m.kode) return; if (!grup[m.kode]) { grup[m.kode] = []; urut.push(m.kode); } grup[m.kode].push(m); });
+      var tanpa = D.mitra.filter(function (m) { return !m.kode; });
+      h += '<div class="m"><b>Aplikasi petugas</b><p class="hint" style="word-break:break-all">' + esc(app) + '</p><div class="ps-act"><button type="button" class="btn-s" data-sl="' + esc(app) + '">Salin</button></div>' +
+        '<p class="hint">Buka di HP petugas, lalu Tambah ke Layar Utama. Masuk pakai PIN masing-masing.</p></div>' +
+        '<div class="m"><div class="mh"><b>Link laporan mitra</b><span class="tag">' + urut.length + ' link</span></div>' +
+        '<input type="search" id="k-ql" placeholder="Cari nama mitra…" value="' + esc(K.ql || "") + '">' +
+        '<p class="hint">Link ini rahasia, kirim ke mitranya masing-masing. Jangan dibagikan di grup.</p>';
+      urut.forEach(function (kd) {
+        var L = grup[kd], nm = L[0].nama.replace(/\s*\(.*\)\s*$/, ""), m = L[0], u = linkMitra(kd);
+        if (ql && L.every(function (x) { return x.nama.toLowerCase().indexOf(ql) < 0; })) return;
+        var wa = linkWa(L.map(function (x) { return x.wa; }).filter(Boolean)[0] || "");
+        h += '<div class="pr-row"><span><b>' + esc(nm) + '</b><small class="hint">' + (L.length > 1 ? L.map(function (x) { return esc((x.nama.match(/\(([^)]*)\)\s*$/) || [0, x.nama])[1]); }).join(", ") + " · " : "") + esc(kd) + '</small></span><span class="pr-act"><button type="button" class="btn-s" data-sl="' + esc(u) + '">Salin</button>' +
+          (wa ? '<a class="wa-btn" target="_blank" rel="noopener" href="' + waTeks(wa, "Halo " + nm + ", ini link laporan penjualanmu di Pusat Jajanan Aa Jidun: " + u + " . Simpan ya, bisa dibuka kapan saja dari HP.") + '">WA</a>' : '') + '</span></div>';
+      });
+      if (tanpa.length) h += '<p class="hint">Belum punya kode: ' + tanpa.map(function (m) { return esc(m.nama); }).join(", ") + '. Tambahkan di sheet Mitra (Portal Mitra).</p>';
+      h += '</div>';
     } else if (K.sub === "harga") {
       h += '<div class="m"><b>Harga setor per ukuran</b><p class="hint">Setor = dibayar ke mitra per pcs laku. Jual = harga di lapak.</p><table class="ktab"><thead><tr><th>Ukuran</th><th>Setor</th><th>Jual</th><th>Lapak</th></tr></thead><tbody>' +
         D.harga.concat([["", "", ""]]).map(function (z, i) { return '<tr><td><input data-h="' + i + '" data-k="0" value="' + esc(z[0]) + '" placeholder="Ukuran baru"></td><td><input inputmode="numeric" data-h="' + i + '" data-k="1" value="' + z[1] + '"></td><td><input inputmode="numeric" data-h="' + i + '" data-k="2" value="' + z[2] + '"></td><td class="hint">' + (z[0] ? (z[2] - z[1]).toLocaleString("id-ID") : "") + '</td></tr>'; }).join("") +
@@ -990,6 +1009,8 @@
     box.querySelectorAll("[data-ke]").forEach(function (b) { b.onclick = function () { K.edit = +b.dataset.ke; K.link = ""; K.hapus = false; render(); }; });
     if (el("k-baru")) el("k-baru").onclick = function () { K.edit = "baru"; K.link = ""; render(); };
     if (el("k-kembali")) el("k-kembali").onclick = function () { K.edit = null; K.hapus = false; render(); };
+    box.querySelectorAll("[data-sl]").forEach(function (b) { b.onclick = function () { var t = b.dataset.sl; if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast("Link tersalin"); }, function () { toast(t); }); else toast(t); }; });
+    if (el("k-ql")) el("k-ql").oninput = function () { K.ql = this.value; var p = this.selectionStart; render(); var n = document.getElementById("k-ql"); if (n) { n.focus(); n.setSelectionRange(p, p); } };
     if (el("k-lsalin")) el("k-lsalin").onclick = function () { var t = linkMitra(D.mitra[K.edit].kode); if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast("Link tersalin"); }, function () { toast(t); }); else toast(t); };
     if (el("k-uk")) el("k-uk").onchange = function () { el("k-hg").innerHTML = infoHarga(D, val("k-uk")); };
     if (el("k-hapus")) el("k-hapus").onclick = function () { K.hapus = true; render(); };
