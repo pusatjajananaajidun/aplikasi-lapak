@@ -146,6 +146,38 @@ const srv = http.createServer((req, res) => {
   assert.strictEqual(await p.locator('#t-lap').count(), 0, 'petugas tidak punya tab Laporan');
   await p.screenshot({ path: path.join(__dirname, 'layar-kas.png'), fullPage: true });
 
+  // Pesanan: Rama catat pesanan Bu Ani (risol dari katalog + produk manual), DP otomatis 50%
+  await p.click('#t-psn');
+  await p.waitForSelector('#ps-baru', { timeout: 5000 });
+  await p.click('#ps-baru');
+  await p.fill('#pf2-nm', 'Bu Ani'); await p.fill('#pf2-wa', '0813 2244 5566');
+  await p.fill('#pf2-cari', 'katsu');
+  await p.waitForSelector('[data-ad="0"]', { timeout: 5000 });
+  await p.click('[data-ad="0"]');
+  await p.fill('[data-iq="0"]', '20'); await p.locator('[data-iq="0"]').dispatchEvent('change');
+  await p.fill('[data-ih="0"]', '10000'); await p.locator('[data-ih="0"]').dispatchEvent('change');
+  assert.ok((await p.inputValue('#pf2-dp')).replace(/\D/g, '') === '100000', 'DP otomatis 50%');
+  await p.click('#pf2-simpan');
+  await p.waitForSelector('.ps-card', { timeout: 5000 });
+  const psSh = portal.getSheetByName('Pesanan').getDataRange().getValues().find(r => r[2] === 'Bu Ani');
+  assert.ok(psSh && psSh[7] === 200000 && psSh[8] === 'Baru', 'pesanan tersimpan: ' + JSON.stringify(psSh));
+  assert.ok(portal.getSheetByName('Bayar Pesanan').getDataRange().getValues().some(r => r[2] === 100000 && r[4] === 'DP'), 'DP tercatat');
+  // Lanjut status sampai Diambil dengan pelunasan
+  for (let i = 0; i < 2; i++) { await p.click('[data-nx]'); await p.waitForFunction(() => !document.querySelector('#psn .skel') , null, { timeout: 5000 }); await p.waitForTimeout(300); }
+  await p.click('[data-pf2="a"]'); await p.waitForSelector('[data-nx]'); await p.click('[data-nx]');
+  await p.waitForSelector('[data-lok]'); await p.click('[data-lok]');
+  await p.waitForTimeout(600);
+  const st = portal.getSheetByName('Pesanan').getDataRange().getValues().find(r => r[2] === 'Bu Ani')[8];
+  assert.strictEqual(st, 'Diambil', 'status sampai Diambil');
+  assert.ok(portal.getSheetByName('Bayar Pesanan').getDataRange().getValues().some(r => r[2] === 100000 && r[4] === 'Pelunasan'), 'pelunasan tercatat');
+  await p.click('[data-pf2="s"]'); await p.waitForTimeout(300);
+  await p.screenshot({ path: path.join(__dirname, 'layar-pesanan.png'), fullPage: true });
+  // Stok kresek di tab Pack
+  await p.click('#t-pkg');
+  await p.waitForSelector('.kr-row', { timeout: 5000 });
+  await p.fill('[data-kh="18"]', '7,5'); await p.click('#kr-hitung');
+  await p.waitForSelector('text=7,5 pak', { timeout: 5000 });
+
   // Menu Kelola: petugas tidak melihatnya
   assert.strictEqual(await p.locator('#t-kelola').count(), 1, 'petugas juga punya tab Kelola');
   assert.strictEqual(await p.locator('#t-absen').count(), 1, 'petugas juga punya tab Absen');

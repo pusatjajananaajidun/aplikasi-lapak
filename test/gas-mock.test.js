@@ -342,3 +342,49 @@ console.log('Uji menu Kelola lulus');
   assert.ok(d.top['Pa Yoga'] && d.top['Pa Yoga'][0] === 30);
   console.log('Uji kas & laporan lulus');
 }
+
+// 18. Pesanan pembeli
+{
+  const { setNow: sn18, portal: p18 } = require('./gas-mock');
+  sn18(new Date(2026, 11, 3, 21, 0)); // Kamis 3 Des malam (hari sama dengan uji laporan)
+  const P18 = post({ aksi: 'login', pin: '2222' }), O18 = post({ aksi: 'login', pin: '123456' });
+  const baru = post({ aksi: 'pesananSet', token: P18.token, op: 'simpan', p: { nama: 'Bu Ani', wa: '0813', tgl: '2026-12-05', jam: '10:00', dp: 147500, lewat: 'Cash', catatan: '2 dus',
+    items: [{ produk: 'Risoles mayo', mitra: 'Pa Yoga', qty: 50, harga: 3500, setor: 2800 }, { produk: 'Bolen', mitra: 'Teh Dini', qty: 30, harga: 4000, setor: 3200 }] } });
+  assert.ok(baru.ok && baru.id, JSON.stringify(baru));
+  assert.strictEqual(post({ aksi: 'pesananSet', token: P18.token, op: 'simpan', p: { nama: '', tgl: '2026-12-05', items: [] } }).ok, false, 'wajib nama & produk');
+  let D = post({ aksi: 'pesanan', token: P18.token }), o = D.pesanan.find(x => x.id === baru.id);
+  assert.strictEqual(o.total, 295000); assert.strictEqual(o.status, 'Baru'); assert.strictEqual(o.bayar[0].jumlah, 147500); assert.strictEqual(o.bayar[0].jenis, 'DP');
+  assert.ok(post({ aksi: 'pesananSet', token: P18.token, op: 'status', id: baru.id, status: 'Dikonfirmasi' }).ok);
+  assert.ok(post({ aksi: 'pesananSet', token: P18.token, op: 'status', id: baru.id, status: 'Diambil', bayar: 147500, lewat: 'QRIS' }).ok, 'pelunasan saat diambil');
+  assert.ok(post({ aksi: 'pesananSet', token: P18.token, op: 'mitraBayar', id: baru.id }).ok);
+  o = post({ aksi: 'pesanan', token: P18.token }).pesanan.find(x => x.id === baru.id);
+  assert.strictEqual(o.status, 'Diambil'); assert.strictEqual(o.bayar.reduce((a, b) => a + b.jumlah, 0), 295000); assert.strictEqual(o.mitraBayar, '2026-12-03');
+  const batal = post({ aksi: 'pesananSet', token: P18.token, op: 'simpan', p: { nama: 'Batal', tgl: '2026-12-06', dp: 10000, items: [{ produk: 'X', qty: 1, harga: 10000 }] } });
+  const rb = post({ aksi: 'pesananSet', token: P18.token, op: 'status', id: batal.id, status: 'Batal' }); assert.ok(rb.ok, JSON.stringify([batal, rb]));
+  const L = post({ aksi: 'kelolaLaporan', token: O18.token }).hari['2026-12-03'];
+  assert.strictEqual(L.psn, 295000, 'uang pesanan masuk penjualan hari diterima (yang batal tidak)');
+  assert.strictEqual(L.psnKas, 295000);
+  assert.ok(L.hak >= 50 * 2800 + 30 * 3200, 'hak mitra pesanan masuk di hari dibayar');
+  console.log('Uji pesanan lulus');
+}
+
+// 19. Stok kresek
+{
+  const { setNow: sn19, portal: p19 } = require('./gas-mock');
+  sn19(new Date(2026, 11, 3, 21, 30));
+  const P19 = post({ aksi: 'login', pin: '2222' }), U19 = post({ aksi: 'login', pin: '4444' });
+  let K = post({ aksi: 'kresek', token: P19.token });
+  assert.ok(K.ok && K.kresek.find(k => k.ukuran === 18 && k.isi === 100), JSON.stringify(K));
+  assert.strictEqual(post({ aksi: 'kresekSet', token: U19.token, op: 'masuk', ukuran: 18, pak: 5 }).ok, false, 'kolom E Tidak: ditolak');
+  // Hitung fisik kemarin (2 Des): 10 pak ukuran 18 -> 1000 lembar. Laku 3 Des (ukuran 18) mengurangi.
+  const sk = p19.getSheetByName('Stok Kresek'), r18 = sk.getDataRange().getValues().findIndex(r => r[0] === 18) + 1;
+  sk.cell(r18, 4).v = 1000; sk.cell(r18, 5).v = new Date(2026, 11, 2);
+  assert.ok(post({ aksi: 'kresekSet', token: P19.token, op: 'masuk', ukuran: 18, pak: 2 }).ok);
+  K = post({ aksi: 'kresek', token: P19.token });
+  const k18 = K.kresek.find(k => k.ukuran === 18);
+  assert.ok(k18.sisa < 1200 && k18.sisa > 0, 'sisa = 1000 + 200 - laku 3 Des ukuran 18: ' + k18.sisa);
+  assert.ok(k18.pakaiHari > 0);
+  assert.ok(post({ aksi: 'kresekSet', token: P19.token, op: 'hitung', rows: [[18, 7.5]] }).ok);
+  assert.strictEqual(post({ aksi: 'kresek', token: P19.token }).kresek.find(k => k.ukuran === 18).sisa, 750, 'hitung fisik hari ini jadi patokan');
+  console.log('Uji stok kresek lulus');
+}

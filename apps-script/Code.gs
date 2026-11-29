@@ -36,6 +36,12 @@ function doPost(e) {
       var lq = LockService.getScriptLock(); lq.waitLock(20000);
       try { return json_(kasSimpan_(sesi, req)); } finally { lq.releaseLock(); }
     }
+    if (req.aksi === 'pesanan') return json_(pesananData_());
+    if (req.aksi === 'kresek') return json_(kresekStok_());
+    if (req.aksi === 'pesananSet' || req.aksi === 'kresekSet') {
+      var lo = LockService.getScriptLock(); lo.waitLock(20000);
+      try { return json_(req.aksi === 'pesananSet' ? pesananSet_(sesi, req) : kresekSet_(sesi, req)); } finally { lo.releaseLock(); }
+    }
     if (req.aksi === 'produk') return json_(produkData_());
     if (req.aksi === 'produkSet') {
       var lp = LockService.getScriptLock(); lp.waitLock(20000);
@@ -781,7 +787,7 @@ function laporan_(sesi, hariIni) {
   b.ss.getSheetByName('Master Supplier').getRange(BARIS_AWAL, 8, 17, 3).getValues().forEach(function (r) { if (String(r[0]).trim()) jualUk[String(r[0]).trim()] = Number(r[2]) || 0; });
   var sp = b.ss.getSheetByName('Stok Packaging');
   if (sp) sp.getRange(3, 1, 8, 4).getValues().forEach(function (r) { if (String(r[0]).trim()) hpp[String(r[0]).trim()] = Number(r[3]) || 0; });
-  var hari = {}, isi = function (iso) { return hari[iso] || (hari[iso] = { jual: 0, hak: 0, laku: 0, pkgJual: 0, pkgModal: 0, pkgCash: 0, bayarCash: 0, keluar: 0, keluarLaci: 0, gaji: 0, kas: null, top: {} }); };
+  var hari = {}, isi = function (iso) { return hari[iso] || (hari[iso] = { jual: 0, hak: 0, laku: 0, pkgJual: 0, pkgModal: 0, pkgCash: 0, bayarCash: 0, keluar: 0, keluarLaci: 0, gaji: 0, psn: 0, psnKas: 0, kas: null, top: {} }); };
   Object.keys(semua).forEach(function (iso) {
     if (iso < mulai || iso > hariIni) return;
     var h = semua[iso], d = isi(iso);
@@ -798,6 +804,15 @@ function laporan_(sesi, hariIni) {
   ks.k.getDataRange().getValues().forEach(function (r, i) { if (!i || !r[0]) return; var iso = isoSel_(r[0]); if (iso >= mulai && iso <= hariIni) isi(iso).kas = [Number(r[1]) || 0, Number(r[2]) || 0, Number(r[3]) || 0, r[1] !== '', r[2] !== '']; });
   ks.p.getDataRange().getValues().forEach(function (r, i) { if (!i || !r[0] || !Number(r[2])) return; var iso = isoSel_(r[0]); if (iso < mulai || iso > hariIni) return; var d = isi(iso); d.keluar += Number(r[2]); if (String(r[3]) !== 'Uang kas') d.keluarLaci += Number(r[2]); });
   sheetAbsen_(ps).a.getDataRange().getValues().forEach(function (r, i) { if (!i || !r[0] || String(r[2]) !== 'Masuk') return; var iso = isoSel_(r[0]); if (iso >= mulai && iso <= hariIni) isi(iso).gaji += Number(r[3]) || 0; });
+  // Pesanan: uang masuk (DP/pelunasan) = penjualan di hari diterima; hak mitra di hari mitranya dibayar (dari laci)
+  pesananBaca_(sheetPesanan_(ps)).forEach(function (o) {
+    if (o.status === 'Batal') return;
+    o.bayar.forEach(function (b) { if (b.tgl < mulai || b.tgl > hariIni) return; var d = isi(b.tgl); d.psn += b.jumlah; if (b.lewat !== 'Transfer') d.psnKas += b.jumlah; });
+    if (o.mitraBayar && o.mitraBayar >= mulai && o.mitraBayar <= hariIni) {
+      var d2 = isi(o.mitraBayar), hk = o.items.reduce(function (a, x) { return a + x.qty * x.setor; }, 0);
+      d2.hak += hk; d2.bayarCash += hk;
+    }
+  });
   // Uang mitra cash yang belum diambil (di hari terakhir yang ada datanya)
   var akhir = Object.keys(semua).filter(function (x) { return x <= hariIni; }).sort().pop(), belum = [];
   if (akhir) Object.keys(semua[akhir].rows).forEach(function (n) {
@@ -805,6 +820,121 @@ function laporan_(sesi, hariIni) {
     if (r[6] === 'cash' && r[4] !== 'Lunas Cash' && r[9] > 0 && (r[4] === 'Belum Bayar' || r[10] > 0)) belum.push([n, r[9], r[4] === 'Belum Bayar' ? 'ditahan hari ini' : 'terbawa dari kemarin']);
   });
   return { ok: true, hariIni: hariIni, hari: hari, belum: belum, belumTgl: akhir || '' };
+}
+
+/* ---------- Pesanan pembeli (Portal Mitra: sheet Pesanan, Bayar Pesanan) ---------- */
+// Isi pesanan disimpan sebagai JSON [{produk, mitra, qty, harga, setor}]. Uang DP/pelunasan masuk penjualan di hari uangnya diterima.
+// Hak mitra dihitung di hari mitranya dibayar (tombol "Mitra sudah dibayar").
+
+var PESANAN_STATUS = ['Baru', 'Dikonfirmasi', 'Siap', 'Diambil', 'Batal'];
+function sheetPesanan_(ps) {
+  var o = ps.getSheetByName('Pesanan');
+  if (!o) { o = ps.insertSheet('Pesanan'); o.appendRow(['ID', 'Dibuat', 'Pemesan', 'No WA', 'Tanggal ambil', 'Jam', 'Isi (JSON)', 'Total', 'Status', 'Catatan', 'Dicatat oleh', 'Mitra dibayar']); }
+  var b = ps.getSheetByName('Bayar Pesanan');
+  if (!b) { b = ps.insertSheet('Bayar Pesanan'); b.appendRow(['Tanggal', 'ID Pesanan', 'Jumlah', 'Lewat', 'Jenis', 'Dicatat oleh', 'Waktu']); }
+  return { o: o, b: b };
+}
+function pesananBaca_(sh) {
+  var bayar = {}, list = [];
+  sh.b.getDataRange().getValues().forEach(function (r, i) { if (i && r[1] && Number(r[2])) (bayar[String(r[1])] = bayar[String(r[1])] || []).push({ tgl: isoSel_(r[0]), jumlah: Number(r[2]), lewat: String(r[3]), jenis: String(r[4]) }); });
+  sh.o.getDataRange().getValues().forEach(function (r, i) {
+    if (!i || !r[0]) return;
+    var items = []; try { items = JSON.parse(String(r[6] || '[]')); } catch (e) {}
+    list.push({ baris: i + 1, id: String(r[0]), dibuat: r[1] ? isoSel_(r[1]) : '', nama: String(r[2]), wa: String(r[3] || ''), tgl: r[4] ? isoSel_(r[4]) : '', jam: r[5] && typeof r[5].getTime === 'function' ? Utilities.formatDate(r[5], Session.getScriptTimeZone(), 'HH:mm') : String(r[5] || ''),
+      items: items, total: Number(r[7]) || 0, status: String(r[8] || 'Baru'), catatan: String(r[9] || ''), oleh: String(r[10] || ''), mitraBayar: r[11] ? isoSel_(r[11]) : '', bayar: bayar[String(r[0])] || [] });
+  });
+  return list;
+}
+function pesananData_() {
+  var hari = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'), batas = iso_(new Date(tgl_(hari).getTime() - 60 * 86400000));
+  return { ok: true, hariIni: hari, status: PESANAN_STATUS, pesanan: pesananBaca_(sheetPesanan_(SpreadsheetApp.openById(PORTAL_ID))).filter(function (x) { return x.tgl >= batas || x.status !== 'Diambil' && x.status !== 'Batal'; }) };
+}
+function pesananSet_(sesi, req) {
+  var sh = sheetPesanan_(SpreadsheetApp.openById(PORTAL_ID)), hari = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  var uang = function (x) { var n = Math.floor(Number(x) || 0); return n < 0 || n > 100000000 ? 0 : n; }, LEWAT = ['Cash', 'QRIS', 'Transfer'];
+  var cari = function (id) { var v = sh.o.getRange(1, 1, sh.o.getLastRow(), 1).getValues(); for (var i = 1; i < v.length; i++) if (String(v[i][0]) === String(id)) return i + 1; return 0; };
+  var catatBayar = function (id, j, lewat, jenis) { if (j > 0) sh.b.appendRow([tgl_(hari), id, j, LEWAT.indexOf(lewat) >= 0 ? lewat : 'Cash', jenis, sesi.nama, new Date()]); };
+  var op = req.op, p = req.p || {};
+  if (op === 'simpan') {
+    var items = (p.items || []).map(function (x) { return { produk: String(x.produk || '').trim().slice(0, 60), mitra: String(x.mitra || '').trim().slice(0, 60), qty: uang(x.qty), harga: uang(x.harga), setor: uang(x.setor) }; })
+      .filter(function (x) { return x.produk && x.qty; });
+    var nama = String(p.nama || '').trim().slice(0, 80);
+    if (!nama || !items.length || !/^\d{4}-\d{2}-\d{2}$/.test(String(p.tgl))) return { ok: false, pesan: 'Isi nama pemesan, tanggal ambil, dan minimal satu produk.' };
+    var total = items.reduce(function (a, x) { return a + x.qty * x.harga; }, 0);
+    var row = [nama, String(p.wa || '').slice(0, 30), tgl_(p.tgl), String(p.jam || '').slice(0, 5), JSON.stringify(items), total];
+    if (p.id) {
+      var b = cari(p.id); if (!b) return { ok: false, pesan: 'Pesanan tidak ditemukan, muat ulang.' };
+      sh.o.getRange(b, 3, 1, 6).setValues([row]); sh.o.getRange(b, 10).setValue(String(p.catatan || '').slice(0, 200));
+      return { ok: true, id: p.id };
+    }
+    var id = 'PS' + new Date().getTime().toString(36).toUpperCase() + Math.floor(Math.random() * 1296).toString(36).toUpperCase();
+    while (cari(id)) id += Math.floor(Math.random() * 36).toString(36).toUpperCase();
+    sh.o.appendRow([id, new Date()].concat(row).concat(['Baru', String(p.catatan || '').slice(0, 200), sesi.nama, '']));
+    catatBayar(id, Math.min(uang(p.dp), total), p.lewat, 'DP');
+    return { ok: true, id: id };
+  }
+  var b2 = cari(req.id); if (!b2) return { ok: false, pesan: 'Pesanan tidak ditemukan, muat ulang.' };
+  if (op === 'status') {
+    if (PESANAN_STATUS.indexOf(req.status) < 0) return { ok: false, pesan: 'Status tidak dikenal.' };
+    catatBayar(req.id, uang(req.bayar), req.lewat, 'Pelunasan');
+    sh.o.getRange(b2, 9).setValue(req.status); return { ok: true };
+  }
+  if (op === 'bayar') { var j = uang(req.jumlah); if (!j) return { ok: false, pesan: 'Isi jumlahnya.' }; catatBayar(req.id, j, req.lewat, req.jenis === 'DP' ? 'DP' : 'Pelunasan'); return { ok: true }; }
+  if (op === 'mitraBayar') { sh.o.getRange(b2, 12).setValue(req.batal ? '' : tgl_(hari)); return { ok: true }; }
+  return { ok: false, pesan: 'Aksi tidak dikenal.' };
+}
+
+/* ---------- Stok kresek (Portal Mitra: sheet Stok Kresek, Kresek Masuk) ---------- */
+// Sisa (lembar) = stok saat dihitung + kresek datang sesudahnya - jajanan laku sesudah tanggal hitung (1 laku = 1 lembar, ukuran sesuai mitranya).
+// Hitung stok sebaiknya setelah tutup: pemakaian dihitung mulai besoknya.
+
+function sheetKresek_(ps) {
+  var k = ps.getSheetByName('Stok Kresek');
+  if (!k) {
+    k = ps.insertSheet('Stok Kresek'); k.appendRow(['Ukuran', 'Isi per pak', 'Harga beli per pak', 'Stok dihitung (lembar)', 'Tanggal hitung', 'Batas restock (pak)']);
+    Object.keys(hargaKresek_()).map(Number).sort(function (a, b) { return a - b; }).forEach(function (u) { k.appendRow([u, 100, '', 0, '', 3]); });
+  }
+  var m = ps.getSheetByName('Kresek Masuk');
+  if (!m) { m = ps.insertSheet('Kresek Masuk'); m.appendRow(['Tanggal', 'Ukuran', 'Pak', 'Dicatat oleh', 'Waktu']); }
+  return { k: k, m: m };
+}
+function kresekStok_() {
+  var ps = SpreadsheetApp.openById(PORTAL_ID), sh = sheetKresek_(ps), hari = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  var uk = ukuranKresek_(), semua = semuaHari_(hari), out = [], tujuh = iso_(new Date(tgl_(hari).getTime() - 7 * 86400000));
+  var masuk = sh.m.getDataRange().getValues().slice(1).filter(function (r) { return r[0] && Number(r[2]); });
+  sh.k.getDataRange().getValues().forEach(function (r, i) {
+    if (!i || !Number(r[0])) return;
+    var u = Number(r[0]), isi = Number(r[1]) || 100, dari = r[4] ? isoSel_(r[4]) : '', sisa = Number(r[3]) || 0, pakai7 = 0;
+    masuk.forEach(function (m) { if (Number(m[1]) === u && (!dari || isoSel_(m[0]) > dari)) sisa += Number(m[2]) * isi; });
+    Object.keys(semua).forEach(function (iso) {
+      if (iso > hari) return;
+      Object.keys(semua[iso].rows).forEach(function (n) {
+        var x = semua[iso].rows[n]; if (!x[2] || (uk[n] || UKURAN_DEFAULT) !== u) return;
+        if (dari && iso > dari) sisa -= x[2];
+        if (iso > tujuh) pakai7 += x[2];
+      });
+    });
+    out.push({ ukuran: u, isi: isi, harga: Number(r[2]) || 0, batas: Number(r[5]) || 0, dihitung: !!dari, tgl: dari, sisa: sisa, pakaiHari: Math.round(pakai7 / 7) });
+  });
+  return { ok: true, kresek: out };
+}
+function kresekSet_(sesi, req) {
+  if (!sesi.stok) return { ok: false, pesan: 'Kamu tidak punya izin mengubah stok.' };
+  var sh = sheetKresek_(SpreadsheetApp.openById(PORTAL_ID)), hari = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  var v = sh.k.getDataRange().getValues(), baris = function (u) { for (var i = 1; i < v.length; i++) if (Number(v[i][0]) === Number(u)) return i + 1; return 0; };
+  if (req.op === 'masuk') {
+    var b = baris(req.ukuran), pak = Math.floor(Number(req.pak) || 0);
+    if (!b || pak < 1 || pak > 1000) return { ok: false, pesan: 'Ukuran atau jumlah pak tidak valid.' };
+    sh.m.appendRow([tgl_(hari), Number(req.ukuran), pak, sesi.nama, new Date()]);
+    catatLog_(sesi, hari, '-', 'kresek masuk', '', req.ukuran + ' x ' + pak + ' pak'); return { ok: true };
+  }
+  if (req.op === 'hitung') {
+    var n = 0;
+    (req.rows || []).forEach(function (x) { var b2 = baris(x[0]), pk = Number(x[1]); if (!b2 || !(pk >= 0) || pk > 10000) return; sh.k.getRange(b2, 4, 1, 2).setValues([[Math.round(pk * (Number(v[b2 - 1][1]) || 100)), tgl_(hari)]]); n++; });
+    if (!n) return { ok: false, pesan: 'Isi minimal satu ukuran.' };
+    catatLog_(sesi, hari, '-', 'hitung stok kresek', '', (req.rows || []).map(function (x) { return x[0] + '=' + x[1] + ' pak'; }).join(', ')); return { ok: true };
+  }
+  return { ok: false, pesan: 'Aksi tidak dikenal.' };
 }
 
 /* ---------- Katalog produk (Portal Mitra: sheet Produk), semua petugas boleh lihat & ubah ---------- */
