@@ -925,6 +925,7 @@
     }).catch(function () { K.busy = false; toast("Tidak ada sinyal. Coba lagi."); render(); });
   }
   function opsi(list, val) { return list.map(function (o) { return '<option' + (String(o) === String(val) ? " selected" : "") + '>' + esc(o) + '</option>'; }).join(""); }
+  function linkMitra(kode) { return location.href.split("?")[0].split("#")[0].replace(/[^/]*$/, "") + "mitra.html?k=" + kode; }
   function infoHarga(D, uk) { var z = D.harga.filter(function (x) { return x[0] === uk; })[0]; return z ? "Ukuran " + esc(uk) + ": setor ke mitra <b>" + rp(z[1]) + "</b> · harga jual " + rp(z[2]) + " per pcs" : ""; }
   function namaSusun(sp, pg, pr) { var n = [sp, pg].map(function (x) { return (x || "").trim(); }).filter(Boolean).join(" "); pr = (pr || "").trim(); return n ? n + (pr ? " (" + pr + ")" : "") : pr; }
   function viewKelola(box) {
@@ -956,6 +957,8 @@
         '<label class="w15">Cara bayar<select id="k-cb">' + opsi(["Cash", "Transfer"], m.cara) + '</select></label>' +
         '<label class="w15">Status<select id="k-st">' + opsi(["Aktif", "Berhenti"], m.status) + '</select></label></div>' +
         '<p class="hint" id="k-hg">' + infoHarga(D, m.ukuran) + '</p>' +
+        (!baru && m.kode ? '<div class="pk-pilih k-link"><span class="hint">Link laporan:</span> <b>' + esc(linkMitra(m.kode)) + '</b><span class="ps-act"><button type="button" class="btn-s" id="k-lsalin">Salin</button>' +
+          (linkWa(m.wa) ? '<a class="wa-btn" target="_blank" rel="noopener" href="' + waTeks(linkWa(m.wa), "Halo " + namaSusun(m.sapaan, m.panggilan, "") + ", ini link laporan penjualanmu di Pusat Jajanan Aa Jidun: " + linkMitra(m.kode) + " . Simpan ya, bisa dibuka kapan saja dari HP.") + '">Kirim WA</a>' : '<span class="hint">isi No WA dulu untuk kirim lewat WA</span>') + '</span></div>' : '') +
         '<details><summary class="hint">Kontak & rekening (opsional)</summary><div class="frm"><label class="w3">No WhatsApp<input id="k-wa" inputmode="tel" value="' + esc(m.wa) + '"></label>' +
         '<label class="w15">Bank / e-wallet<input id="k-bk" value="' + esc(m.bank) + '"></label><label class="w15">No rekening<input id="k-rk" inputmode="numeric" value="' + esc(m.rek) + '"></label>' +
         '<label class="w3">Atas nama<input id="k-an" value="' + esc(m.an) + '"></label></div></details>' +
@@ -987,6 +990,7 @@
     box.querySelectorAll("[data-ke]").forEach(function (b) { b.onclick = function () { K.edit = +b.dataset.ke; K.link = ""; K.hapus = false; render(); }; });
     if (el("k-baru")) el("k-baru").onclick = function () { K.edit = "baru"; K.link = ""; render(); };
     if (el("k-kembali")) el("k-kembali").onclick = function () { K.edit = null; K.hapus = false; render(); };
+    if (el("k-lsalin")) el("k-lsalin").onclick = function () { var t = linkMitra(D.mitra[K.edit].kode); if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast("Link tersalin"); }, function () { toast(t); }); else toast(t); };
     if (el("k-uk")) el("k-uk").onchange = function () { el("k-hg").innerHTML = infoHarga(D, val("k-uk")); };
     if (el("k-hapus")) el("k-hapus").onclick = function () { K.hapus = true; render(); };
     if (el("k-hapus-tidak")) el("k-hapus-tidak").onclick = function () { K.hapus = false; render(); };
