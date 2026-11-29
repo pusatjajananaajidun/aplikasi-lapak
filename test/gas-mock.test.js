@@ -234,3 +234,23 @@ console.log('Uji menu Kelola lulus');
   assert.strictEqual(jm.cell(151, 3).v, 'Sudah Ditransfer', 'batal mitra cash tidak mengubah C151');
   console.log('Uji daftar transfer lulus');
 }
+
+// 14. Hapus mitra: hanya yang belum ada data minggu ini
+{
+  const { lap: l14, setNow: sn14, portal: p14 } = require('./gas-mock');
+  sn14(new Date(2026, 11, 2, 10, 0));
+  const O14 = post({ aksi: 'login', pin: '123456' }), P14 = post({ aksi: 'login', pin: '2222' });
+  assert.strictEqual(post({ aksi: 'kelolaHapus', token: P14.token, nama: 'Pa Yoga' }).ok, false, 'petugas tidak bisa hapus');
+  const lama = String(l14.getSheetByName('Master Supplier').cell(4, 2).v); // baris 4 sudah ada setoran di file contoh
+  const h1 = post({ aksi: 'kelolaHapus', token: O14.token, nama: lama });
+  assert.ok(!h1.ok && /Berhenti/.test(h1.pesan), 'mitra yang sudah setor tidak bisa dihapus: ' + h1.pesan);
+  const nb = post({ aksi: 'kelolaMitra', token: O14.token, m: { sapaan: 'Mang', panggilan: 'Salah', produk: 'Ketik', ukuran: 'Standard', cara: 'Cash', status: 'Aktif', kresek: 18 } });
+  assert.ok(nb.ok, nb.pesan);
+  const ms = l14.getSheetByName('Master Supplier'), cari = () => ms.getDataRange().getValues().findIndex(r => r[1] === 'Mang Salah (Ketik)');
+  assert.ok(cari() >= 0);
+  const h2 = post({ aksi: 'kelolaHapus', token: O14.token, nama: 'Mang Salah (Ketik)' });
+  assert.ok(h2.ok, h2.pesan); assert.strictEqual(cari(), -1, 'baris Master dikosongkan');
+  assert.ok(!p14.getSheetByName('Ukuran Kresek').getDataRange().getValues().some(r => r[0] === 'Mang Salah (Ketik)'), 'ukuran kresek ikut dihapus');
+  assert.ok(post({ aksi: 'hari', token: O14.token }).mitra.every(m => typeof m.ukuran === 'string'), 'hari mengirim ukuran');
+  console.log('Uji hapus mitra lulus');
+}

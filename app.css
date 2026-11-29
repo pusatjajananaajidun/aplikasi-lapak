@@ -189,3 +189,5 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;transit
 .m.grup .tag{background:var(--card);color:#E81014}
 .tag.ok{background:#E3F2E8;color:#1f7a43;font-weight:600}
 @media (prefers-color-scheme: dark){.tag.ok{background:#1c3024;color:#86d6a3}}
+.mh small.uk{display:block;font-size:12px;margin-top:1px}
+.k-hapus,#k-hapus-ya{color:#B3261E;border-color:#F5C9C9}

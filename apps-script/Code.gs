@@ -249,7 +249,7 @@ function hari_(sesi, iso) {
     var r = v[i];
     if (!r[1]) continue;
     mitra.push({
-      row: BARIS_AWAL + i, nama: String(r[1]), harga: Number(r[3]) || 0,
+      row: BARIS_AWAL + i, nama: String(r[1]), harga: Number(r[3]) || 0, ukuran: String(r[2] || ''),
       tipe: String(tipe[i][0]).toUpperCase() === 'TRANSFER' ? 'transfer' : 'cash',
       kirim: r[5] === '' ? null : Number(r[5]), sisa: r[6] === '' ? null : Number(r[6]),
       saldo: Number(r[11]) || 0, tagihan: Number(r[12]) || 0, status: String(r[13] || ''),
@@ -567,6 +567,7 @@ function kelola_(sesi, req) {
   var ps = SpreadsheetApp.openById(PORTAL_ID);
   if (req.aksi === 'kelolaData') return kelolaData_(ss, ms, ps);
   if (req.aksi === 'kelolaMitra') return kelolaMitra_(sesi, req.m || {}, ss, ms, ps, hariIni);
+  if (req.aksi === 'kelolaHapus') return kelolaHapus_(sesi, String(req.nama || '').trim(), ss, ms, ps, hariIni);
   if (req.aksi === 'kelolaHarga') return kelolaHarga_(sesi, req.rows || [], ss, ms, ps, hariIni);
   if (req.aksi === 'kelolaPkg') return kelolaPkg_(sesi, req.rows || [], ss, ps);
   if (req.aksi === 'kelolaKresek') return kelolaKresek_(sesi, req.rows || [], ps);
@@ -686,6 +687,30 @@ function kelolaKresek_(sesi, rows, ps) {
   ks.getRange('D2:E30').clearContent();
   ks.getRange(2, 4, bersih.length, 2).setValues(bersih);
   catatLog_(sesi, hariIni, '-', 'ubah harga kresek', '', bersih.map(function (x) { return x[0] + '=' + x[1]; }).join(', '));
+  return { ok: true };
+}
+
+// Hapus mitra dari tabel minggu ini. Hanya boleh kalau minggu ini belum ada setoran, saldo, atau packaging atas namanya
+// (biasanya mitra yang salah input). Yang sudah pernah setor pakai Status Berhenti supaya laporannya tetap utuh.
+function kelolaHapus_(sesi, nama, ss, ms, ps, hariIni) {
+  var nm = ms.getRange(BARIS_AWAL, 2, BARIS_AKHIR - BARIS_AWAL + 1, 1).getDisplayValues().map(function (r) { return String(r[0]).trim(); });
+  var i = nm.indexOf(nama); if (!nama || i < 0) return { ok: false, pesan: 'Mitra tidak ditemukan. Muat ulang.' };
+  var r = BARIS_AWAL + i, dipakai = '';
+  ss.getSheets().forEach(function (sh) {
+    if (dipakai || !POLA_HARI.test(sh.getName())) return;
+    var v = sh.getRange(r, 1, 1, 12).getValues()[0];
+    if (v[5] !== '' || v[6] !== '' || Number(v[11])) dipakai = sh.getName();
+  });
+  if (!dipakai && Number(ms.getRange(r, 4).getValue())) dipakai = 'saldo awal minggu';
+  var sp = ss.getSheetByName('Stok Packaging');
+  if (!dipakai && sp && sp.getRange(LOG_AWAL, 2, LOG_AKHIR - LOG_AWAL + 1, 1).getDisplayValues().some(function (x) { return String(x[0]).trim() === nama; })) dipakai = 'catatan packaging';
+  if (dipakai) return { ok: false, pesan: nama + ' sudah ada data minggu ini (' + dipakai + '). Tidak bisa dihapus, ubah Status jadi Berhenti saja.' };
+  ms.getRange(r, 2, 1, 3).setValues([['', '', '']]); ms.getRange(r, 6).setValue('');
+  var ks = ps.getSheetByName('Ukuran Kresek'), kv = ks.getDataRange().getDisplayValues();
+  for (var q = 1; q < kv.length; q++) if (String(kv[q][0]).trim() === nama) ks.getRange(q + 1, 1, 1, 2).setValues([['', '']]);
+  var db = dbSheet_(), dr = db ? dbBaris_(db, nama) : 0;
+  if (dr) db.getRange(dr, 4).setValue('Berhenti');   // data kontak tetap disimpan, tidak ikut minggu depan
+  catatLog_(sesi, hariIni, nama, 'hapus mitra', nama, '(dihapus)');
   return { ok: true };
 }
 
