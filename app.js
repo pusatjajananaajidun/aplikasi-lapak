@@ -247,12 +247,16 @@
       '<button class="tab" role="tab" type="button" id="t-sisa" aria-selected="' + (S.tab === "sisa") + '">Sisa & bayar</button>' +
       '<button class="tab" role="tab" type="button" id="t-pkg" aria-selected="' + (S.tab === "pkg") + '">Packaging</button>' +
       '<button class="tab" role="tab" type="button" id="t-produk" aria-selected="' + (S.tab === "produk") + '">Produk</button>' +
+      '<button class="tab" role="tab" type="button" id="t-kas" aria-selected="' + (S.tab === "kas") + '">Kas</button>' +
       (owner ? '<button class="tab" role="tab" type="button" id="t-absen" aria-selected="' + (S.tab === "absen") + '">Absen</button>' +
+               '<button class="tab" role="tab" type="button" id="t-lap" aria-selected="' + (S.tab === "lap") + '">Laporan</button>' +
                '<button class="tab" role="tab" type="button" id="t-kelola" aria-selected="' + (S.tab === "kelola") + '">Kelola</button>' : '') + '</div>';
-    // Petugas 4 tab; owner 6 tab (2 baris) dengan label dipendekkan supaya muat di layar HP
-    h = h.replace('<div class="tabs" role="tablist">', '<div class="tabs ' + (owner ? "t6" : "t4") + '" role="tablist">');
-    if (owner) h = h.replace(">Setoran pagi<", ">Pagi<").replace(">Sisa & bayar<", ">Sisa<").replace(">Packaging<", ">Pack<");
+    // Petugas 5 tab, owner 8 tab (2 baris); label dipendekkan supaya muat di layar HP
+    h = h.replace('<div class="tabs" role="tablist">', '<div class="tabs ' + (owner ? "t8" : "t5") + '" role="tablist">');
+    h = h.replace(">Setoran pagi<", ">Pagi<").replace(">Sisa & bayar<", ">Sisa<").replace(">Packaging<", ">Pack<");
     if (S.tab === "pkg") { a.innerHTML = h + '<div id="pkg" class="list"></div>'; ikatTab(); ikatAtas(); viewPkg(document.getElementById("pkg")); return; }
+    if (S.tab === "kas") { a.innerHTML = h + '<div id="kas" class="list"></div>'; ikatTab(); ikatAtas(); viewKas(document.getElementById("kas")); return; }
+    if (S.tab === "lap" && owner) { a.innerHTML = h + '<div id="lap" class="list"></div>'; ikatTab(); ikatAtas(); viewLaporan(document.getElementById("lap")); return; }
     if (S.tab === "produk") { a.innerHTML = h + '<div id="produk" class="list"></div>'; ikatTab(); ikatAtas(); viewProduk(document.getElementById("produk")); return; }
     if (S.tab === "absen" && owner) { a.innerHTML = h + '<div id="absen" class="list"></div>'; ikatTab(); ikatAtas(); viewAbsen(document.getElementById("absen")); return; }
     if (S.tab === "kelola" && owner) { a.innerHTML = h + '<div id="kelola" class="list"></div>'; ikatTab(); ikatAtas(); viewKelola(document.getElementById("kelola")); return; }
@@ -300,7 +304,7 @@
     return h;
   }
   function ikatTab() {
-    ["pagi", "sisa", "pkg", "produk", "absen", "kelola"].forEach(function (t) { var b = document.getElementById("t-" + t); if (b) b.onclick = function () { if (S.tab === t) return; S.tab = t; animasi(); render(); }; });
+    ["pagi", "sisa", "pkg", "produk", "kas", "absen", "lap", "kelola"].forEach(function (t) { var b = document.getElementById("t-" + t); if (b) b.onclick = function () { if (S.tab === t) return; S.tab = t; animasi(); render(); }; });
   }
 
   /* ---------- Packaging ---------- */
@@ -391,6 +395,145 @@
     return '<label class="datepick" style="flex-direction:column;align-items:stretch">Siapa yang ambil?<input type="search" id="pk-q" placeholder="Ketik nama mitra, mis. yog" value="' + esc(F.q || "") + '" autocomplete="off"></label>' +
       '<div class="pk-hasil">' + (hasil.length ? hasil.map(function (m) { return '<button type="button" data-pm="' + m.row + '"><span>' + esc(m.nama) + '</span>' + (m.kirim ? '<span class="tag ok">Setor hari ini</span>' : '') + '</button>'; }).join("")
         : '<p class="hint">Tidak ada mitra dengan nama itu.</p>') + '</div>';
+  }
+
+  /* ---------- Kas harian & pengeluaran (semua petugas) ---------- */
+  var KS = { data: null, busy: false, pesan: "", dari: "Laci kasir", tgl: null };
+  function muatKas() {
+    KS.busy = true; KS.pesan = ""; KS.tgl = S.data.tanggal; render();
+    api("kas", { tanggal: S.data.tanggal }).then(function (res) { KS.busy = false; if (sesiHabis(res)) return; if (!res.ok) KS.pesan = res.pesan; else KS.data = res; render(); })
+      .catch(function () { KS.busy = false; KS.pesan = "Tidak ada sinyal. Kas butuh internet."; render(); });
+  }
+  function kirimKas(aksi, isi, pesan) {
+    KS.busy = true; render(); isi.tanggal = S.data.tanggal;
+    api(aksi, isi).then(function (res) {
+      KS.busy = false; if (sesiHabis(res)) return;
+      if (!res.ok) { toast(res.pesan); render(); return; }
+      toast(pesan); KS.data = null; muatKas();
+    }).catch(function () { KS.busy = false; toast("Tidak ada sinyal. Coba lagi."); render(); });
+  }
+  function uangInput(id, v, label) { return '<input type="text" inputmode="numeric" id="' + id + '" class="uang" placeholder="Rp" aria-label="' + label + '" value="' + (v == null ? "" : v.toLocaleString("id-ID")) + '">'; }
+  function viewKas(box) {
+    if (KS.data && KS.tgl !== S.data.tanggal) KS.data = null;
+    if (!KS.data && !KS.busy && !KS.pesan) muatKas();
+    if (KS.pesan) { box.innerHTML = '<div class="banner">' + esc(KS.pesan) + ' <button type="button" class="btn-s" id="ks-ulang">Coba lagi</button></div>'; box.querySelector("#ks-ulang").onclick = muatKas; return; }
+    if (!KS.data) { box.innerHTML = kerangka(2); return; }
+    var k = KS.data.kas || {}, L = KS.data.keluar, dis = KS.busy ? " disabled" : "";
+    var h = '<div class="m' + (k.c1 != null ? " done" : "") + '"><div class="mh"><b>Batch 1 · siang</b>' + (k.c1 != null ? '<span class="tag ok">Tersimpan</span>' : '') + '</div>' +
+      '<div class="step on1"><span>Uang cash di kasir</span>' + uangInput("ks-c1", k.c1, "Cash batch 1") + '</div>' +
+      '<button type="button" class="pay" id="ks-b1"' + dis + '>Simpan batch 1</button></div>' +
+      '<div class="m' + (k.c2 != null ? " done" : "") + '"><div class="mh"><b>Batch 2 · tutup</b>' + (k.c2 != null ? '<span class="tag ok">Tersimpan</span>' : '') + '</div>' +
+      '<div class="step on1"><span>Uang cash di kasir</span>' + uangInput("ks-c2", k.c2, "Cash batch 2") + '</div>' +
+      '<div class="step on1"><span>QRIS<br><small class="hint">total seharian di aplikasi QRIS</small></span>' + uangInput("ks-q", k.q, "QRIS") + '</div>' +
+      '<button type="button" class="pay" id="ks-b2"' + dis + '>Simpan batch 2</button></div>';
+    h += '<div class="m"><div class="mh"><b>Pengeluaran ' + (S.data.tanggal === S.data.hariIni ? "hari ini" : esc(KS.data.sheet)) + '</b></div>' +
+      '<input type="text" id="ks-ket" placeholder="Beli apa? mis. plastik 1/2 kg 2 pak" aria-label="Keterangan pengeluaran">' +
+      '<div class="step on1"><span>Jumlah</span>' + uangInput("ks-j", null, "Jumlah pengeluaran") + '</div>' +
+      '<div class="who-k"><span class="hint" style="align-self:center">Uang dari</span>' + ["Laci kasir", "Uang kas"].map(function (x) { return '<button type="button" data-kd="' + x + '" class="' + (KS.dari === x ? "on" : "") + '">' + x + '</button>'; }).join("") + '</div>' +
+      '<button type="button" class="pay" id="ks-k"' + dis + '>Catat pengeluaran</button>';
+    if (L.length) h += '<div class="calc">' + L.map(function (x) { return '<div class="r ks-r"><span>' + esc(x.ket) + '<small class="hint"> · ' + esc(x.dari) + (x.oleh ? " · " + esc(x.oleh) : "") + '</small></span><span>' + rp(x.jumlah) + ' <button type="button" class="btn-s" data-kh="' + x.baris + '" aria-label="Hapus ' + esc(x.ket) + '">✕</button></span></div>'; }).join("") +
+      '<div class="r tot"><span>Total</span><span>' + rp(L.reduce(function (a, x) { return a + x.jumlah; }, 0)) + '</span></div></div>';
+    h += '</div><p class="hint">Isi angka sesuai hitungan. Cocok atau tidaknya dicek owner.</p>';
+    box.innerHTML = h;
+    var angka = function (id) { var v = box.querySelector("#" + id).value.replace(/\D/g, ""); return v === "" ? null : +v; };
+    box.querySelectorAll("input.uang").forEach(function (i) { i.onfocus = function () { i.select(); }; i.oninput = function () { var v = i.value.replace(/\D/g, ""); i.value = v ? (+v).toLocaleString("id-ID") : ""; }; });
+    box.querySelector("#ks-b1").onclick = function () { var c1 = angka("ks-c1"); if (c1 == null) { toast("Isi uang cash batch 1 dulu."); return; } kirimKas("kasSet", { c1: c1 }, "Batch 1 tersimpan " + rp(c1)); };
+    box.querySelector("#ks-b2").onclick = function () { var c2 = angka("ks-c2"), q = angka("ks-q"); if (c2 == null && q == null) { toast("Isi uang cash atau QRIS batch 2 dulu."); return; } kirimKas("kasSet", { c2: c2, q: q }, "Batch 2 tersimpan"); };
+    box.querySelectorAll("[data-kd]").forEach(function (b) { b.onclick = function () { KS.dari = b.dataset.kd; box.querySelectorAll("[data-kd]").forEach(function (x) { x.classList.toggle("on", x === b); }); }; });
+    box.querySelector("#ks-k").onclick = function () {
+      var ket = box.querySelector("#ks-ket").value.trim(), j = angka("ks-j");
+      if (!ket || !j) { toast("Isi keterangan dan jumlahnya."); return; }
+      kirimKas("keluarSet", { ket: ket, jumlah: j, dari: KS.dari }, ket + " " + rp(j) + " dicatat");
+    };
+    box.querySelectorAll("[data-kh]").forEach(function (b) { b.onclick = function () { kirimKas("keluarHapus", { baris: +b.dataset.kh }, "Pengeluaran dihapus"); }; });
+  }
+
+  /* ---------- Laporan owner ---------- */
+  var LP = { data: null, busy: false, pesan: "", p: "h", tgl: null };
+  function muatLaporan() {
+    LP.busy = true; LP.pesan = ""; render();
+    api("kelolaLaporan").then(function (res) { LP.busy = false; if (sesiHabis(res)) return; if (!res.ok) LP.pesan = res.pesan; else { LP.data = res; LP.tgl = LP.tgl || res.hariIni; } render(); })
+      .catch(function () { LP.busy = false; LP.pesan = "Tidak ada sinyal. Laporan butuh internet."; render(); });
+  }
+  function isoOf(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function dOf(iso) { var p = iso.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function geserHari(iso, n) { var d = dOf(iso); d.setDate(d.getDate() + n); return isoOf(d); }
+  function hariPeriode(p, iso) {
+    var d = dOf(iso), out = [];
+    if (p === "h") return [iso];
+    if (p === "m") { var sab = geserHari(iso, -((d.getDay() + 1) % 7)); for (var i = 0; i < 7; i++) out.push(geserHari(sab, i)); return out; }
+    var n = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    for (var t = 1; t <= n; t++) out.push(iso.slice(0, 8) + ("0" + t).slice(-2));
+    return out;
+  }
+  function jumlahkan(days) {
+    var H = LP.data.hari, r = { jual: 0, hak: 0, laku: 0, pkgJual: 0, pkgModal: 0, pkgCash: 0, bayarCash: 0, keluar: 0, keluarLaci: 0, gaji: 0, c: 0, q: 0, kasHari: 0, harus: 0, top: {} };
+    days.forEach(function (iso) {
+      var d = H[iso]; if (!d) return;
+      ["jual", "hak", "laku", "pkgJual", "pkgModal", "pkgCash", "bayarCash", "keluar", "keluarLaci", "gaji"].forEach(function (k) { r[k] += d[k]; });
+      if (d.kas) { r.kasHari++; r.c += d.kas[0] + d.kas[1]; r.q += d.kas[2]; r.harus += d.jual + d.pkgCash - d.bayarCash - d.keluarLaci; }
+      Object.keys(d.top).forEach(function (n) { var t = r.top[n] || (r.top[n] = [0, 0]); t[0] += d.top[n][0]; t[1] += d.top[n][1]; });
+    });
+    r.omset = r.jual + r.pkgJual; return r;
+  }
+  function viewLaporan(box) {
+    if (!LP.data && !LP.busy && !LP.pesan) muatLaporan();
+    if (LP.pesan) { box.innerHTML = '<div class="banner">' + esc(LP.pesan) + ' <button type="button" class="btn-s" id="lp-ulang">Coba lagi</button></div>'; box.querySelector("#lp-ulang").onclick = muatLaporan; return; }
+    if (!LP.data) { box.innerHTML = '<p class="hint">Mengumpulkan data penjualan…</p>' + kerangka(3); return; }
+    var hi = LP.data.hariIni, p = LP.p, iso = LP.tgl, days = hariPeriode(p, iso), r = jumlahkan(days.filter(function (x) { return x <= hi; }));
+    var d0 = dOf(days[0]), d1 = dOf(days[days.length - 1]), BL3 = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    var HR = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+    var judul = p === "h" ? HR[d0.getDay()] + ", " + d0.getDate() + " " + BL3[d0.getMonth()] + " " + d0.getFullYear() : p === "m" ? d0.getDate() + " " + BL3[d0.getMonth()] + " – " + d1.getDate() + " " + BL3[d1.getMonth()] : BLN[d0.getMonth()] + " " + d0.getFullYear();
+    var gaji = p === "b" ? r.gaji : 0, profit = (r.jual - r.hak) + (r.pkgJual - r.pkgModal) - r.keluar - gaji;
+    var maju = days[days.length - 1] >= hi, mundur = days[0] <= Object.keys(LP.data.hari).sort()[0];
+    var h = '<div class="seg3">' + [["h", "Hari"], ["m", "Minggu"], ["b", "Bulan"]].map(function (x) { return '<button type="button" data-lp="' + x[0] + '" class="' + (p === x[0] ? "on" : "") + '">' + x[1] + '</button>'; }).join("") + '</div>' +
+      '<div class="nav-k"><button type="button" class="btn-s" id="lp-prev" aria-label="Sebelumnya"' + (mundur ? " disabled" : "") + '>‹</button><b>' + judul + '</b><button type="button" class="btn-s" id="lp-next" aria-label="Berikutnya"' + (maju ? " disabled" : "") + '>›</button></div>' +
+      '<div class="lp-hero"><small>Omset</small><b>' + rp(r.omset) + '</b><span>' + r.laku.toLocaleString("id-ID") + ' pcs jajanan laku' + (r.pkgJual ? " · packaging " + rp(r.pkgJual) : "") + '</span></div>' +
+      '<div class="lp-tiles"><div><small>Profit</small><b class="' + (profit < 0 ? "neg" : "") + '">' + rp(profit) + '</b>' + (r.omset ? '<em>margin ' + Math.round(profit / r.omset * 100) + '%</em>' : '') + '</div>' +
+      '<div><small>Hak mitra</small><b>' + rp(r.hak) + '</b></div><div><small>Cash</small><b>' + rp(r.c) + '</b></div><div><small>QRIS</small><b>' + rp(r.q) + '</b></div></div>';
+    // Grafik: hari -> 7 hari terakhir; minggu -> per hari; bulan -> per minggu (Sabtu-Jumat)
+    var bars = [];
+    if (p === "b") { var j = {}; days.forEach(function (x) { if (x > hi) return; var dd = dOf(x), jm = geserHari(x, (5 - dd.getDay() + 7) % 7); (j[jm] = j[jm] || []).push(x); }); Object.keys(j).sort().forEach(function (jm) { var dd = dOf(jm); bars.push(["s.d. " + dd.getDate(), jumlahkan(j[jm]).omset, jm === Object.keys(j).sort().pop()]); }); }
+    else { var ds = p === "m" ? days : [6, 5, 4, 3, 2, 1, 0].map(function (n) { return geserHari(iso, -n); }); ds.forEach(function (x) { bars.push([HR[dOf(x).getDay()].slice(0, 3) + " " + dOf(x).getDate(), x > hi ? 0 : jumlahkan([x]).omset, x === iso]); }); }
+    var mx = Math.max.apply(null, bars.map(function (b) { return b[1]; })) || 1, w = 320 / bars.length, svg = "";
+    [0, 0.5, 1].forEach(function (g) { var y = 12 + 96 * (1 - g); svg += '<line x1="10" x2="330" y1="' + y + '" y2="' + y + '" class="gl"/>'; });
+    bars.forEach(function (b, i) {
+      var bh = 96 * b[1] / mx, x = 10 + i * w + w * 0.18, bw = w * 0.64, y = 108 - bh;
+      svg += '<rect x="' + x + '" y="' + (b[1] ? y : 106) + '" width="' + bw + '" height="' + (b[1] ? bh : 2) + '" rx="3" class="' + (b[2] ? "b1" : "b2") + '"/>';
+      if (b[1]) svg += '<text x="' + (x + bw / 2) + '" y="' + (y - 3) + '" text-anchor="middle">' + (b[1] >= 1e6 ? (b[1] / 1e6).toFixed(1) + "jt" : Math.round(b[1] / 1000) + "rb") + '</text>';
+      svg += '<text x="' + (x + bw / 2) + '" y="124" text-anchor="middle">' + b[0] + '</text>';
+    });
+    h += '<div class="m"><b class="lbl-k">' + (p === "b" ? "Omset per minggu" : p === "m" ? "Omset per hari" : "Omset 7 hari terakhir") + '</b><svg viewBox="0 0 340 132" width="100%" role="img" aria-label="Grafik omset">' + svg + '</svg></div>';
+    h += '<div class="m"><b class="lbl-k">Rincian profit</b><div class="calc">' +
+      '<div class="r"><span>Penjualan jajanan</span><span>' + rp(r.jual) + '</span></div><div class="r minus"><span>Hak mitra</span><span>' + rp(-r.hak) + '</span></div>' +
+      (r.pkgJual ? '<div class="r"><span>Penjualan packaging</span><span>' + rp(r.pkgJual) + '</span></div><div class="r minus"><span>Modal packaging</span><span>' + rp(-r.pkgModal) + '</span></div>' : '') +
+      '<div class="r minus"><span>Pengeluaran operasional</span><span>' + rp(-r.keluar) + '</span></div>' +
+      (p === "b" ? '<div class="r minus"><span>Gaji karyawan</span><span>' + rp(-gaji) + '</span></div>' : '') +
+      '<div class="r tot"><span>Profit</span><span>' + rp(profit) + '</span></div></div>' + (p !== "b" ? '<p class="hint">Gaji karyawan dikurangi di laporan bulanan.</p>' : '') + '</div>';
+    if (r.kasHari) {
+      var ada = r.c + r.q, sel = ada - r.harus;
+      h += '<div class="m"><b class="lbl-k">Cek kas' + (p !== "h" ? " · " + r.kasHari + " hari yang diisi" : "") + '</b><div class="calc">' +
+        '<div class="r"><span>Seharusnya ada</span><span>' + rp(r.harus) + '</span></div><div class="r"><span>Diisi petugas (cash + QRIS)</span><span>' + rp(ada) + '</span></div>' +
+        '<div class="r tot"><span>Selisih</span><span class="chip ' + (Math.abs(sel) <= 5000 ? "ok" : "bad") + '">' + (Math.abs(sel) <= 5000 ? "Cocok ✓" + (sel ? " (" + rp(sel) + ")" : "") : (sel > 0 ? "Lebih " : "Kurang ") + rp(Math.abs(sel))) + '</span></div></div>' +
+        '<p class="hint">Seharusnya = penjualan jajanan + packaging cash − bayar mitra cash − pengeluaran dari laci.</p></div>';
+    } else if (p === "h") h += '<div class="m"><b class="lbl-k">Cek kas</b><p class="hint">Petugas belum isi kas di tanggal ini.</p></div>';
+    if (LP.data.belum.length && (p !== "h" || iso === hi)) {
+      var tb = LP.data.belum.reduce(function (a, x) { return a + x[1]; }, 0);
+      h += '<div class="m"><b class="lbl-k">Uang mitra belum diambil</b><div class="calc">' + LP.data.belum.map(function (x) { return '<div class="r"><span>' + esc(x[0]) + '<small class="hint"> · ' + esc(x[2]) + '</small></span><span>' + rp(x[1]) + '</span></div>'; }).join("") +
+        '<div class="r tot"><span>Total titipan di kas</span><span>' + rp(tb) + '</span></div></div><p class="hint">Ini uang mitra, bukan profit.</p></div>';
+    }
+    var top = Object.keys(r.top).map(function (n) { return [n, r.top[n][0], r.top[n][1]]; }).sort(function (a, b) { return b[2] - a[2]; }).slice(0, 5);
+    if (top.length) h += '<div class="m"><b class="lbl-k">Mitra terlaris</b><div class="calc">' + top.map(function (t, i) { return '<div class="r"><span>' + (i + 1) + ". " + esc(t[0]) + '<small class="hint"> · ' + t[1] + ' pcs</small></span><span>' + rp(t[2]) + '</span></div>'; }).join("") + '</div></div>';
+    h += '<button type="button" class="hold" id="lp-muat">↻ Muat ulang laporan</button>';
+    box.innerHTML = h;
+    box.querySelectorAll("[data-lp]").forEach(function (b) { b.onclick = function () { LP.p = b.dataset.lp; render(); }; });
+    var lompat = function (arah) {
+      if (p === "h") LP.tgl = geserHari(iso, arah); else if (p === "m") LP.tgl = geserHari(iso, 7 * arah);
+      else { var dd = dOf(iso); LP.tgl = isoOf(new Date(dd.getFullYear(), dd.getMonth() + arah, 1)); }
+      if (LP.tgl > hi) LP.tgl = hi; render();
+    };
+    box.querySelector("#lp-prev").onclick = function () { lompat(-1); }; box.querySelector("#lp-next").onclick = function () { lompat(1); };
+    box.querySelector("#lp-muat").onclick = function () { LP.data = null; muatLaporan(); };
   }
 
   /* ---------- Katalog produk (semua petugas) ---------- */

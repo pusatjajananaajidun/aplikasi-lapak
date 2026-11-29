@@ -125,6 +125,23 @@ const srv = http.createServer((req, res) => {
   assert.ok(prSh.some(r => r[0] === 'Ibu Risma' && r[1] === 'Katsu pedas' && r[2] === 'Kadang-kadang' && r[3] === 12000 && r[5] === 'Rama'), 'produk baru tersimpan');
   await p.screenshot({ path: path.join(__dirname, 'layar-produk.png'), fullPage: true });
 
+  // Kas: Rama isi batch 1, batch 2 + QRIS, dan pengeluaran plastik dari laci
+  await p.click('#t-kas');
+  await p.waitForSelector('#ks-c1', { timeout: 5000 });
+  await p.fill('#ks-c1', '500000'); await p.click('#ks-b1');
+  await p.waitForSelector('#ks-c1[value="500.000"]', { timeout: 5000 });
+  await p.fill('#ks-c2', '300000'); await p.fill('#ks-q', '120000'); await p.click('#ks-b2');
+  await p.waitForSelector('#ks-q[value="120.000"]', { timeout: 5000 });
+  await p.fill('#ks-ket', 'Plastik 2 pak'); await p.fill('#ks-j', '24000'); await p.click('#ks-k');
+  await p.waitForSelector('text=Plastik 2 pak', { timeout: 5000 });
+  const kasRow = portal.getSheetByName('Kas Harian').getDataRange().getValues().slice(1).find(r => r[1] === 500000);
+  assert.ok(kasRow && kasRow[2] === 300000 && kasRow[3] === 120000 && kasRow[4] === 'Rama', 'kas tersimpan: ' + JSON.stringify(kasRow));
+  assert.ok(!(await p.innerText('#kas')).includes('Selisih'), 'petugas tidak lihat cek kas');
+  assert.strictEqual(await p.evaluate(() => document.documentElement.scrollWidth), 390, 'tab Kas pas di layar HP');
+  await p.waitForTimeout(800);
+  assert.strictEqual(await p.locator('#t-lap').count(), 0, 'petugas tidak punya tab Laporan');
+  await p.screenshot({ path: path.join(__dirname, 'layar-kas.png'), fullPage: true });
+
   // Menu Kelola: petugas tidak melihatnya
   assert.strictEqual(await p.locator('#t-kelola').count(), 0, 'petugas tidak punya tab Kelola');
   // Owner: buka Kelola, tambah mitra baru
@@ -189,6 +206,16 @@ const srv = http.createServer((req, res) => {
   await p.fill('#a-jml', '100000'); await p.click('#a-ambil');
   await p.waitForFunction(() => document.querySelector('#absen') && document.querySelector('#absen').innerText.includes('Rp 140.000'), null, { timeout: 5000 });
   await p.screenshot({ path: path.join(__dirname, 'layar-absen.png'), fullPage: true });
+
+  // Laporan owner
+  await p.click('#t-lap');
+  await p.waitForSelector('.lp-hero', { timeout: 10000 });
+  const lap1 = (await p.innerText('#lap')).toLowerCase();
+  assert.ok(lap1.includes('omset') && lap1.includes('cek kas') && lap1.includes('rincian profit'), lap1);
+  await p.click('[data-lp="b"]');
+  assert.ok((await p.innerText('#lap')).includes('Gaji karyawan'), 'gaji dikurangi di laporan bulanan');
+  await p.click('[data-lp="h"]'); await p.waitForTimeout(800);
+  await p.screenshot({ path: path.join(__dirname, 'layar-laporan.png'), fullPage: true });
 
   // Lebar halaman pas di HP
   assert.strictEqual(await p.evaluate(() => document.documentElement.scrollWidth), 390);

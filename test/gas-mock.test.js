@@ -305,3 +305,41 @@ console.log('Uji menu Kelola lulus');
   assert.strictEqual(p2.status, 'Berhenti'); assert.strictEqual(p2.harga, 3500); assert.strictEqual(p2.oleh, 'Rama', 'pencatat pertama tetap');
   console.log('Uji katalog produk lulus');
 }
+
+// 17. Kas harian, pengeluaran, laporan owner
+{
+  const { lap: l17, setNow: sn17, portal: p17 } = require('./gas-mock');
+  sn17(new Date(2026, 11, 3, 20, 0)); // Kamis 3 Des
+  ['Sabtu (28 Nov)', 'Minggu (29 Nov)', 'Senin (30 Nov)', 'Selasa (1 Des)', 'Rabu (2 Des)', 'Kamis (3 Des)'].forEach(n => {
+    const sh = l17.getSheetByName(n); [4, 5, 6].forEach(r => { if (sh.cell(r, 2).v) { sh.cell(r, 5).v = 10000; sh.cell(r, 6).v = 30; sh.cell(r, 7).v = 0; sh.cell(r, 8).v = 30; sh.cell(r, 11).v = 30 * sh.cell(r, 4).v; } });
+  });
+  const kam = l17.getSheetByName('Kamis (3 Des)');
+  kam.cell(4, 14).v = 'Lunas Cash'; kam.cell(4, 15).v = 270000;           // Pa Yoga dibayar cash dari laci
+  kam.cell(5, 14).v = 'Belum Bayar'; kam.cell(5, 13).v = 255000;          // Ibu Risma tidak ambil
+  const P17 = post({ aksi: 'login', pin: '2222' }), O17 = post({ aksi: 'login', pin: '123456' });
+  assert.ok(post({ aksi: 'kasSet', token: P17.token, c1: 500000 }).ok);
+  assert.ok(post({ aksi: 'kasSet', token: P17.token, c2: 300000, q: 120000 }).ok, 'batch 2 tidak menghapus batch 1');
+  assert.ok(post({ aksi: 'keluarSet', token: P17.token, ket: 'Plastik 2 pak', jumlah: 24000, dari: 'Laci kasir' }).ok);
+  assert.ok(post({ aksi: 'keluarSet', token: P17.token, ket: 'Gas', jumlah: 25000, dari: 'Uang kas' }).ok);
+  assert.strictEqual(post({ aksi: 'keluarSet', token: P17.token, ket: '', jumlah: 1 }).ok, false);
+  const K17 = post({ aksi: 'kas', token: P17.token });
+  assert.deepStrictEqual([K17.kas.c1, K17.kas.c2, K17.kas.q], [500000, 300000, 120000]);
+  assert.strictEqual(K17.keluar.length, 2);
+  const salah = post({ aksi: 'keluarSet', token: P17.token, ket: 'salah ketik', jumlah: 999 });
+  const brs = post({ aksi: 'kas', token: P17.token }).keluar.find(x => x.ket === 'salah ketik').baris;
+  assert.ok(post({ aksi: 'keluarHapus', token: P17.token, baris: brs }).ok && salah.ok);
+  assert.strictEqual(post({ aksi: 'kas', token: P17.token }).keluar.length, 2, 'catatan salah dihapus');
+  assert.strictEqual(post({ aksi: 'kelolaLaporan', token: P17.token }).ok, false, 'laporan khusus owner');
+  const L = post({ aksi: 'kelolaLaporan', token: O17.token });
+  assert.ok(L.ok, L.pesan);
+  const d = L.hari['2026-12-03'];
+  assert.ok(d, Object.keys(L.hari).join());
+  assert.strictEqual(d.laku, 90); assert.strictEqual(d.jual, 900000, 'laku x harga jual');
+  assert.strictEqual(d.hak, 30 * 9000 + 30 * 8500 + 30 * 8500);
+  assert.strictEqual(d.bayarCash, 270000);
+  assert.deepStrictEqual(d.kas.slice(0, 3), [500000, 300000, 120000]);
+  assert.strictEqual(d.keluar, 49000); assert.strictEqual(d.keluarLaci, 24000);
+  assert.ok(L.belum.some(b => b[0] === 'Ibu Risma (Katsu)' && b[1] === 255000), 'uang mitra belum diambil: ' + JSON.stringify(L.belum));
+  assert.ok(d.top['Pa Yoga'] && d.top['Pa Yoga'][0] === 30);
+  console.log('Uji kas & laporan lulus');
+}
