@@ -40,7 +40,7 @@
     var frag = document.createDocumentFragment();
     if (!h.item.length) frag.appendChild(el("div", "day off", '<span class="d">' + pendek(i) + '</span><span class="q">Tidak setor</span><span class="v">–</span>'));
     h.item.forEach(function (it, n) {
-      var q = produk(it.nama) + "kirim " + (it.kirim || 0) + (it.laku == null ? " · rekap belum selesai" : " · sisa " + (it.sisa || 0));
+      var q = produk(it.nama) + "kirim " + (it.kirim || 0) + (it.laku == null ? " · sisa belum diinput" : " · sisa " + (it.sisa || 0));
       var v = it.rp == null ? "–" : rp(it.rp) + (S.D.tipe === "cash" && it.status === "Lunas Cash" ? '<span class="tick">✓</span>' : "");
       frag.appendChild(el("div", "day", '<span class="d">' + (n ? "" : pendek(i)) + '</span><span class="q">' + esc(q) + '</span><span class="v">' + v + '</span>'));
     });
@@ -56,7 +56,7 @@
     if (f) f.item.forEach(function (it) {
       if (it.laku == null) pending = true;
       if (it.rp != null) jualJumat += it.rp;
-      if (it.kirim != null) h += '<p class="q">' + esc(produk(it.nama) + "kirim " + it.kirim + (it.laku == null ? " · rekap belum selesai" : " · sisa " + (it.sisa || 0) + " · laku " + it.laku)) + "</p>";
+      if (it.kirim != null) h += '<p class="q">' + esc(produk(it.nama) + "kirim " + it.kirim + (it.laku == null ? " · sisa belum diinput" : " · sisa " + (it.sisa || 0) + " · laku " + it.laku)) + "</p>";
     });
     if (f) (f.pack || []).forEach(function (p) { h += '<p class="q">Ambil ' + esc(p.barang) + " · " + p.pack + " pack · " + rp(p.total) + ({ hari: " · dipotong dari setoran hari itu", potong: " · dipotong dari setoran berikutnya" }[p.cara] || " · cash") + "</p>"; });
     var setor = f && f.item.some(function (it) { return it.kirim != null; });

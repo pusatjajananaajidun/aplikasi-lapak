@@ -2,7 +2,7 @@
 // Jalankan: node test/app.e2e.test.js  (butuh Playwright + Chromium)
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const { chromium } = require('playwright');
-const { lap, post } = require('./gas-mock');
+const { lap, post, portal } = require('./gas-mock');
 const ROOT = path.join(__dirname, '..');
 let apiMati = false;
 
@@ -139,6 +139,24 @@ const srv = http.createServer((req, res) => {
   await p.waitForSelector('#k-salin', { timeout: 5000 });
   assert.ok(lap.getSheetByName('Master Supplier').getDataRange().getValues().some(r => r[1] === 'Teh Sari (Lumpia)'), 'mitra baru masuk Master Supplier');
   await p.screenshot({ path: path.join(__dirname, 'layar-kelola.png'), fullPage: true });
+
+  // Satu mitra dua produk beda harga: ada kotak total gabungan, sekali pencet bayar dua-duanya
+  const ms = lap.getSheetByName('Master Supplier');
+  ms.cell(7, 2).v = 'Ibu Risma (Nasi)'; ms.cell(7, 6).v = 'CASH';
+  [[5, 'Ibu Risma (Katsu)', 8500, 10], [7, 'Ibu Risma (Nasi)', 9000, 4]].forEach(([r, n, h, k]) => {
+    jum.cell(r, 2).v = n; jum.cell(r, 4).v = h; jum.cell(r, 6).v = k; jum.cell(r, 7).v = 0; jum.cell(r, 8).v = k; jum.cell(r, 12).v = 0; jum.cell(r, 14).v = ''; });
+  portal.getSheetByName('Mitra').appendRow(['Ibu Risma (Nasi)', 'dk7yf6cp']);
+  await p.click('#t-sisa'); await p.click('#muat');
+  await p.waitForSelector('.m.grup', { timeout: 5000 });
+  const grup = await p.innerText('.m.grup');
+  assert.ok(grup.includes('Ibu Risma (Katsu)') && grup.includes('Ibu Risma (Nasi)'), grup);
+  const angka = t => Number(t.replace(/[^\d]/g, ''));
+  const brs = await p.locator('.m.grup .calc .r').allInnerTexts();
+  assert.strictEqual(angka(brs[2].split('\t').pop()), angka(brs[0].split('\t').pop()) + angka(brs[1].split('\t').pop()), 'total = jumlah dua produk: ' + JSON.stringify(brs));
+  await p.locator('.m.grup .pay').click();
+  await p.waitForFunction(() => window.__lapak.S.antre.length === 0, null, { timeout: 5000 });
+  assert.strictEqual(jum.cell(5, 14).v, 'Lunas Cash'); assert.strictEqual(jum.cell(7, 14).v, 'Lunas Cash', 'dua produk dibayar sekaligus');
+  await p.screenshot({ path: path.join(__dirname, 'layar-grup.png'), fullPage: true });
 
   // Lebar halaman pas di HP
   assert.strictEqual(await p.evaluate(() => document.documentElement.scrollWidth), 390);

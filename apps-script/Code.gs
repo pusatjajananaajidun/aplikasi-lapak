@@ -11,6 +11,7 @@
  */
 
 var FOLDER_ID = '129y8a01HANR5ZQc3IMkz_qhV8GcX8aci';   // folder DATA USAHA PUSAT JAJANAN AA JIDUN
+var SISA_WAJIB_MULAI = '2026-11-28'; // shortcut: tanggal mulai aplikasi dipakai; sebelum ini sisa kosong dianggap habis
 var PORTAL_ID = '1FSW9gXAkP1SYmI4_LwOidw-e4TMO7X1M_WV6EbWC-OM'; // file Portal Mitra
 var KRESEK_MULAI = '2026-12-04';                       // tutup buku pertama dengan iuran kresek
 var HARGA_KRESEK = { 15: 65, 18: 85, 24: 125, 26: 155 };   // cadangan; harga yang dipakai diatur di sheet Ukuran Kresek (kolom D-E)
@@ -257,8 +258,16 @@ function hari_(sesi, iso) {
   }
   var pkg = { barang: pkgBarang_(b.ss), hariIni: (pkgLog_(b.ss)[tgl.iso] || []) };
   if (sesi.peran === 'owner') pasangRekening_(mitra);
+  pasangGrup_(mitra);
   return { ok: true, tanggal: tgl.iso, hariIni: tgl.hariIni, sheet: tgl.nama, file: b.ss.getName(), kresek: kresek, mitra: mitra, pkg: pkg,
            nama: sesi.nama, peran: sesi.peran, stok: !!sesi.stok };
+}
+
+// Mitra yang punya beberapa produk/harga (satu kode di sheet Mitra) dijumlah jadi satu bayaran di aplikasi
+function pasangGrup_(mitra) {
+  var kode = {};
+  try { SpreadsheetApp.openById(PORTAL_ID).getSheetByName('Mitra').getDataRange().getDisplayValues().slice(3).forEach(function (r) { if (r[0] && r[1]) kode[String(r[0]).trim()] = String(r[1]).trim(); }); } catch (e) {}
+  mitra.forEach(function (m) { m.grup = kode[m.nama] || m.nama.replace(/\s*\(.*\)\s*$/, '').trim(); });
 }
 
 // Owner: tempel bank + no rekening dari Database Mitra ke mitra transfer, untuk daftar transfer
@@ -417,8 +426,9 @@ function hariDariFile_(ss, mulaiMs, hariIni) {
       var r = v[i], nama = String(r[1]).trim(); if (!nama) continue;
       var kirim = r[5] === '' ? null : Number(r[5]), sisa = r[6] === '' ? null : Number(r[6]), kres = Number(r[17]) || 0;
       if (kirim == null && sisa == null && !kres) continue;
-      // Hari ini sebelum sisa diisi, angka laku belum benar (terbaca habis semua): jangan ditampilkan dulu
-      var belum = iso === hariIni && kirim && sisa == null;
+      // Sebelum sisa diisi, angka laku belum benar (terbaca habis semua): jangan ditampilkan dulu.
+      // Mulai pakai aplikasi, sisa selalu diisi (habis = 0); file lama kadang sisa kosong berarti habis.
+      var belum = kirim && sisa == null && (iso === hariIni || iso >= SISA_WAJIB_MULAI);
       rows[nama] = [kirim, sisa, belum ? null : Number(r[7]) || 0, belum ? null : Number(r[10]) || 0, String(r[13] || ''), kres,
                     String((tipe[i] || [''])[0]).toUpperCase() === 'TRANSFER' ? 'transfer' : 'cash'];
       ada = true;

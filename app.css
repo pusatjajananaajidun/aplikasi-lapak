@@ -183,3 +183,9 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;transit
 .tf .nm .btn-s{padding:1px 8px;font-size:12px;margin-left:4px}
 .tf .amt{font-family:var(--fd);font-size:16px;font-variant-numeric:tabular-nums}
 .tf.done b,.tf.done .amt{color:var(--muted);text-decoration:line-through}
+/* kotak total gabungan satu mitra beberapa produk */
+.m.grup{background:var(--leaf-soft);border-color:#E81014;margin-top:-4px}
+.m.grup .mh b{font-family:var(--fd);text-transform:uppercase;letter-spacing:.03em}
+.m.grup .tag{background:var(--card);color:#E81014}
+.tag.ok{background:#E3F2E8;color:#1f7a43;font-weight:600}
+@media (prefers-color-scheme: dark){.tag.ok{background:#1c3024;color:#86d6a3}}
