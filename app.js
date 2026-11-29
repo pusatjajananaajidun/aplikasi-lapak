@@ -118,7 +118,8 @@
       kres = lakuMg > 0 ? bulat(lakuMg * x.kresek.harga) : 0;
       kr = { laku: lakuMg, uk: x.kresek.uk, harga: x.kresek.harga, mentah: lakuMg * x.kresek.harga };
     }
-    return { laku: laku, hak: hak, kres: kres, kr: kr, bayar: x.saldo + hak - kres };
+    var pk = potongHariIni(x.nama, "hari");
+    return { laku: laku, hak: hak, kres: kres, kr: kr, pk: pk, bayar: x.saldo + hak - kres - pk };
   }
 
   /* ---------- Tampilan: PIN ---------- */
@@ -171,6 +172,7 @@
       h += '<div class="calc">';
       if (x.saldo) h += '<div class="r"><span>' + (x.saldo > 0 ? "Belum diambil sebelumnya" : "Potongan packaging/kresek") + '</span><span>' + rp(x.saldo) + '</span></div>';
       if (c.laku != null) h += '<div class="r"><span>Laku ' + c.laku + ' × ' + rp(x.harga) + '</span><span>' + rp(c.hak) + '</span></div>';
+      if (c.pk) h += '<div class="r minus"><span>Packaging diambil pagi</span><span>' + rp(-c.pk) + '</span></div>';
       if (c.kr) h += '<div class="fribox"><div class="r minus"><span>Kresek minggu ini</span><span>' + rp(-c.kres) + '</span></div><small>Ukuran ' + c.kr.uk + ' · ' + c.kr.laku + ' pcs × Rp' + c.kr.harga + ' = Rp' + c.kr.mentah.toLocaleString("id-ID") + ' → ' + rp(c.kres) + '</small></div>';
       h += x.tipe === "transfer"
         ? '<div class="r tot"><span>Saldo transfer s.d. hari ini</span><span>' + rp(c.bayar) + '</span></div>'
@@ -179,11 +181,11 @@
       if (x.tipe === "cash" && !st) {
         h += c.bayar > 0
           ? '<div class="acts"><button type="button" class="pay">Sudah dibayar ' + rp(c.bayar) + '</button><button type="button" class="hold">Belum diambil</button></div>'
-          : '<button type="button" class="pay" disabled>Tidak ada yang dibayar</button>' + (c.bayar < 0 ? '<p class="hint">Kresek ' + rp(-c.bayar) + ' dipotong dari setoran berikutnya.</p>' : '');
+          : '<button type="button" class="pay" disabled>Tidak ada yang dibayar</button>' + (c.bayar < 0 ? '<p class="hint">Sisa potongan ' + rp(-c.bayar) + ' dipotong dari setoran berikutnya.</p>' : '');
       }
       if (x.tipe === "cash" && st) h += '<button type="button" class="hold" data-batal>Batalkan</button>';
-      var pk = potongHariIni(x.nama);
-      if (pk) h += '<p class="hint">Packaging hari ini ' + rp(pk) + ' dipotong dari setoran berikutnya.</p>';
+      var pk = potongHariIni(x.nama, "potong");
+      if (pk) h += '<p class="hint">Packaging ' + rp(pk) + ' (ambil sore) dipotong dari setoran besok.</p>';
     } else {
       h += '<p class="hint">Isi sisa dulu, baru muncul jumlah bayarnya.</p>';
     }
@@ -197,8 +199,8 @@
     var u = d.querySelector("[data-batal]"); if (u) u.onclick = function () { catat(x, "batal", null, x.nama + " dibatalkan"); };
     return d;
   }
-  function potongHariIni(nama) {
-    return ((S.data.pkg || {}).hariIni || []).filter(function (e) { return e.nama === nama && e.cara === "potong"; })
+  function potongHariIni(nama, cara) {
+    return (((S.data || {}).pkg || {}).hariIni || []).filter(function (e) { return e.nama === nama && e.cara === cara; })
       .reduce(function (a, e) { return a + e.total; }, 0);
   }
   function kotak(v, label) { return '<input type="text" inputmode="numeric" pattern="[0-9]*" placeholder="–" aria-label="' + esc(label) + '" value="' + (v == null ? "" : v) + '">'; }
@@ -243,7 +245,8 @@
   }
 
   /* ---------- Packaging ---------- */
-  var F = { mitra: "", barang: "", pack: 1, cara: "potong", stokBarang: "", stokPack: 1 };
+  var CARA_PKG = { hari: ["Potong setoran hari ini", "Ambil pagi, dipotong waktu sore setoran"], potong: ["Potong setoran besok", "Ambil sore, dipotong di setoran besok"], cash: ["Bayar cash sekarang", "Lunas di tempat"] };
+  var F = { mitra: "", barang: "", pack: 1, cara: "hari", stokBarang: "", stokPack: 1 };
   function viewPkg(box) {
     var P = S.data.pkg || { barang: [], hariIni: [] }, h = "";
     var restock = P.barang.filter(function (b) { return b.restock; });
@@ -255,13 +258,13 @@
         return '<button type="button" class="pk-b' + (b.nama === F.barang ? " on" : "") + '" data-b="' + esc(b.nama) + '"><b>' + esc(b.nama) + '</b><small>' + rp(b.harga) + ' · sisa ' + b.sisa + (b.restock ? " ⚠" : "") + '</small></button>';
       }).join("") + '</div>' +
       '<div class="step"><span>Jumlah pack</span><button type="button" aria-label="Kurangi">−</button>' + kotak(F.pack, "Jumlah pack") + '<button type="button" aria-label="Tambah">+</button></div>' +
-      '<div class="acts2"><button type="button" class="pk-c' + (F.cara === "potong" ? " on" : "") + '" data-c="potong">Potong setoran besok</button><button type="button" class="pk-c' + (F.cara === "cash" ? " on" : "") + '" data-c="cash">Bayar cash sekarang</button></div>' +
+      '<div class="pk-cara">' + Object.keys(CARA_PKG).map(function (k) { return '<button type="button" class="pk-c' + (F.cara === k ? " on" : "") + '" data-c="' + k + '"><b>' + CARA_PKG[k][0] + '</b><small>' + CARA_PKG[k][1] + '</small></button>'; }).join("") + '</div>' +
       '<div class="calc"><div class="r tot"><span>' + (brg ? F.pack + " pack × " + rp(brg.harga) : "Total") + '</span><span>' + rp(brg ? brg.harga * F.pack : 0) + '</span></div></div>' +
       '<button type="button" class="pay" id="pk-simpan"' + (F.mitra && brg && F.pack > 0 ? "" : " disabled") + '>Simpan</button></div>';
     h += '<p class="prog"><span>Packaging hari ini</span><span>' + rp(P.hariIni.reduce(function (a, e) { return a + e.total; }, 0)) + '</span></p>';
     if (!P.hariIni.length) h += '<p class="hint">Belum ada packaging yang diambil hari ini.</p>';
     P.hariIni.slice().reverse().forEach(function (e) {
-      h += '<div class="m"><div class="mh"><b>' + esc(e.nama) + '</b><span class="tag ' + (e.cara === "potong" ? "wt" : "ok") + '">' + (e.cara === "potong" ? "Potong setoran" : "Cash") + '</span></div>' +
+      h += '<div class="m"><div class="mh"><b>' + esc(e.nama) + '</b><span class="tag ' + (e.cara === "cash" ? "ok" : "wt") + '">' + ({ hari: "Potong hari ini", potong: "Potong besok" }[e.cara] || "Cash") + '</span></div>' +
         '<div class="calc"><div class="r"><span>' + esc(e.barang) + " · " + e.pack + ' pack</span><span>' + rp(e.total) + '</span></div></div>' +
         (e.id ? '<button type="button" class="hold" data-hapus="' + esc(e.id) + '">Batalkan</button>' : '') + '</div>';
     });
@@ -294,7 +297,7 @@
       var x = S.data.mitra.filter(function (m) { return String(m.row) === F.mitra; })[0];
       catatOp({ row: x.row, nama: x.nama, jenis: "packaging", barang: F.barang, pack: F.pack, cara: F.cara },
         x.nama + " ambil " + F.pack + " pack " + F.barang);
-      F.mitra = ""; F.barang = ""; F.pack = 1; F.cara = "potong"; render();
+      F.mitra = ""; F.barang = ""; F.pack = 1; F.cara = "hari"; render();
     }
     box.querySelectorAll("[data-hapus]").forEach(function (b) { b.onclick = function () { catatOp({ jenis: "hapusPackaging", ref: b.dataset.hapus }, "Catatan packaging dibatalkan"); }; });
     if (S.data.stok) {

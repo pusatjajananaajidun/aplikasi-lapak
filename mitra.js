@@ -24,7 +24,7 @@
     var peta = {}, jual = 0, laku = {}, kres = 0, kresItem = {}, pkgPotong = 0;
     w.hari.forEach(function (h) {
       peta[h.iso] = h;
-      (h.pack || []).forEach(function (p) { if (p.cara === "potong") pkgPotong += p.total; });
+      (h.pack || []).forEach(function (p) { if (p.cara !== "cash") pkgPotong += p.total; });
       h.item.forEach(function (it) {
         if (it.rp != null) jual += it.rp;
         if (it.laku != null) laku[it.nama] = (laku[it.nama] || 0) + it.laku;
@@ -45,7 +45,7 @@
       frag.appendChild(el("div", "day", '<span class="d">' + (n ? "" : pendek(i)) + '</span><span class="q">' + esc(q) + '</span><span class="v">' + v + '</span>'));
     });
     (h.pack || []).forEach(function (p) {
-      frag.appendChild(el("div", "day pk", '<span class="d"></span><span class="q">Ambil ' + esc(p.barang) + " · " + p.pack + " pack · " + (p.cara === "potong" ? "dipotong dari setoran berikutnya" : "bayar cash") + '</span><span class="v">' + rp(p.total) + "</span>"));
+      frag.appendChild(el("div", "day pk", '<span class="d"></span><span class="q">Ambil ' + esc(p.barang) + " · " + p.pack + " pack · " + ({ hari: "dipotong dari setoran hari itu", potong: "dipotong dari setoran berikutnya" }[p.cara] || "bayar cash") + '</span><span class="v">' + rp(p.total) + "</span>"));
     });
     return frag;
   }
@@ -58,7 +58,7 @@
       if (it.rp != null) jualJumat += it.rp;
       if (it.kirim != null) h += '<p class="q">' + esc(produk(it.nama) + "kirim " + it.kirim + (it.laku == null ? " · rekap belum selesai" : " · sisa " + (it.sisa || 0) + " · laku " + it.laku)) + "</p>";
     });
-    if (f) (f.pack || []).forEach(function (p) { h += '<p class="q">Ambil ' + esc(p.barang) + " · " + p.pack + " pack · " + rp(p.total) + (p.cara === "potong" ? " · dipotong dari setoran berikutnya" : " · cash") + "</p>"; });
+    if (f) (f.pack || []).forEach(function (p) { h += '<p class="q">Ambil ' + esc(p.barang) + " · " + p.pack + " pack · " + rp(p.total) + ({ hari: " · dipotong dari setoran hari itu", potong: " · dipotong dari setoran berikutnya" }[p.cara] || " · cash") + "</p>"; });
     var setor = f && f.item.some(function (it) { return it.kirim != null; });
     if (!setor) h += '<p class="q">Tidak setor</p>';
     else h += '<div class="row"><span>Penjualan hari ini</span><span>' + rp(jualJumat) + "</span></div>";

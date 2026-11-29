@@ -143,7 +143,7 @@ function pasangKolomKresek_(sh) {
   if (sh.getRange('R3').getValue() === 'Kresek Minggu Ini') return;
   sh.getRange('R3').setValue('Kresek Minggu Ini');
   var f = [];
-  for (var r = BARIS_AWAL; r <= BARIS_AKHIR; r++) f.push(['=K' + r + '+L' + r + '-N(R' + r + ')']);
+  for (var r = BARIS_AWAL; r <= BARIS_AKHIR; r++) f.push([rumusTagihan_(r)]);
   sh.getRange('M' + BARIS_AWAL + ':M' + BARIS_AKHIR).setFormulas(f);
 }
 
@@ -171,27 +171,41 @@ function hitungKresek_(ss, sh, rowsIdx) {
   return out;
 }
 
+// Total Tagihan = hak + saldo kemarin - kresek (Jumat) - packaging yang dipotong hari ini
+function rumusTagihan_(r) { return '=K' + r + '+L' + r + '-N(R' + r + ')-N(T' + r + ')'; }
+
 /* ---------- Packaging (sheet Stok Packaging: Tabel 1A baris 3-10, Tabel 2 log baris 25-224) ---------- */
 
-var PKG_KOLOM = 'Packaging (potong besok)';
+var PKG_KOLOM = 'Packaging (potong besok)', PKG_HARI = 'Packaging (potong hari ini)';
+var PKG_STATUS = { hari: 'Potong Hari Ini', potong: 'Potong Setoran', cash: 'Lunas Cash' };
 var LOG_AWAL = 25, LOG_AKHIR = 224;
 
-// Di semua sheet harian: kolom S = packaging yang diambil hari itu dengan status "Potong Setoran",
-// dan Sisa Saldo (P) = Tagihan - Dibayar - S. Jadi packaging otomatis terpotong dari setoran berikutnya.
+// Di semua sheet harian:
+//  kolom S = packaging hari itu berstatus "Potong Setoran" (diambil sore) -> Sisa Saldo (P) = Tagihan - Dibayar - S, terpotong besok
+//  kolom T = packaging hari itu berstatus "Potong Hari Ini" (diambil pagi) -> Total Tagihan (M) dikurangi T, terpotong sore itu juga
 function pasangPackaging_(ss) {
+  var sp = ss.getSheetByName('Stok Packaging');
   ss.getSheets().forEach(function (sh) {
     if (!/^(Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu) \(/.test(sh.getName())) return;
-    if (sh.getRange('S3').getValue() === PKG_KOLOM) return;
-    var fs = [], fp = [];
+    if (sh.getRange('T3').getValue() === PKG_HARI) return;
+    var fs = [], fp = [], ft = [], fm = [];
     for (var r = BARIS_AWAL; r <= BARIS_AKHIR; r++) {
-      fs.push(['=IF(B' + r + '="","",SUMIFS(\'Stok Packaging\'!$F$' + LOG_AWAL + ':$F$' + LOG_AKHIR + ',\'Stok Packaging\'!$A$' + LOG_AWAL + ':$A$' + LOG_AKHIR +
-               ',$D$1,\'Stok Packaging\'!$B$' + LOG_AWAL + ':$B$' + LOG_AKHIR + ',B' + r + ',\'Stok Packaging\'!$H$' + LOG_AWAL + ':$H$' + LOG_AKHIR + ',"Potong Setoran"))']);
-      fp.push(['=M' + r + '-O' + r + '-N(S' + r + ')']);
+      fs.push([rumusPkg_(r, PKG_STATUS.potong)]); ft.push([rumusPkg_(r, PKG_STATUS.hari)]);
+      fp.push(['=M' + r + '-O' + r + '-N(S' + r + ')']); fm.push([rumusTagihan_(r)]);
     }
-    sh.getRange('S3').setValue(PKG_KOLOM);
+    sh.getRange('S3:T3').setValues([[PKG_KOLOM, PKG_HARI]]);
     sh.getRange('S' + BARIS_AWAL + ':S' + BARIS_AKHIR).setFormulas(fs);
+    sh.getRange('T' + BARIS_AWAL + ':T' + BARIS_AKHIR).setFormulas(ft);
     sh.getRange('P' + BARIS_AWAL + ':P' + BARIS_AKHIR).setFormulas(fp);
+    sh.getRange('M' + BARIS_AWAL + ':M' + BARIS_AKHIR).setFormulas(fm);
   });
+  // Pilihan status di Tabel 2 ikut ditambah "Potong Hari Ini" (boleh diketik manual juga)
+  if (sp) sp.getRange('H' + LOG_AWAL + ':H' + LOG_AKHIR).setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInList([PKG_STATUS.cash, PKG_STATUS.potong, PKG_STATUS.hari], true).setAllowInvalid(true).build());
+}
+function rumusPkg_(r, status) {
+  return '=IF(B' + r + '="","",SUMIFS(\'Stok Packaging\'!$F$' + LOG_AWAL + ':$F$' + LOG_AKHIR + ',\'Stok Packaging\'!$A$' + LOG_AWAL + ':$A$' + LOG_AKHIR +
+    ',$D$1,\'Stok Packaging\'!$B$' + LOG_AWAL + ':$B$' + LOG_AKHIR + ',B' + r + ',\'Stok Packaging\'!$H$' + LOG_AWAL + ':$H$' + LOG_AKHIR + ',"' + status + '"))';
 }
 
 function pkgBarang_(ss) {
@@ -214,7 +228,7 @@ function pkgLog_(ss) {
     if (!r[0] || typeof r[0].getTime !== 'function' || !String(r[2]).trim()) return;
     var iso = iso_(r[0]), pack = Number(r[3]) || 0;
     (out[iso] = out[iso] || []).push({ baris: LOG_AWAL + i, nama: String(r[1]).trim(), barang: String(r[2]).trim(), pack: pack,
-      total: Number(r[5]) || pack * (harga[String(r[2]).trim()] || 0), cara: String(r[7]) === 'Potong Setoran' ? 'potong' : 'cash', id: String(r[8] || '') });
+      total: Number(r[5]) || pack * (harga[String(r[2]).trim()] || 0), cara: String(r[7]) === PKG_STATUS.potong ? 'potong' : String(r[7]) === PKG_STATUS.hari ? 'hari' : 'cash', id: String(r[8] || '') });
   });
   return out;
 }
@@ -286,7 +300,7 @@ function simpan_(sesi, ops) {
         var ps = b.ss.getSheetByName('Stok Packaging'), lg = ps.getRange(LOG_AWAL, 2, LOG_AKHIR - LOG_AWAL + 1, 2).getValues(), baris = 0;
         for (var q = 0; q < lg.length; q++) { if (!String(lg[q][0]).trim() && !String(lg[q][1]).trim()) { baris = LOG_AWAL + q; break; } }
         if (!baris) { hasil.push({ id: op.id, ok: false, pesan: 'Tabel packaging minggu ini penuh. Kabari Aa.' }); return; }
-        var cara = op.cara === 'potong' ? 'Potong Setoran' : 'Lunas Cash';
+        var cara = PKG_STATUS[op.cara] || PKG_STATUS.cash;
         ps.getRange('A' + baris + ':D' + baris).setValues([[tgl.d, nama, brg.nama, pack]]);
         ps.getRange('H' + baris + ':I' + baris).setValues([[cara, op.id || '']]);
         sebelum = ''; sesudah = brg.nama + ' ' + pack + ' pack (' + cara + ')';

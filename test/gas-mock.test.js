@@ -22,7 +22,7 @@ const H = post({ aksi: 'hari', token: L.token });
 assert.ok(H.ok, H.pesan); assert.strictEqual(H.sheet, 'Jumat (4 Des)'); assert.strictEqual(H.kresek, true);
 const jum = lap.getSheetByName('Jumat (4 Des)');
 assert.strictEqual(jum.cell(3, 18).v, 'Kresek Minggu Ini');
-assert.strictEqual(jum.cell(4, 13).f, '=K4+L4-N(R4)');
+assert.strictEqual(jum.cell(4, 13).f, '=K4+L4-N(R4)-N(T4)');
 // laku Sabtu-Kamis 6 x 30 = 180. Pa Yoga 180 x 85 = 15.300 -> 15.500 ; Ibu Risma (26) 180 x 155 = 27.900 -> 28.000
 assert.strictEqual(H.mitra[0].kresek.nominal, 15500);
 assert.strictEqual(H.mitra[1].kresek.nominal, 28000); assert.strictEqual(H.mitra[1].kresek.uk, 26);
@@ -113,27 +113,32 @@ assert.strictEqual(rab.cell(3, 19).v, 'Packaging (potong besok)');
 assert.ok(/SUMIFS\('Stok Packaging'!\$F\$25:\$F\$224/.test(rab.cell(4, 19).f), 'kolom S menjumlah packaging potong setoran');
 assert.strictEqual(rab.cell(4, 16).f, '=M4-O4-N(S4)', 'sisa saldo dikurangi packaging');
 assert.ok(lap10.getSheetByName('Sabtu (28 Nov)').cell(4, 16).f === '=M4-O4-N(S4)', 'semua sheet harian ikut dipasang');
+assert.strictEqual(rab.cell(3, 20).v, 'Packaging (potong hari ini)');
+assert.ok(/"Potong Hari Ini"\)\)$/.test(rab.cell(4, 20).f), 'kolom T menjumlah packaging potong hari ini');
+assert.strictEqual(rab.cell(4, 13).f, '=K4+L4-N(R4)-N(T4)', 'tagihan hari ini dikurangi packaging pagi');
 const SP = post({ aksi: 'simpan', token: R.token, ops: [
   { id: 'p1', row: 4, nama: 'Pa Yoga', jenis: 'packaging', barang: 'Sumo Thinwall 500 ml', pack: 3, cara: 'potong' },
   { id: 'p2', row: 5, nama: 'Ibu Risma (Katsu)', jenis: 'packaging', barang: 'Freshware Thinwall 500 ml', pack: 1, cara: 'cash' },
+  { id: 'p5', row: 4, nama: 'Pa Yoga', jenis: 'packaging', barang: 'Sumo Thinwall 500 ml', pack: 1, cara: 'hari' },
   { id: 'p3', row: 5, nama: 'Ibu Risma (Katsu)', jenis: 'packaging', barang: 'Barang Ngasal', pack: 1, cara: 'cash' },
 ] });
-assert.ok(SP.hasil[0].ok && SP.hasil[1].ok && !SP.hasil[2].ok, JSON.stringify(SP));
+assert.ok(SP.hasil[0].ok && SP.hasil[1].ok && SP.hasil[2].ok && !SP.hasil[3].ok, JSON.stringify(SP));
 const sp = lap10.getSheetByName('Stok Packaging');
 assert.strictEqual(sp.cell(25, 2).v, 'Pa Yoga'); assert.strictEqual(sp.cell(25, 3).v, 'Sumo Thinwall 500 ml'); assert.strictEqual(sp.cell(25, 4).v, 3);
-assert.strictEqual(sp.cell(25, 8).v, 'Potong Setoran'); assert.strictEqual(sp.cell(26, 8).v, 'Lunas Cash');
+assert.strictEqual(sp.cell(25, 8).v, 'Potong Setoran'); assert.strictEqual(sp.cell(26, 8).v, 'Lunas Cash'); assert.strictEqual(sp.cell(27, 8).v, 'Potong Hari Ini');
 assert.ok(typeof sp.cell(25, 1).v.getTime === 'function', 'tanggal tertulis sebagai tanggal');
-assert.strictEqual(post({ aksi: 'hari', token: R.token }).pkg.hariIni.length, 2);
+assert.strictEqual(post({ aksi: 'hari', token: R.token }).pkg.hariIni.length, 3);
+assert.strictEqual(post({ aksi: 'hari', token: R.token }).pkg.hariIni.filter(e => e.cara === 'hari').length, 1, 'cara hari terbaca lagi');
 post({ aksi: 'simpan', token: R.token, ops: [{ id: 'p4', jenis: 'hapusPackaging', ref: 'p2' }] });
 assert.strictEqual(sp.cell(26, 2).v, '', 'catatan dibatalkan');
-assert.strictEqual(post({ aksi: 'hari', token: R.token }).pkg.hariIni.length, 1);
+assert.strictEqual(post({ aksi: 'hari', token: R.token }).pkg.hariIni.length, 2);
 const st = post({ aksi: 'simpan', token: U.token, ops: [{ id: 's1', jenis: 'stokMasuk', barang: 'Sumo Thinwall 500 ml', pack: 20 }] });
 assert.strictEqual(st.hasil[0].ok, false, 'petugas tanpa izin ditolak');
 post({ aksi: 'simpan', token: R.token, ops: [{ id: 's2', jenis: 'stokMasuk', barang: 'Sumo Thinwall 500 ml', pack: 20 }] });
 assert.strictEqual(sp.cell(5, 3).v, 31, 'stok awal 11 + 20');
 const MP = post({ aksi: 'mitra', k: 'au9szb25' });
 const hariRabu = MP.minggu.flatMap(w => w.hari).find(h => h.iso === '2026-12-02');
-assert.ok(hariRabu && hariRabu.pack.length === 1 && hariRabu.pack[0].cara === 'potong', 'packaging tampil di laporan mitra');
+assert.ok(hariRabu && hariRabu.pack.map(p => p.cara).sort().join() === 'hari,potong', 'packaging tampil di laporan mitra: ' + JSON.stringify(hariRabu && hariRabu.pack));
 console.log('Uji packaging lulus');
 
 // 11. Riwayat lama dari Arsip + hitung stok

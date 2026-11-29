@@ -164,3 +164,6 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;transit
 .toast{transition:opacity var(--dur-base),transform var(--dur-base) var(--ease);transform:translate(-50%,16px)}
 .toast.show{transform:translate(-50%,0)}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pk-cara{display:flex;flex-direction:column;gap:8px}
+.pk-cara .pk-c{text-align:left;display:flex;flex-direction:column;gap:1px;padding:10px 12px}
+.pk-cara .pk-c small{font-weight:400;color:var(--muted);font-size:12.5px}

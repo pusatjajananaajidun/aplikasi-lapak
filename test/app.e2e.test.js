@@ -87,9 +87,14 @@ const srv = http.createServer((req, res) => {
   await p.waitForTimeout(800); // tombol tampil "✓ Tersimpan" dulu sebelum menyimpan
   await p.waitForFunction(() => window.__lapak.S.antre.length === 0, null, { timeout: 5000 });
   const sp = lap.getSheetByName('Stok Packaging');
-  const brsPkg = [25, 26, 27, 28].find(r => sp.cell(r, 2).v === 'Pa Yoga' && sp.cell(r, 4).v === 3);
+  const brsPkg = [25, 26, 27, 28, 29, 30].find(r => sp.cell(r, 2).v === 'Pa Yoga' && sp.cell(r, 4).v === 3);
   assert.ok(brsPkg, 'packaging tertulis di Tabel 2');
-  assert.strictEqual(sp.cell(brsPkg, 8).v, 'Potong Setoran');
+  assert.strictEqual(sp.cell(brsPkg, 8).v, 'Potong Hari Ini', 'pilihan awal: potong setoran hari ini');
+  // Packaging pagi langsung mengurangi bayar sore: 306.000 - 18.000 kresek - 75.000 = 213.000
+  await p.click('#t-sisa');
+  const tYoga = (await baris().innerText()).toLowerCase();
+  assert.ok(tYoga.includes('packaging diambil pagi') && tYoga.includes('rp 213.000'), tYoga);
+  await p.click('#t-pkg');
   // Rama boleh input stok masuk
   await p.selectOption('#st-barang', 'Freshware Thinwall 500 ml');
   const sm = p.locator('#st-step input'); await sm.fill('10'); await sm.press('Enter');
