@@ -109,6 +109,22 @@ const srv = http.createServer((req, res) => {
   assert.strictEqual(sp.cell(5, 3).v, 16 + (Number(sp.cell(5, 7).v) || 0), 'stok awal disesuaikan dari hitungan fisik');
   await p.screenshot({ path: path.join(__dirname, 'layar-packaging.png'), fullPage: true });
 
+  // Katalog produk: petugas cari "katsu", buka mitranya, tambah produk dengan peringatan mirip
+  await p.click('#t-produk');
+  await p.waitForSelector('#pr-q', { timeout: 5000 });
+  await p.fill('#pr-q', 'katsu');
+  await p.waitForSelector('[data-pm="Ibu Risma"]');
+  await p.click('[data-pm="Ibu Risma"]');
+  await p.click('#pr-baru');
+  await p.fill('#pf-nama', 'Katsu pedas');
+  assert.ok((await p.innerText('#pf-cek')).includes('Mirip'), 'peringatan produk mirip');
+  await p.fill('#pf-harga', '12000'); await p.selectOption('#pf-st', 'Kadang-kadang');
+  await p.click('#pf-simpan');
+  await p.waitForSelector('text=Katsu pedas', { timeout: 5000 });
+  const prSh = portal.getSheetByName('Produk').getDataRange().getValues();
+  assert.ok(prSh.some(r => r[0] === 'Ibu Risma' && r[1] === 'Katsu pedas' && r[2] === 'Kadang-kadang' && r[3] === 12000 && r[5] === 'Rama'), 'produk baru tersimpan');
+  await p.screenshot({ path: path.join(__dirname, 'layar-produk.png'), fullPage: true });
+
   // Menu Kelola: petugas tidak melihatnya
   assert.strictEqual(await p.locator('#t-kelola').count(), 0, 'petugas tidak punya tab Kelola');
   // Owner: buka Kelola, tambah mitra baru

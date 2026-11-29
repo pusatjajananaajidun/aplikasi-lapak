@@ -246,11 +246,14 @@
     h += '<div class="tabs" role="tablist"><button class="tab" role="tab" type="button" id="t-pagi" aria-selected="' + (S.tab === "pagi") + '">Setoran pagi</button>' +
       '<button class="tab" role="tab" type="button" id="t-sisa" aria-selected="' + (S.tab === "sisa") + '">Sisa & bayar</button>' +
       '<button class="tab" role="tab" type="button" id="t-pkg" aria-selected="' + (S.tab === "pkg") + '">Packaging</button>' +
+      '<button class="tab" role="tab" type="button" id="t-produk" aria-selected="' + (S.tab === "produk") + '">Produk</button>' +
       (owner ? '<button class="tab" role="tab" type="button" id="t-absen" aria-selected="' + (S.tab === "absen") + '">Absen</button>' +
                '<button class="tab" role="tab" type="button" id="t-kelola" aria-selected="' + (S.tab === "kelola") + '">Kelola</button>' : '') + '</div>';
-    // Owner punya 5 tab: label dipendekkan supaya muat di layar HP
-    if (owner) h = h.replace('<div class="tabs" role="tablist">', '<div class="tabs t5" role="tablist">').replace(">Setoran pagi<", ">Pagi<").replace(">Sisa & bayar<", ">Sisa<").replace(">Packaging<", ">Pack<");
+    // Petugas 4 tab; owner 6 tab (2 baris) dengan label dipendekkan supaya muat di layar HP
+    h = h.replace('<div class="tabs" role="tablist">', '<div class="tabs ' + (owner ? "t6" : "t4") + '" role="tablist">');
+    if (owner) h = h.replace(">Setoran pagi<", ">Pagi<").replace(">Sisa & bayar<", ">Sisa<").replace(">Packaging<", ">Pack<");
     if (S.tab === "pkg") { a.innerHTML = h + '<div id="pkg" class="list"></div>'; ikatTab(); ikatAtas(); viewPkg(document.getElementById("pkg")); return; }
+    if (S.tab === "produk") { a.innerHTML = h + '<div id="produk" class="list"></div>'; ikatTab(); ikatAtas(); viewProduk(document.getElementById("produk")); return; }
     if (S.tab === "absen" && owner) { a.innerHTML = h + '<div id="absen" class="list"></div>'; ikatTab(); ikatAtas(); viewAbsen(document.getElementById("absen")); return; }
     if (S.tab === "kelola" && owner) { a.innerHTML = h + '<div id="kelola" class="list"></div>'; ikatTab(); ikatAtas(); viewKelola(document.getElementById("kelola")); return; }
     if (owner && S.tab === "sisa") h += '<div id="tf"></div>';
@@ -297,7 +300,7 @@
     return h;
   }
   function ikatTab() {
-    ["pagi", "sisa", "pkg", "absen", "kelola"].forEach(function (t) { var b = document.getElementById("t-" + t); if (b) b.onclick = function () { if (S.tab === t) return; S.tab = t; animasi(); render(); }; });
+    ["pagi", "sisa", "pkg", "produk", "absen", "kelola"].forEach(function (t) { var b = document.getElementById("t-" + t); if (b) b.onclick = function () { if (S.tab === t) return; S.tab = t; animasi(); render(); }; });
   }
 
   /* ---------- Packaging ---------- */
@@ -388,6 +391,106 @@
     return '<label class="datepick" style="flex-direction:column;align-items:stretch">Siapa yang ambil?<input type="search" id="pk-q" placeholder="Ketik nama mitra, mis. yog" value="' + esc(F.q || "") + '" autocomplete="off"></label>' +
       '<div class="pk-hasil">' + (hasil.length ? hasil.map(function (m) { return '<button type="button" data-pm="' + m.row + '"><span>' + esc(m.nama) + '</span>' + (m.kirim ? '<span class="tag ok">Setor hari ini</span>' : '') + '</button>'; }).join("")
         : '<p class="hint">Tidak ada mitra dengan nama itu.</p>') + '</div>';
+  }
+
+  /* ---------- Katalog produk (semua petugas) ---------- */
+  var PR = { data: null, busy: false, pesan: "", q: "", f: "", mitra: null, edit: null };
+  var ST_PR = { "Produk utama": "ok", "Kadang-kadang": "wt", "Berhenti": "off" };
+  function muatProduk() {
+    PR.busy = true; PR.pesan = ""; render();
+    api("produk").then(function (res) { PR.busy = false; if (sesiHabis(res)) return; if (!res.ok) PR.pesan = res.pesan; else PR.data = res; render(); })
+      .catch(function () { PR.busy = false; PR.pesan = "Tidak ada sinyal. Katalog produk butuh internet."; render(); });
+  }
+  function tglPendek(iso) { var p = String(iso).split("-"); return p.length === 3 ? +p[2] + " " + ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"][+p[1] - 1] + " " + p[0] : esc(iso); }
+  function normProduk(x) { return String(x).toLowerCase().replace(/risoles/g, "risol").replace(/[^a-z0-9]+/g, " ").trim(); }
+  function linkWa(no) { no = String(no).replace(/[^\d]/g, ""); if (no.charAt(0) === "0") no = "62" + no.slice(1); return no ? "https://wa.me/" + no : ""; }
+  function tombolWa(m, label) { var u = m && linkWa(m.wa); return u ? '<a class="wa-btn" href="' + u + '" target="_blank" rel="noopener">' + (label || "Chat WA") + '</a>' : '<span class="hint">No WA belum ada</span>'; }
+  function pilProduk(x) { return '<span class="pill ' + ST_PR[x.status] + '"><i></i>' + esc(x.status) + '</span>'; }
+  function viewProduk(box) {
+    if (!PR.data && !PR.busy && !PR.pesan) muatProduk();
+    if (PR.pesan) { box.innerHTML = '<div class="banner">' + esc(PR.pesan) + ' <button type="button" class="btn-s" id="pr-ulang">Coba lagi</button></div>'; box.querySelector("#pr-ulang").onclick = muatProduk; return; }
+    if (!PR.data) { box.innerHTML = kerangka(3); return; }
+    var D = PR.data, waOf = {}, h = "";
+    D.mitra.forEach(function (m) { waOf[m.nama] = m; });
+    if (PR.mitra) {
+      // Detail satu mitra: semua produknya + tambah produk
+      var nm = PR.mitra, list = D.produk.filter(function (x) { return x.mitra === nm; });
+      h += '<div class="m"><button type="button" class="btn-s" id="pr-kembali" style="align-self:flex-start">‹ Semua produk</button><div class="mh"><b class="big">' + esc(nm) + '</b>' + tombolWa(waOf[nm]) + '</div>' +
+        '<p class="hint">' + list.length + ' produk · ' + list.filter(function (x) { return x.status === "Produk utama"; }).length + ' produk utama</p>';
+      list.forEach(function (x) {
+        if (PR.edit === x.baris) { h += formProduk(x); return; }
+        h += '<div class="pr-row"><span><b>' + esc(x.produk) + '</b><small class="hint">' + (x.harga ? rp(x.harga) + " · " : "") + 'dicatat ' + tglPendek(x.tgl) + (x.oleh ? " oleh " + esc(x.oleh) : "") + (x.catatan ? " · " + esc(x.catatan) : "") + '</small></span>' +
+          '<span class="pr-act"><button type="button" class="st-btn ' + ST_PR[x.status] + '" data-ps="' + x.baris + '">' + esc(x.status) + '</button><button type="button" class="btn-s" data-pe="' + x.baris + '">Ubah</button></span></div>';
+      });
+      h += PR.edit === "baru" ? formProduk({ mitra: nm, produk: "", harga: "", status: "Produk utama", catatan: "" }) : '<button type="button" class="pay" id="pr-baru">+ Tambah produk ' + esc(nm) + '</button>';
+      h += '</div>';
+    } else {
+      var q = normProduk(PR.q);
+      h += '<div class="m"><input type="search" id="pr-q" placeholder="Cari produk atau mitra, mis. risol" value="' + esc(PR.q) + '" autocomplete="off">' +
+        '<div class="who-k">' + [["", "Semua"]].concat(D.status.map(function (x) { return [x, x]; })).map(function (x) { return '<button type="button" data-pf="' + esc(x[0]) + '" class="' + (PR.f === x[0] ? "on" : "") + '">' + esc(x[1]) + '</button>'; }).join("") + '</div></div>';
+      if (q || PR.f) {
+        var cocok = D.produk.filter(function (x) { return (!PR.f || x.status === PR.f) && (!q || normProduk(x.produk).indexOf(q) >= 0 || normProduk(x.mitra).indexOf(q) >= 0); }), g = {}, urut = [];
+        cocok.forEach(function (x) { var k = normProduk(x.produk); if (!g[k]) { g[k] = []; urut.push(k); } g[k].push(x); });
+        h += '<p class="prog"><span>' + urut.length + ' produk ditemukan</span><span>' + cocok.length + ' dari mitra</span></p>';
+        if (!urut.length) h += '<p class="hint">Belum ada mitra yang punya produk itu.</p>';
+        urut.forEach(function (k) {
+          h += '<div class="m"><div class="mh"><b>' + esc(g[k][0].produk) + '</b><span class="tag">' + g[k].length + ' mitra</span></div>' + g[k].map(function (x) {
+            return '<div class="pr-row"><button type="button" class="pr-link" data-pm="' + esc(x.mitra) + '"><b>' + esc(x.mitra) + '</b><small class="hint">' + (x.harga ? rp(x.harga) : "harga belum diisi") + '</small></button><span class="pr-act">' + pilProduk(x) + tombolWa(waOf[x.mitra], "WA") + '</span></div>';
+          }).join("") + '</div>';
+        });
+      } else {
+        h += '<p class="prog"><span>' + D.mitra.length + ' mitra · ' + D.produk.length + ' produk</span><span>Pencet mitra untuk lihat produknya</span></p><div class="m">';
+        D.mitra.forEach(function (m) {
+          var L = D.produk.filter(function (x) { return x.mitra === m.nama; });
+          h += '<div class="pr-row"><button type="button" class="pr-link" data-pm="' + esc(m.nama) + '"><b>' + esc(m.nama) + '</b><small class="hint">' + (L.length ? L.slice(0, 4).map(function (x) { return esc(x.produk); }).join(", ") + (L.length > 4 ? " +" + (L.length - 4) : "") : "Belum ada produk") + '</small></button><span class="pr-act">' + tombolWa(m, "WA") + '</span></div>';
+        });
+        h += '</div>';
+      }
+    }
+    box.innerHTML = h;
+    var qi = box.querySelector("#pr-q");
+    if (qi) qi.oninput = function () { PR.q = qi.value; var pos = qi.selectionStart; render(); var n = document.getElementById("pr-q"); if (n) { n.focus(); n.setSelectionRange(pos, pos); } };
+    box.querySelectorAll("[data-pf]").forEach(function (b) { b.onclick = function () { PR.f = b.dataset.pf; render(); }; });
+    box.querySelectorAll("[data-pm]").forEach(function (b) { b.onclick = function () { PR.mitra = b.dataset.pm; PR.edit = null; render(); }; });
+    var kb = box.querySelector("#pr-kembali"); if (kb) kb.onclick = function () { PR.mitra = null; PR.edit = null; render(); };
+    var nb = box.querySelector("#pr-baru"); if (nb) nb.onclick = function () { PR.edit = "baru"; render(); };
+    box.querySelectorAll("[data-pe]").forEach(function (b) { b.onclick = function () { PR.edit = +b.dataset.pe; render(); }; });
+    box.querySelectorAll("[data-ps]").forEach(function (b) {
+      b.onclick = function () {
+        var x = D.produk.filter(function (y) { return y.baris === +b.dataset.ps; })[0], i = D.status.indexOf(x.status);
+        simpanProduk({ baris: x.baris, mitra: x.mitra, produk: x.produk, harga: x.harga, catatan: x.catatan, status: D.status[(i + 1) % D.status.length] }, x.produk + ": " + D.status[(i + 1) % D.status.length]);
+      };
+    });
+    var fp = box.querySelector("#pf-nama");
+    if (fp) {
+      var cek = function () {
+        var v = normProduk(fp.value), el = box.querySelector("#pf-cek"); if (!v) { el.innerHTML = ""; return; }
+        var mirip = D.produk.filter(function (x) { var n = normProduk(x.produk); return x.baris !== PR.edit && (n.indexOf(v) >= 0 || v.indexOf(n) >= 0 || n.split(" ")[0] === v.split(" ")[0] && v.split(" ")[0].length > 3); });
+        el.innerHTML = mirip.length ? '<div class="banner">⚠ Mirip produk yang sudah ada:<br>' + mirip.slice(0, 6).map(function (x) { return "<b>" + esc(x.produk) + "</b> · " + esc(x.mitra) + " · " + esc(x.status); }).join("<br>") + '<br><small>Tetap bisa disimpan kalau memang beda.</small></div>' : '<p class="hint ok-t">✓ Belum ada yang punya produk ini.</p>';
+      };
+      fp.oninput = cek; cek();
+      box.querySelector("#pf-batal").onclick = function () { PR.edit = null; render(); };
+      box.querySelector("#pf-simpan").onclick = function () {
+        var p = { baris: PR.edit === "baru" ? 0 : PR.edit, mitra: PR.mitra, produk: fp.value.trim(), harga: +box.querySelector("#pf-harga").value.replace(/\D/g, ""), status: box.querySelector("#pf-st").value, catatan: box.querySelector("#pf-cat").value.trim() };
+        if (!p.produk) { toast("Isi nama produknya dulu."); return; }
+        simpanProduk(p, p.produk + " disimpan");
+      };
+    }
+  }
+  function formProduk(x) {
+    return '<div class="pr-form"><div class="frm"><label class="w3">Nama produk<input id="pf-nama" value="' + esc(x.produk) + '" placeholder="mis. Risoles mayo"></label>' +
+      '<label class="w15">Harga jual<input id="pf-harga" inputmode="numeric" value="' + (x.harga || "") + '" placeholder="Rp"></label>' +
+      '<label class="w15">Status<select id="pf-st">' + opsi(PR.data.status, x.status) + '</select></label>' +
+      '<label class="w3">Catatan<input id="pf-cat" value="' + esc(x.catatan) + '" placeholder="mis. bisa pesan min 20"></label></div><div id="pf-cek"></div>' +
+      '<div class="acts"><button type="button" class="pay" id="pf-simpan"' + (PR.busy ? " disabled" : "") + '>Simpan</button><button type="button" class="hold" id="pf-batal">Batal</button></div></div>';
+  }
+  function simpanProduk(p, pesan) {
+    PR.busy = true; render();
+    api("produkSet", { p: p }).then(function (res) {
+      PR.busy = false; if (sesiHabis(res)) return;
+      if (!res.ok) { toast(res.pesan); render(); return; }
+      toast(pesan); PR.edit = null; PR.data = null; muatProduk();
+    }).catch(function () { PR.busy = false; toast("Tidak ada sinyal. Coba lagi."); render(); });
   }
 
   /* ---------- Absen & gaji (khusus owner) ---------- */

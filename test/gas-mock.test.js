@@ -285,3 +285,23 @@ console.log('Uji menu Kelola lulus');
   assert.ok(p15.getSheetByName('Absen') && p15.getSheetByName('Ambil Gaji'));
   console.log('Uji absen & gaji lulus');
 }
+
+// 16. Katalog produk
+{
+  const { setNow: sn16, portal: p16, database: d16 } = require('./gas-mock');
+  sn16(new Date(2026, 11, 2, 10, 0));
+  const P16 = post({ aksi: 'login', pin: '2222' });
+  const K0 = post({ aksi: 'produk', token: P16.token });
+  assert.ok(K0.ok, K0.pesan);
+  assert.ok(K0.produk.some(x => x.mitra === 'Ibu Risma' && x.produk === 'Katsu' && x.status === 'Produk utama' && x.harga === 10000), 'isi awal dari nama mitra: ' + JSON.stringify(K0.produk));
+  assert.ok(K0.mitra.some(m => m.nama === 'Teh Dini' && m.wa === '0812'), 'no WA ikut (petugas juga boleh): ' + JSON.stringify(K0.mitra));
+  assert.ok(post({ aksi: 'produkSet', token: P16.token, p: { mitra: 'Pa Yoga', produk: 'Pastel', status: 'Kadang-kadang', harga: 3000, catatan: 'min 20' } }).ok);
+  assert.strictEqual(post({ aksi: 'produkSet', token: P16.token, p: { mitra: 'Pa Yoga', produk: '' } }).ok, false, 'nama produk wajib');
+  const K1 = post({ aksi: 'produk', token: P16.token }), pastel = K1.produk.find(x => x.produk === 'Pastel');
+  assert.ok(pastel && pastel.oleh === 'Rama' && pastel.tgl === '2026-12-02' && pastel.catatan === 'min 20');
+  assert.ok(post({ aksi: 'produkSet', token: P16.token, p: { baris: pastel.baris, mitra: 'Pa Yoga', produk: 'Pastel', status: 'Berhenti', harga: 3500 } }).ok);
+  assert.strictEqual(post({ aksi: 'produkSet', token: P16.token, p: { baris: pastel.baris, mitra: 'Orang Lain', produk: 'X' } }).ok, false, 'baris harus cocok mitranya');
+  const p2 = post({ aksi: 'produk', token: P16.token }).produk.find(x => x.produk === 'Pastel');
+  assert.strictEqual(p2.status, 'Berhenti'); assert.strictEqual(p2.harga, 3500); assert.strictEqual(p2.oleh, 'Rama', 'pencatat pertama tetap');
+  console.log('Uji katalog produk lulus');
+}

@@ -31,6 +31,11 @@ function doPost(e) {
     if (!sesi) return json_({ ok: false, err: 'sesi', pesan: 'Sesi habis, masuk lagi pakai PIN.' });
     if (req.aksi === 'hari') return json_(hari_(sesi, req.tanggal));
     if (req.aksi === 'simpan') return json_(simpan_(sesi, req.ops || []));
+    if (req.aksi === 'produk') return json_(produkData_());
+    if (req.aksi === 'produkSet') {
+      var lp = LockService.getScriptLock(); lp.waitLock(20000);
+      try { return json_(produkSet_(sesi, req.p || {})); } finally { lp.releaseLock(); }
+    }
     if (/^kelola/.test(req.aksi)) {
       if (sesi.peran !== 'owner') return json_({ ok: false, pesan: 'Menu Kelola khusus owner.' });
       var lk = LockService.getScriptLock(); lk.waitLock(20000);
@@ -715,6 +720,64 @@ function kelolaHapus_(sesi, nama, ss, ms, ps, hariIni) {
   var db = dbSheet_(), dr = db ? dbBaris_(db, nama) : 0;
   if (dr) db.getRange(dr, 4).setValue('Berhenti');   // data kontak tetap disimpan, tidak ikut minggu depan
   catatLog_(sesi, hariIni, nama, 'hapus mitra', nama, '(dihapus)');
+  return { ok: true };
+}
+
+/* ---------- Katalog produk (Portal Mitra: sheet Produk), semua petugas boleh lihat & ubah ---------- */
+// Satu baris = satu produk satu mitra. Mitra disimpan dengan nama orangnya (tanpa "(produk)"), supaya semua produknya kumpul.
+
+var PRODUK_STATUS = ['Produk utama', 'Kadang-kadang', 'Berhenti'];
+function orang_(n) { return String(n).replace(/\s*\(.*\)\s*$/, '').trim(); }
+function sheetProduk_(ps) {
+  var sh = ps.getSheetByName('Produk');
+  if (sh) return sh;
+  sh = ps.insertSheet('Produk');
+  sh.appendRow(['Mitra', 'Produk', 'Status', 'Harga Jual', 'Pertama dicatat', 'Dicatat oleh', 'Catatan']);
+  // Isi awal dari nama mitra minggu ini yang sudah ada produknya, mis. "Ibu Risma (Katsu)" -> Ibu Risma · Katsu
+  try {
+    var ms = bukaSheet_(tanggal_({ peran: 'owner' }, null)).ss.getSheetByName('Master Supplier');
+    var v = ms.getRange(BARIS_AWAL, 1, BARIS_AKHIR - BARIS_AWAL + 1, 10).getValues(), jual = {}, rows = [], hari = new Date();
+    v.slice(0, 17).forEach(function (r) { if (String(r[7]).trim()) jual[String(r[7]).trim()] = Number(r[9]) || 0; });
+    v.forEach(function (r) {
+      var n = String(r[1]).trim(), m = n.match(/^(.*?)\s*\((.+)\)\s*$/);
+      if (m) rows.push([m[1].trim(), m[2].trim(), 'Produk utama', jual[String(r[2]).trim()] || '', hari, 'otomatis', '']);
+    });
+    if (rows.length) sh.getRange(2, 1, rows.length, 7).setValues(rows);
+  } catch (e) {}
+  return sh;
+}
+function produkData_() {
+  var ps = SpreadsheetApp.openById(PORTAL_ID), sh = sheetProduk_(ps), produk = [], wa = {}, orang = {};
+  sh.getDataRange().getValues().forEach(function (r, i) {
+    if (!i || !String(r[0]).trim() || !String(r[1]).trim()) return;
+    produk.push({ baris: i + 1, mitra: String(r[0]).trim(), produk: String(r[1]).trim(), status: PRODUK_STATUS.indexOf(String(r[2])) >= 0 ? String(r[2]) : 'Produk utama',
+      harga: Number(r[3]) || 0, tgl: r[4] && typeof r[4].getTime === 'function' ? iso_(r[4]) : String(r[4] || '').slice(0, 10), oleh: String(r[5] || ''), catatan: String(r[6] || '') });
+    orang[String(r[0]).trim()] = 1;
+  });
+  // Mitra minggu ini + no WA dari Database Mitra (semua petugas boleh lihat, supaya bisa langsung chat)
+  try {
+    var ms = bukaSheet_(tanggal_({ peran: 'owner' }, null)).ss.getSheetByName('Master Supplier');
+    ms.getRange(BARIS_AWAL, 2, BARIS_AKHIR - BARIS_AWAL + 1, 1).getDisplayValues().forEach(function (r) { if (String(r[0]).trim()) orang[orang_(r[0])] = 1; });
+  } catch (e) {}
+  try {
+    var db = dbSheet_();
+    if (db) db.getRange(DB_AWAL, 1, Math.max(1, db.getLastRow() - DB_AWAL + 1), 16).getDisplayValues().forEach(function (x) {
+      var w = String(x[4]).replace(/[^\d+]/g, ''); if (!w) return;
+      [x[1], x[15]].forEach(function (n) { n = orang_(n); if (n && !wa[n]) wa[n] = w; });
+    });
+  } catch (e) {}
+  return { ok: true, status: PRODUK_STATUS, produk: produk, mitra: Object.keys(orang).sort().map(function (n) { return { nama: n, wa: wa[n] || '' }; }) };
+}
+function produkSet_(sesi, p) {
+  var sh = sheetProduk_(SpreadsheetApp.openById(PORTAL_ID));
+  var mitra = orang_(p.mitra || ''), nama = String(p.produk || '').trim(), st = PRODUK_STATUS.indexOf(p.status) >= 0 ? p.status : 'Produk utama';
+  var harga = Math.max(0, Math.floor(Number(p.harga) || 0)), cat = String(p.catatan || '').slice(0, 200);
+  if (!mitra || !nama || nama.length > 60 || harga > 10000000) return { ok: false, pesan: 'Isi nama mitra dan nama produk dengan benar.' };
+  var b = Number(p.baris);
+  if (b) {
+    if (b < 2 || b > sh.getLastRow() || String(sh.getRange(b, 1).getValue()).trim() !== mitra) return { ok: false, pesan: 'Data produk berubah, muat ulang.' };
+    sh.getRange(b, 2, 1, 3).setValues([[nama, st, harga || '']]); sh.getRange(b, 7).setValue(cat);
+  } else sh.appendRow([mitra, nama, st, harga || '', new Date(), sesi.nama, cat]);
   return { ok: true };
 }
 
