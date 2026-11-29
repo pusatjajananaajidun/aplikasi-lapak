@@ -206,3 +206,31 @@ assert.strictEqual(sp12.cell(5, 5).v, 26000); assert.ok([4, 6, 7, 8, 9, 10].some
 const KR = post({ aksi: 'kelolaKresek', token: OW.token, rows: [[15, 65], [18, 90], [24, 125], [26, 160]] });
 assert.ok(KR.ok); assert.strictEqual(post({ aksi: 'mitra', k: 'dk7yf6cp' }).ukuran['Ibu Risma (Katsu)'].harga, 160);
 console.log('Uji menu Kelola lulus');
+
+// 13. Daftar transfer: owner centang, C151 otomatis
+{
+  const { lap: l13, database: d13, setNow: sn13 } = require('./gas-mock');
+  sn13(new Date(2026, 11, 4, 16, 0)); // Jumat 4 Des
+  const ms = l13.getSheetByName('Master Supplier'), jm = l13.getSheetByName('Jumat (4 Des)');
+  const rT = [4, 5, 6, 7, 8, 9, 10].find(r => jm.cell(r, 2).v === 'Teh Dini (Bolen)');
+  assert.ok(rT && ms.cell(rT, 6).v === 'TRANSFER');
+  d13.getSheetByName('Data Mitra').appendRow([3, 'Teh Dini (Bolen)', 'Extra Large', 'Aktif', '0812', '', 'Transfer', 'BCA', '1234567890', 'Dini R', '', '', 'Teh', 'Dini', 'Bolen', 'Teh Dini (Bolen)']);
+  jm.cell(rT, 13).v = 850000; jm.cell(rT, 14).v = 'Siap Transfer'; jm.cell(151, 3).v = '';
+  const O13 = post({ aksi: 'login', pin: '123456' }), P13 = post({ aksi: 'login', pin: '2222' });
+  const H13 = post({ aksi: 'hari', token: O13.token });
+  const td = H13.mitra.find(m => m.nama === 'Teh Dini (Bolen)');
+  assert.deepStrictEqual(td.rek, { bank: 'BCA', no: '1234567890', an: 'Dini R' }, 'owner dapat no rekening');
+  assert.ok(!post({ aksi: 'hari', token: P13.token }).mitra.find(m => m.nama === 'Teh Dini (Bolen)').rek, 'petugas tidak dapat no rekening');
+  const ditolak = post({ aksi: 'simpan', token: P13.token, ops: [{ id: 't0', row: rT, nama: 'Teh Dini (Bolen)', jenis: 'transfer' }] });
+  assert.strictEqual(ditolak.hasil[0].ok, false, 'petugas tidak bisa centang transfer');
+  post({ aksi: 'simpan', token: O13.token, ops: [{ id: 't1', row: rT, nama: 'Teh Dini (Bolen)', jenis: 'transfer' }] });
+  assert.strictEqual(jm.cell(rT, 14).v, 'Lunas Transfer');
+  assert.strictEqual(jm.cell(151, 3).v, 'Sudah Ditransfer', 'semua transfer lunas -> C151');
+  post({ aksi: 'simpan', token: O13.token, ops: [{ id: 't2', row: rT, nama: 'Teh Dini (Bolen)', jenis: 'batal' }] });
+  assert.strictEqual(jm.cell(151, 3).v, '', 'dibatalkan -> C151 kosong lagi');
+  // Batal bayar cash tidak menyentuh C151 yang diisi manual
+  jm.cell(151, 3).v = 'Sudah Ditransfer';
+  post({ aksi: 'simpan', token: O13.token, ops: [{ id: 't3', row: 4, nama: 'Pa Yoga', jenis: 'batal' }] });
+  assert.strictEqual(jm.cell(151, 3).v, 'Sudah Ditransfer', 'batal mitra cash tidak mengubah C151');
+  console.log('Uji daftar transfer lulus');
+}

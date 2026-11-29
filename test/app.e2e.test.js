@@ -114,10 +114,22 @@ const srv = http.createServer((req, res) => {
   // Owner: buka Kelola, tambah mitra baru
   await p.click('#keluar').catch(() => {});
   await p.evaluate(() => { localStorage.clear(); });
+  jum.cell(6, 13).v = 850000; jum.cell(6, 14).v = 'Siap Transfer'; jum.cell(151, 3).v = '';
   await p.goto(url);
   for (const k of '123456') await p.click(`[data-k="${k}"]`);
   await p.click('[data-k="OK"]');
   await p.waitForSelector('#t-kelola');
+  // Daftar transfer: owner centang Teh Dini -> Lunas Transfer + C151
+  await p.click('#t-sisa');
+  await p.waitForSelector('#tf-drop');
+  assert.ok((await p.innerText('#tf')).includes('Teh Dini (Bolen)'), await p.innerText('#tf'));
+  assert.ok((await p.innerText('#tf')).includes('Rp 850.000'));
+  await p.check('[data-tf="0"]');
+  await p.waitForFunction(() => window.__lapak.S.antre.length === 0, null, { timeout: 5000 });
+  assert.strictEqual(jum.cell(6, 14).v, 'Lunas Transfer', 'transfer dicentang tertulis');
+  assert.strictEqual(jum.cell(151, 3).v, 'Sudah Ditransfer', 'C151 otomatis');
+  assert.ok((await p.innerText('#tf')).includes('1 dari 1 sudah'));
+  await p.screenshot({ path: path.join(__dirname, 'layar-transfer.png'), fullPage: true });
   await p.click('#t-kelola');
   await p.waitForSelector('#k-baru');
   await p.click('#k-baru');

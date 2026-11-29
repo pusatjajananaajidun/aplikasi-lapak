@@ -19,6 +19,7 @@ Sheet.prototype.getRange = function (a, b, n, m) {
     setFormula: f => { Object.assign(sh.cell(r, c), { f, v: '#F' }); },
     setValues: vs => { vs.forEach((row, i) => row.forEach((v, j) => Object.assign(sh.cell(r + i, c + j), { v, f: null }))); return rg; },
     setFontWeight: () => rg, setDataValidation: () => rg, clearContent: () => { for (let i = 0; i < n; i++) for (let j = 0; j < mm; j++) sh.cell(r + i, c + j).v = ''; return rg; },
+    getFormulas: () => grid(x => x.f || ''),
     getFormula: () => sh.cell(r, c).f || '', getFormulaR1C1: () => sh.cell(r, c).f || '', setFormulaR1C1: f => { Object.assign(sh.cell(r, c), { f }); return rg; },
     setFormulas: fs => fs.forEach((row, i) => row.forEach((f, j) => Object.assign(sh.cell(r + i, c + j), { f }))),
   };

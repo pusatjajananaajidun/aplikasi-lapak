@@ -167,3 +167,19 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;transit
 .pk-cara{display:flex;flex-direction:column;gap:8px}
 .pk-cara .pk-c{text-align:left;display:flex;flex-direction:column;gap:1px;padding:10px 12px}
 .pk-cara .pk-c small{font-weight:400;color:var(--muted);font-size:12.5px}
+/* daftar transfer (owner) */
+.tf-drop{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;color:var(--ink)}
+.tf-drop b{font-family:var(--fd);text-transform:uppercase;letter-spacing:.03em;font-size:15px;display:block}
+.tf-drop small{color:var(--muted);font-size:12.5px}
+.tf-drop .ar{font-size:18px;transition:transform var(--dur) var(--ease)}
+.tf-drop[aria-expanded="true"] .ar{transform:rotate(180deg)}
+.tf-box{gap:0;margin-top:8px}
+.tf-bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:6px}
+.tf-bar i{display:block;height:100%;background:var(--ok);transition:width .3s var(--ease)}
+.tf{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.tf:nth-child(2){border-top:0}
+.tf input{width:24px;height:24px;accent-color:var(--ok)}
+.tf .nm small{display:block;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+.tf .nm .btn-s{padding:1px 8px;font-size:12px;margin-left:4px}
+.tf .amt{font-family:var(--fd);font-size:16px;font-variant-numeric:tabular-nums}
+.tf.done b,.tf.done .amt{color:var(--muted);text-decoration:line-through}

@@ -256,8 +256,43 @@ function hari_(sesi, iso) {
     });
   }
   var pkg = { barang: pkgBarang_(b.ss), hariIni: (pkgLog_(b.ss)[tgl.iso] || []) };
+  if (sesi.peran === 'owner') pasangRekening_(mitra);
   return { ok: true, tanggal: tgl.iso, hariIni: tgl.hariIni, sheet: tgl.nama, file: b.ss.getName(), kresek: kresek, mitra: mitra, pkg: pkg,
            nama: sesi.nama, peran: sesi.peran, stok: !!sesi.stok };
+}
+
+// Owner: tempel bank + no rekening dari Database Mitra ke mitra transfer, untuk daftar transfer
+function pasangRekening_(mitra) {
+  var db; try { db = dbSheet_(); } catch (e) { return; }
+  if (!db || !mitra.some(function (m) { return m.tipe === 'transfer'; })) return;
+  var dv = db.getRange(DB_AWAL, 1, Math.max(1, db.getLastRow() - DB_AWAL + 1), 16).getDisplayValues();
+  mitra.forEach(function (m) {
+    if (m.tipe !== 'transfer') return;
+    var d = dv.filter(function (x) { return String(x[1]).trim() === m.nama || String(x[15]).trim() === m.nama; })[0];
+    if (d) m.rek = { bank: d[7], no: d[8], an: d[9] };
+  });
+}
+
+// Setelah centang transfer: kalau semua mitra transfer yang ada tagihannya sudah Lunas Transfer, C151 = "Sudah Ditransfer"
+// (laporan mitra membaca C151). Yang dihitung lunas hanya yang dicentang (nilai tetap, bukan rumus).
+function cekSemuaTransfer_(ss, sh) {
+  var n = BARIS_AKHIR - BARIS_AWAL + 1;
+  var tipe = ss.getSheetByName('Master Supplier').getRange(BARIS_AWAL, 6, n, 1).getDisplayValues();
+  var v = sh.getRange(BARIS_AWAL, 1, n, 14).getValues(), f = sh.getRange('N' + BARIS_AWAL + ':N' + BARIS_AKHIR).getFormulas();
+  var ada = false, semua = true;
+  for (var i = 0; i < n; i++) {
+    if (!v[i][1] || String(tipe[i][0]).toUpperCase() !== 'TRANSFER') continue;
+    var lunas = !f[i][0] && v[i][13] === 'Lunas Transfer';
+    if (!lunas && !(Number(v[i][12]) > 0)) continue;
+    ada = true; if (!lunas) semua = false;
+  }
+  sh.getRange('C151').setValue(ada && semua ? 'Sudah Ditransfer' : '');
+}
+
+function bekukanTransfer_(ss, sh) {
+  var n = BARIS_AKHIR - BARIS_AWAL + 1, rg = sh.getRange('N' + BARIS_AWAL + ':N' + BARIS_AKHIR);
+  var tipe = ss.getSheetByName('Master Supplier').getRange(BARIS_AWAL, 6, n, 1).getDisplayValues(), v = rg.getDisplayValues(), f = rg.getFormulas();
+  for (var i = 0; i < n; i++) if (f[i][0] && v[i][0] === 'Lunas Transfer' && String(tipe[i][0]).toUpperCase() === 'TRANSFER') sh.getRange('N' + (BARIS_AWAL + i)).setValue('Lunas Transfer');
 }
 
 /* ---------- Simpan ---------- */
@@ -270,7 +305,7 @@ function simpan_(sesi, ops) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    var cache = CacheService.getScriptCache(), hasil = [], log = [], kresekPerlu = {};
+    var cache = CacheService.getScriptCache(), hasil = [], log = [], kresekPerlu = {}, transferCek = {};
     ops.forEach(function (op) {
       if (op.id && cache.get('op:' + op.id)) { hasil.push({ id: op.id, ok: true, dobel: true }); return; }
       var tgl = tanggal_(sesi, op.tanggal), b = bukaSheet_(tgl), sh = b.sh, r = Number(op.row);
@@ -289,10 +324,15 @@ function simpan_(sesi, ops) {
         if (op.jenis === 'sisa') { var k = Number(sh.getRange('F' + r).getValue()) || 0; if (val > k) val = k; }
         sebelum = cel.getValue(); cel.setValue(val); sesudah = val;
         if (op.jenis === 'sisa' && kresekAktif_(tgl)) kresekPerlu[b.ss.getId() + '|' + tgl.nama] = b;
-      } else if (op.jenis === 'bayar' || op.jenis === 'tahan' || op.jenis === 'batal') {
+      } else if (op.jenis === 'bayar' || op.jenis === 'tahan' || op.jenis === 'batal' || op.jenis === 'transfer') {
+        if (op.jenis === 'transfer' && sesi.peran !== 'owner') { hasil.push({ id: op.id, ok: false, pesan: 'Centang transfer khusus owner.' }); return; }
         var n = sh.getRange('N' + r); sebelum = n.getValue();
+        var rowTransfer = String(b.ss.getSheetByName('Master Supplier').getRange('F' + r).getDisplayValue()).toUpperCase() === 'TRANSFER';
+        // C151 sudah "Sudah Ditransfer" (diisi manual)? Kunci dulu status yang lain supaya batal satu tidak membatalkan semua
+        if (op.jenis === 'batal' && rowTransfer && sh.getRange('C151').getDisplayValue() === 'Sudah Ditransfer') bekukanTransfer_(b.ss, sh);
         if (op.jenis === 'batal') { n.setFormula(formulaStatus_(r)); sesudah = '(otomatis)'; }
-        else { sesudah = op.jenis === 'bayar' ? 'Lunas Cash' : 'Belum Bayar'; n.setValue(sesudah); }
+        else { sesudah = { bayar: 'Lunas Cash', tahan: 'Belum Bayar', transfer: 'Lunas Transfer' }[op.jenis]; n.setValue(sesudah); }
+        if (rowTransfer && (op.jenis === 'transfer' || op.jenis === 'batal')) transferCek[b.ss.getId() + '|' + tgl.nama] = b;
       } else if (op.jenis === 'packaging') {
         var brg = pkgBarang_(b.ss).filter(function (x) { return x.nama === op.barang; })[0], pack = Math.floor(Number(op.pack) || 0);
         if (!brg || pack < 1 || pack > 500) { hasil.push({ id: op.id, ok: false, pesan: 'Data packaging tidak valid.' }); return; }
@@ -309,6 +349,7 @@ function simpan_(sesi, ops) {
       log.push([new Date(), sesi.nama, tgl.iso, nama, op.jenis, sebelum, sesudah]);
       hasil.push({ id: op.id, ok: true });
     });
+    Object.keys(transferCek).forEach(function (k) { SpreadsheetApp.flush(); cekSemuaTransfer_(transferCek[k].ss, transferCek[k].sh); });
     Object.keys(kresekPerlu).forEach(function (k) { var b = kresekPerlu[k]; pasangKolomKresek_(b.sh); hitungKresek_(b.ss, b.sh); });
     if (log.length) {
       var ps = SpreadsheetApp.openById(PORTAL_ID), ls = ps.getSheetByName('Log Aplikasi');

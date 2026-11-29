@@ -39,6 +39,7 @@
     else if (op.jenis === "sisa") x.sisa = Math.min(op.nilai, x.kirim || 0);
     else if (op.jenis === "bayar") x.status = "Lunas Cash";
     else if (op.jenis === "tahan") x.status = "Belum Bayar";
+    else if (op.jenis === "transfer") x.status = "Lunas Transfer";
     else if (op.jenis === "batal") x.status = "";
   }
   function terapkanPkg(data, op) {
@@ -230,11 +231,44 @@
     if (owner) h = h.replace('<div class="tabs" role="tablist">', '<div class="tabs t4" role="tablist">');
     if (S.tab === "pkg") { a.innerHTML = h + '<div id="pkg" class="list"></div>'; ikatTab(); ikatAtas(); viewPkg(document.getElementById("pkg")); return; }
     if (S.tab === "kelola" && owner) { a.innerHTML = h + '<div id="kelola" class="list"></div>'; ikatTab(); ikatAtas(); viewKelola(document.getElementById("kelola")); return; }
+    if (owner && S.tab === "sisa") h += '<div id="tf"></div>';
     h += '<div class="prog" id="prog"></div><input type="search" id="q" placeholder="Cari nama mitra…" aria-label="Cari nama mitra" value="' + esc(S.q) + '"><div class="list" id="list"></div>';
     a.innerHTML = h;
     ikatAtas(); ikatTab();
     var q = document.getElementById("q"); q.oninput = function () { S.q = q.value; daftar(); };
     daftar();
+    if (owner && S.tab === "sisa") viewTransfer(document.getElementById("tf"));
+  }
+  // Owner: daftar mitra transfer + jumlah + rekening, tinggal centang kalau sudah ditransfer
+  function viewTransfer(box) {
+    var L = S.data.mitra.filter(function (x) { return x.tipe === "transfer"; }).map(function (x) {
+      var c = hitung(x); return { x: x, rp: c.laku != null ? c.bayar : x.tagihan, ok: x.status === "Lunas Transfer" };
+    }).filter(function (t) { return t.ok || t.rp > 0; });
+    if (!L.length) { box.innerHTML = ""; return; }
+    var sudah = L.filter(function (t) { return t.ok; }), sisa = L.filter(function (t) { return !t.ok; }).reduce(function (a, t) { return a + t.rp; }, 0);
+    var h = '<button type="button" class="tf-drop" id="tf-drop" aria-expanded="' + !S.tfTutup + '"><span><b>Yang harus ditransfer</b><small>' + sudah.length + ' dari ' + L.length + ' sudah · sisa ' + rp(sisa) + '</small></span><span class="ar">▾</span></button>';
+    if (!S.tfTutup) {
+      h += '<div class="m tf-box"><div class="tf-bar"><i style="width:' + (sudah.length / L.length * 100) + '%"></i></div>';
+      L.forEach(function (t, i) {
+        var r = t.x.rek;
+        h += '<label class="tf' + (t.ok ? " done" : "") + '"><input type="checkbox" data-tf="' + i + '"' + (t.ok ? " checked" : "") + '><span class="nm"><b>' + esc(t.x.nama) + '</b><small>' +
+          (r && r.no ? esc(r.bank) + " " + esc(r.no) + (r.an ? " a.n. " + esc(r.an) : "") + ' <button type="button" class="btn-s" data-salin="' + esc(r.no) + '">Salin</button>' : "No rekening belum diisi di Kelola") +
+          '</small></span><span class="amt">' + rp(t.rp) + '</span></label>';
+      });
+      h += '</div>';
+    }
+    box.innerHTML = h;
+    box.querySelector("#tf-drop").onclick = function () { S.tfTutup = !S.tfTutup; viewTransfer(box); };
+    box.querySelectorAll("[data-tf]").forEach(function (c) {
+      c.onchange = function () { var t = L[c.dataset.tf]; catat(t.x, c.checked ? "transfer" : "batal", null, t.x.nama + (c.checked ? " sudah ditransfer" : " batal transfer")); };
+    });
+    box.querySelectorAll("[data-salin]").forEach(function (b) {
+      b.onclick = function (e) {
+        e.preventDefault();
+        var no = b.dataset.salin.replace(/\D/g, "");
+        (navigator.clipboard ? navigator.clipboard.writeText(no) : Promise.reject()).then(function () { toast("No rekening " + no + " tersalin"); }, function () { toast("No rekening: " + no); });
+      };
+    });
   }
   function kerangka(n) {
     var h = ""; for (var i = 0; i < n; i++) h += '<div class="sk-card"><div class="sk" style="height:18px;width:55%"></div><div style="display:grid;grid-template-columns:1fr 52px 72px 52px;gap:8px"><div class="sk" style="height:14px;width:70%;align-self:center"></div><div class="sk" style="height:48px"></div><div class="sk" style="height:48px"></div><div class="sk" style="height:48px"></div></div></div>';
