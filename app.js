@@ -930,7 +930,7 @@
   function namaSusun(sp, pg, pr) { var n = [sp, pg].map(function (x) { return (x || "").trim(); }).filter(Boolean).join(" "); pr = (pr || "").trim(); return n ? n + (pr ? " (" + pr + ")" : "") : pr; }
   function viewKelola(box) {
     if (!K.data && !K.busy && !K.pesan) { muatKelola(); }
-    var h = '<div class="seg3 s4">' + [["mitra", "Mitra"], ["link", "Link"], ["harga", "Harga"], ["lain", "Pack & kresek"]].map(function (x) {
+    var h = '<div class="seg3 s4">' + [["mitra", "Mitra"], ["link", "Link"], ["harga", "Harga"], ["lain", "Pack/kresek"]].map(function (x) {
       return '<button type="button" data-ks="' + x[0] + '" class="' + (K.sub === x[0] ? "on" : "") + '">' + x[1] + '</button>'; }).join("") + '</div>';
     if (K.pesan) h += '<div class="banner">' + esc(K.pesan) + ' <button type="button" class="btn-s" id="k-ulang">Coba lagi</button></div>';
     if (!K.data) { box.innerHTML = h + (K.pesan ? "" : '<p class="hint">Memuat data…</p>'); ikatKelola(box); return; }
