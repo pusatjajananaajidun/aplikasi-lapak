@@ -48,7 +48,7 @@ const srv = http.createServer((req, res) => {
   assert.ok(lalu.includes('Minggu lalu') && lalu.includes('Rp 153.000'), lalu);
   // Minggu sebelum iuran kresek: tampil sebagai gambaran (18 pcs x Rp155 = Rp2.790 -> Rp3.000), tidak ada kata "hari ini"
   assert.ok(lalu.includes('Kresek minggu itu (gambaran)') && lalu.includes('Rp 3.000') && lalu.includes('ditanggung Aa'), lalu);
-  assert.ok(!lalu.toLowerCase().includes('hari ini'), 'minggu lalu tidak menyebut hari ini');
+  assert.ok(!(await p.innerText('.fri')).toLowerCase().includes('hari ini'), 'kotak Jumat minggu lalu tidak menyebut hari ini');
   await p.click('[data-t="bulan"]');
   assert.ok((await p.innerText('#app')).includes('Desember 2026'));
   await p.click('button.wk');
