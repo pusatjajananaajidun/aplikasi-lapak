@@ -285,7 +285,10 @@ function hari_(sesi, iso) {
 function pasangGrup_(mitra) {
   var kode = {};
   try { SpreadsheetApp.openById(PORTAL_ID).getSheetByName('Mitra').getDataRange().getDisplayValues().slice(3).forEach(function (r) { if (r[0] && r[1]) kode[String(r[0]).trim()] = String(r[1]).trim(); }); } catch (e) {}
-  mitra.forEach(function (m) { m.grup = kode[m.nama] || m.nama.replace(/\s*\(.*\)\s*$/, '').trim(); });
+  // Satu orang = kode sama ATAU nama orang sama (mis. "Teh Vera (Kue Lumpur)" dan "Teh Vera (Bolu)" walau kodenya beda)
+  var induk = {}, akar = function (x) { while (induk[x] && induk[x] !== x) x = induk[x]; return x; }, satukan = function (a, b) { a = akar(a); b = akar(b); if (a !== b) induk[b] = a; };
+  mitra.forEach(function (m) { var o = 'o:' + orang_(m.nama); induk[o] = induk[o] || o; if (kode[m.nama]) { var k = 'k:' + kode[m.nama]; induk[k] = induk[k] || k; satukan(o, k); } });
+  mitra.forEach(function (m) { m.grup = akar('o:' + orang_(m.nama)); });
 }
 
 // Owner: tempel bank + no rekening dari Database Mitra ke mitra transfer, untuk daftar transfer
@@ -503,6 +506,9 @@ function mitra_(k) {
   if (!/^[a-z0-9]{6,16}$/.test(k)) return { ok: false, pesan: 'Link tidak dikenal. Minta link terbaru ke Aa.' };
   var kode = SpreadsheetApp.openById(PORTAL_ID).getSheetByName('Mitra').getDataRange().getDisplayValues(), produk = [], punyaKode = {};
   kode.forEach(function (r) { var n = String(r[0]).trim(); if (!n) return; punyaKode[n] = 1; if (String(r[1]).trim() === k) produk.push(n); });
+  // Produk lain milik orang yang sama tapi terlanjur punya kode sendiri ikut tampil (link lama tetap jalan)
+  var orangK = produk.map(orang_);
+  if (produk.length) kode.forEach(function (r) { var n = String(r[0]).trim(); if (n && String(r[1]).trim() && produk.indexOf(n) < 0 && orangK.indexOf(orang_(n)) >= 0) produk.push(n); });
   // Nama lama dari menu Kelola (sheet Riwayat Nama) ikut dicocokkan, supaya riwayat sebelum ganti nama tetap tampil
   var namaLama = [], rn = SpreadsheetApp.openById(PORTAL_ID).getSheetByName('Riwayat Nama');
   if (rn) { var rv = rn.getDataRange().getDisplayValues().slice(1), ubah = true;
@@ -647,7 +653,9 @@ function kelolaMitra_(sesi, m, ss, ms, ps, hariIni) {
     var kosong = nm.indexOf(''); if (kosong < 0) return { ok: false, pesan: 'Tabel mitra minggu ini penuh (100 baris). Kabari Claude.' };
     r = BARIS_AWAL + kosong;
     ms.getRange(r, 2, 1, 3).setValues([[nama, m.ukuran, 0]]); ms.getRange(r, 6).setValue(cara);
-    kode = kodeBaru_(kodeAda);
+    // Produk baru untuk orang yang sudah ada: pakai kodenya, supaya laporan & transfer tetap satu
+    for (var z = 3; z < mv.length && !kode; z++) if (mv[z][1] && orang_(mv[z][0]) === orang_(nama)) kode = String(mv[z][1]).trim();
+    if (!kode) kode = kodeBaru_(kodeAda);
     mitraSh.appendRow([nama, kode, 'https://pusatjajananaajidun.github.io/aplikasi-lapak/mitra.html?k=' + kode]);
   }
   // Database Mitra (sumber untuk file minggu depan)
@@ -1136,7 +1144,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '30 Nov 2026 (2) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
+var VERSI_SERVER = '30 Nov 2026 (3) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';

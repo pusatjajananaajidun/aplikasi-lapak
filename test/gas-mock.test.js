@@ -448,5 +448,17 @@ console.log('Uji menu Kelola lulus');
   K = post({ aksi: 'produk', token: O21.token });
   const vera = K.produk.filter(x => x.mitra === 'Teh Vera');
   assert.deepStrictEqual(vera.map(x => x.produk), ['Kue Lumpur Pandan'], 'ganti nama produk ikut pindah, tidak dobel: ' + JSON.stringify(vera));
+  // Produk kedua Teh Vera lewat Kelola: kode sama; produk lama yang terlanjur beda kode tetap digabung
+  const nb2 = post({ aksi: 'kelolaMitra', token: O21.token, m: { sapaan: 'Teh', panggilan: 'Vera', produk: 'Bolu', ukuran: 'Standard', cara: 'Transfer', status: 'Aktif', kresek: 18 } });
+  assert.ok(nb2.ok, nb2.pesan);
+  const kodeSh = p21.getSheetByName('Mitra'), kv = kodeSh.getDataRange().getValues();
+  const kVera = kv.filter(r => String(r[0]).startsWith('Teh Vera')).map(r => r[1]);
+  assert.strictEqual(new Set(kVera).size, 1, 'produk baru orang yang sama pakai kode sama: ' + JSON.stringify(kVera));
+  kodeSh.appendRow(['Teh Vera (Brownies)', 'lama0001']);
+  const Hv = ['Teh Vera (Kue Lumpur Pandan)', 'Teh Vera (Bolu)', 'Teh Vera (Brownies)', 'Pa Yoga'].map(n => ({ nama: n })); require('./gas-mock').ctx.pasangGrup_(Hv);
+  assert.notStrictEqual(Hv[3].grup, Hv[0].grup, 'orang lain beda grup'); Hv.pop();
+  assert.ok(Hv.length === 3 && new Set(Hv.map(m => m.grup)).size === 1, 'semua produk Teh Vera satu grup: ' + JSON.stringify(Hv.map(m => [m.nama, m.grup])));
+  const MV = post({ aksi: 'mitra', k: kVera[0] });
+  assert.ok(MV.ok && MV.produk.includes('Teh Vera (Brownies)'), 'laporan mitra ikut menampilkan produk berkode lama: ' + JSON.stringify(MV.produk));
   console.log('Uji katalog nyambung lulus');
 }

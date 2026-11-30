@@ -989,7 +989,9 @@
     } else if (K.sub === "link") {
       // Kumpulan link: aplikasi petugas + laporan semua mitra (satu kode bisa beberapa produk)
       var app = linkMitra("x").replace(/mitra\.html\?k=x$/, ""), grup = {}, urut = [], ql = (K.ql || "").toLowerCase();
-      D.mitra.forEach(function (m) { if (!m.kode) return; if (!grup[m.kode]) { grup[m.kode] = []; urut.push(m.kode); } grup[m.kode].push(m); });
+      // Orang yang sama (nama depan sama) digabung walau kodenya terlanjur beda; link mana pun menampilkan semua produknya
+      var kodeOrang = {};
+      D.mitra.forEach(function (m) { if (!m.kode) return; var o = orangDari(m.nama), kd = kodeOrang[o] || m.kode; kodeOrang[o] = kd; if (!grup[kd]) { grup[kd] = []; urut.push(kd); } grup[kd].push(m); });
       var tanpa = D.mitra.filter(function (m) { return !m.kode; });
       h += '<div class="m"><b>Aplikasi petugas</b><p class="hint" style="word-break:break-all">' + esc(app) + '</p><div class="ps-act"><button type="button" class="btn-s" data-sl="' + esc(app) + '">Salin</button></div>' +
         '<p class="hint">Buka di HP petugas, lalu Tambah ke Layar Utama. Masuk pakai PIN masing-masing.</p></div>' +
