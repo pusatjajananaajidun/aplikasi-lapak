@@ -227,6 +227,17 @@ const srv = http.createServer((req, res) => {
   await p.waitForFunction(() => window.__lapak.S.antre.length === 0, null, { timeout: 5000 });
   assert.strictEqual(jum.cell(5, 14).v, 'Lunas Cash'); assert.strictEqual(jum.cell(7, 14).v, 'Lunas Cash', 'dua produk dibayar sekaligus');
   await p.screenshot({ path: path.join(__dirname, 'layar-grup.png'), fullPage: true });
+  // Mitra transfer dua produk: satu baris di daftar transfer, jumlah digabung, sekali centang
+  ms.cell(8, 2).v = 'Teh Dini (Bakso)'; ms.cell(8, 6).v = 'TRANSFER';
+  jum.cell(8, 2).v = 'Teh Dini (Bakso)'; jum.cell(8, 4).v = 8000; jum.cell(8, 13).v = 150000; jum.cell(8, 14).v = 'Siap Transfer';
+  jum.cell(6, 14).v = 'Siap Transfer'; jum.cell(6, 13).v = 850000; jum.cell(151, 3).v = '';
+  portal.getSheetByName('Mitra').appendRow(['Teh Dini (Bakso)', 'urjpeuc6']);
+  await p.click('#muat'); await p.waitForSelector('#tf-drop', { timeout: 5000 }); await p.waitForTimeout(300);
+  const tfTeks = await p.innerText('#tf');
+  assert.ok(tfTeks.includes('Bolen + Bakso') && tfTeks.includes('Rp 1.000.000') && tfTeks.includes('dari 1'), 'transfer digabung: ' + tfTeks);
+  await p.check('[data-tf="0"]');
+  await p.waitForFunction(() => window.__lapak.S.antre.length === 0, null, { timeout: 5000 });
+  assert.strictEqual(jum.cell(6, 14).v, 'Lunas Transfer'); assert.strictEqual(jum.cell(8, 14).v, 'Lunas Transfer', 'dua produk sekali centang');
 
   // Absen: owner centang Teh Indah masuk tanggal 1 & 2, libur tanggal 3, lalu ambil gaji
   await p.click('#t-absen');

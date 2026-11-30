@@ -668,6 +668,7 @@ function kelolaMitra_(sesi, m, ss, ms, ps, hariIni) {
   for (var q = 1; q < kv.length; q++) if (String(kv[q][0]).trim() === (lama || nama) || String(kv[q][0]).trim() === nama) { ks.getRange(q + 1, 1, 1, 2).setValues([[nama, kres]]); ada = 1; break; }
   if (!ada) { var kr = 2; while (String(ks.getRange(kr, 1).getValue()).trim()) kr++; ks.getRange(kr, 1, 1, 2).setValues([[nama, kres]]); }
   catatLog_(sesi, hariIni, nama, lama ? 'ubah mitra' : 'mitra baru', lama || '', nama + ' · ' + m.ukuran + ' · ' + m.cara + ' · ' + status);
+  try { sinkronProduk_(ps, ss, sesi.nama); } catch (e) {}   // katalog Produk ikut nama/produk terbaru
   return { ok: true, nama: nama, kode: kode, link: kode ? 'https://pusatjajananaajidun.github.io/aplikasi-lapak/mitra.html?k=' + kode : '' };
 }
 
@@ -960,8 +961,36 @@ function sheetProduk_(ps) {
   } catch (e) {}
   return sh;
 }
+// Samakan katalog dengan data mitra: ganti nama (sheet Riwayat Nama) ikut dipindah, produk yang ada di laporan minggu ini
+// tapi belum ada di katalog ditambahkan sebagai "Produk utama". Tidak menghapus apa pun.
+function pecahNama_(n) { var m = String(n).match(/^(.*?)\s*\((.+)\)\s*$/); return m ? { orang: m[1].trim(), produk: m[2].trim() } : { orang: String(n).trim(), produk: '' }; }
+function samaProduk_(a, b) { var f = function (x) { return String(x).toLowerCase().replace(/[^a-z0-9]+/g, ''); }; return f(a) === f(b); }
+function sinkronProduk_(ps, ss, oleh) {
+  var sh = sheetProduk_(ps), v = sh.getDataRange().getValues(), ubah = false;
+  var rn = ps.getSheetByName('Riwayat Nama');
+  if (rn) rn.getDataRange().getValues().slice(1).forEach(function (r) {
+    var a = pecahNama_(r[0]), b = pecahNama_(r[1]); if (!a.orang || !b.orang) return;
+    for (var i = 1; i < v.length; i++) {
+      if (String(v[i][0]).trim() !== a.orang) continue;
+      if (a.produk ? samaProduk_(v[i][1], a.produk) : b.produk && samaProduk_(v[i][1], b.produk) || !a.produk && !b.produk) {
+        if (v[i][0] !== b.orang || (b.produk && v[i][1] !== b.produk)) { v[i][0] = b.orang; if (b.produk) v[i][1] = b.produk; sh.getRange(i + 1, 1, 1, 2).setValues([[v[i][0], v[i][1]]]); ubah = true; }
+      }
+    }
+  });
+  ss = ss || bukaSheet_(tanggal_({ peran: 'owner' }, null)).ss;
+  var ms = ss.getSheetByName('Master Supplier'), mv = ms.getRange(BARIS_AWAL, 1, BARIS_AKHIR - BARIS_AWAL + 1, 10).getValues(), jual = {}, baru = [];
+  mv.slice(0, 17).forEach(function (r) { if (String(r[7]).trim()) jual[String(r[7]).trim()] = Number(r[9]) || 0; });
+  mv.forEach(function (r) {
+    var p = pecahNama_(r[1]); if (!p.produk) return;
+    var ada = v.some(function (x, i) { return i && String(x[0]).trim() === p.orang && samaProduk_(x[1], p.produk); }) || baru.some(function (x) { return x[0] === p.orang && samaProduk_(x[1], p.produk); });
+    if (!ada) baru.push([p.orang, p.produk, 'Produk utama', jual[String(r[2]).trim()] || '', new Date(), oleh || 'otomatis', '']);
+  });
+  if (baru.length) { sh.getRange(sh.getLastRow() + 1, 1, baru.length, 7).setValues(baru); ubah = true; }
+  return ubah;
+}
 function produkData_() {
   var ps = SpreadsheetApp.openById(PORTAL_ID), sh = sheetProduk_(ps), produk = [], wa = {}, orang = {};
+  try { sinkronProduk_(ps, null, 'otomatis'); } catch (e) {}
   sh.getDataRange().getValues().forEach(function (r, i) {
     if (!i || !String(r[0]).trim() || !String(r[1]).trim()) return;
     produk.push({ baris: i + 1, mitra: String(r[0]).trim(), produk: String(r[1]).trim(), status: PRODUK_STATUS.indexOf(String(r[2])) >= 0 ? String(r[2]) : 'Produk utama',
@@ -1107,7 +1136,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '30 Nov 2026 · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
+var VERSI_SERVER = '30 Nov 2026 (2) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';

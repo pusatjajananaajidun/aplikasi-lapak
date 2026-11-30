@@ -432,3 +432,21 @@ console.log('Uji menu Kelola lulus');
   kode = 'rusak'; assert.ok(/tidak bisa dibaca/.test(c20.updateDariGitHub()));
   console.log('Uji update otomatis lulus');
 }
+
+// 21. Katalog Produk nyambung dengan Kelola Mitra
+{
+  const { setNow: sn21, portal: p21 } = require('./gas-mock');
+  sn21(new Date(2026, 11, 3, 22, 0));
+  const O21 = post({ aksi: 'login', pin: '123456' });
+  const nb = post({ aksi: 'kelolaMitra', token: O21.token, m: { sapaan: 'Teh', panggilan: 'Vera', produk: 'Kue Lumpur', ukuran: 'Standard', cara: 'Transfer', status: 'Aktif', kresek: 18 } });
+  assert.ok(nb.ok, nb.pesan);
+  let K = post({ aksi: 'produk', token: O21.token });
+  assert.ok(K.produk.some(x => x.mitra === 'Teh Vera' && x.produk === 'Kue Lumpur' && x.status === 'Produk utama' && x.harga === 10000), 'mitra baru langsung masuk katalog');
+  const KD = post({ aksi: 'kelolaData', token: O21.token }), v = KD.mitra.find(m => m.nama === 'Teh Vera (Kue Lumpur)');
+  const ub = post({ aksi: 'kelolaMitra', token: O21.token, m: Object.assign({}, v, { lama: v.nama, panggilan: 'Vera', produk: 'Kue Lumpur Pandan' }) });
+  assert.ok(ub.ok, ub.pesan);
+  K = post({ aksi: 'produk', token: O21.token });
+  const vera = K.produk.filter(x => x.mitra === 'Teh Vera');
+  assert.deepStrictEqual(vera.map(x => x.produk), ['Kue Lumpur Pandan'], 'ganti nama produk ikut pindah, tidak dobel: ' + JSON.stringify(vera));
+  console.log('Uji katalog nyambung lulus');
+}
