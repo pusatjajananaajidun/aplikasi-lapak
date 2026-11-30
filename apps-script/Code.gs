@@ -49,7 +49,7 @@ function doPost(e) {
     }
     if (/^kelola/.test(req.aksi)) {
       // Semua petugas punya akses yang sama; yang khusus owner cuma laporan keuangan
-      if (req.aksi === 'kelolaLaporan' && sesi.peran !== 'owner') return json_({ ok: false, pesan: 'Laporan khusus owner.' });
+      if ((req.aksi === 'kelolaLaporan' || req.aksi === 'kelolaKasOwner') && sesi.peran !== 'owner') return json_({ ok: false, pesan: 'Laporan khusus owner.' });
       var lk = LockService.getScriptLock(); lk.waitLock(20000);
       try { return json_(kelola_(sesi, req)); } finally { lk.releaseLock(); }
     }
@@ -594,6 +594,7 @@ function kelola_(sesi, req) {
   if (req.aksi === 'kelolaData') return kelolaData_(ss, ms, ps);
   if (req.aksi === 'kelolaMitra') return kelolaMitra_(sesi, req.m || {}, ss, ms, ps, hariIni);
   if (req.aksi === 'kelolaLaporan') return laporan_(sesi, hariIni);
+  if (req.aksi === 'kelolaKasOwner') return req.jenis ? kasOwner_(sesi, req, SpreadsheetApp.openById(PORTAL_ID), hariIni) : { ok: false };
   if (req.aksi === 'kelolaAbsen') return absenData_(SpreadsheetApp.openById(PORTAL_ID));
   if (req.aksi === 'kelolaAbsenSet') return absenSet_(sesi, req, SpreadsheetApp.openById(PORTAL_ID), hariIni);
   if (req.aksi === 'kelolaAmbilGaji') return ambilGaji_(sesi, req, SpreadsheetApp.openById(PORTAL_ID), hariIni);
@@ -761,14 +762,19 @@ function kelolaHapus_(sesi, nama, ss, ms, ps, hariIni) {
 
 function sheetKas_(ps) {
   var k = ps.getSheetByName('Kas Harian');
-  if (!k) { k = ps.insertSheet('Kas Harian'); k.appendRow(['Tanggal', 'Batch 1 Cash', 'Batch 2 Cash', 'QRIS', 'Diisi oleh', 'Waktu']); }
+  if (!k) { k = ps.insertSheet('Kas Harian'); k.appendRow(['Tanggal', 'Batch 1 Cash', 'Batch 2 Cash', 'QRIS', 'Diisi oleh', 'Waktu', 'Modal pagi', 'Isi tas dihitung']); }
+  else if (String(k.getRange(1, 7).getValue()) !== 'Modal pagi') k.getRange(1, 7, 1, 2).setValues([['Modal pagi', 'Isi tas dihitung']]);
   var p = ps.getSheetByName('Pengeluaran');
   if (!p) { p = ps.insertSheet('Pengeluaran'); p.appendRow(['Tanggal', 'Keterangan', 'Jumlah', 'Uang dari', 'Dicatat oleh', 'Waktu']); }
-  return { k: k, p: p };
+  var o = ps.getSheetByName('Kas Owner');
+  if (!o) { o = ps.insertSheet('Kas Owner'); o.appendRow(['Tanggal', 'Jenis', 'Jumlah', 'Catatan', 'Dicatat oleh', 'Waktu']); }
+  return { k: k, p: p, o: o };
 }
+// Uang dari: 'Laci kasir' (dari laci), 'Uang kas' (dari tas), 'Packaging' (dari tas, untuk beli stok packaging: mengurangi jatah packaging)
+var DARI_KELUAR = ['Laci kasir', 'Uang kas', 'Packaging'];
 function kasData_(sesi, iso) {
   var tgl = tanggal_(sesi, iso), sh = sheetKas_(SpreadsheetApp.openById(PORTAL_ID)), kas = null, keluar = [];
-  sh.k.getDataRange().getValues().forEach(function (r, i) { if (i && r[0] && isoSel_(r[0]) === tgl.iso) kas = { c1: r[1] === '' ? null : Number(r[1]), c2: r[2] === '' ? null : Number(r[2]), q: r[3] === '' ? null : Number(r[3]), oleh: String(r[4] || '') }; });
+  sh.k.getDataRange().getValues().forEach(function (r, i) { if (i && r[0] && isoSel_(r[0]) === tgl.iso) kas = { c1: r[1] === '' ? null : Number(r[1]), c2: r[2] === '' ? null : Number(r[2]), q: r[3] === '' ? null : Number(r[3]), m: r[6] == null || r[6] === '' ? null : Number(r[6]), tas: r[7] == null || r[7] === '' ? null : Number(r[7]), oleh: String(r[4] || '') }; });
   sh.p.getDataRange().getValues().forEach(function (r, i) { if (i && r[0] && Number(r[2]) && isoSel_(r[0]) === tgl.iso) keluar.push({ baris: i + 1, ket: String(r[1]), jumlah: Number(r[2]), dari: String(r[3]), oleh: String(r[4] || '') }); });
   return { ok: true, tanggal: tgl.iso, sheet: tgl.nama, kas: kas, keluar: keluar };
 }
@@ -778,22 +784,32 @@ function kasSimpan_(sesi, req) {
   if (req.aksi === 'kasSet') {
     var v = sh.k.getDataRange().getValues(), baris = 0;
     for (var i = 1; i < v.length; i++) if (v[i][0] && isoSel_(v[i][0]) === tgl.iso) { baris = i + 1; break; }
-    var row = baris ? v[baris - 1].slice(0, 4) : [tgl_(tgl.iso), '', '', ''];
-    [['c1', 1], ['c2', 2], ['q', 3]].forEach(function (f) { if (req[f[0]] != null && req[f[0]] !== '') { var n = uang(req[f[0]]); if (n != null) row[f[1]] = n; } });
-    row = row.concat([sesi.nama, new Date()]);
-    if (baris) sh.k.getRange(baris, 1, 1, 6).setValues([row]); else sh.k.appendRow(row);
+    var lama = baris ? v[baris - 1] : [], row = [tgl_(tgl.iso)];
+    for (var c = 1; c < 8; c++) row[c] = lama[c] == null ? '' : lama[c];
+    [['c1', 1], ['c2', 2], ['q', 3], ['m', 6], ['tas', 7]].forEach(function (f) { if (req[f[0]] != null && req[f[0]] !== '') { var n = uang(req[f[0]]); if (n != null) row[f[1]] = n; } });
+    row[4] = sesi.nama; row[5] = new Date();
+    if (baris) sh.k.getRange(baris, 1, 1, 8).setValues([row]); else sh.k.appendRow(row);
     return { ok: true };
   }
   if (req.aksi === 'keluarSet') {
     var ket = String(req.ket || '').trim().slice(0, 120), j = uang(req.jumlah);
     if (!ket || !j) return { ok: false, pesan: 'Isi keterangan dan jumlahnya.' };
-    sh.p.appendRow([tgl_(tgl.iso), ket, j, req.dari === 'Uang kas' ? 'Uang kas' : 'Laci kasir', sesi.nama, new Date()]);
+    sh.p.appendRow([tgl_(tgl.iso), ket, j, DARI_KELUAR.indexOf(req.dari) >= 0 ? req.dari : 'Laci kasir', sesi.nama, new Date()]);
     return { ok: true };
   }
   // keluarHapus: hanya catatan tanggal yang sama (petugas: hari ini)
   var b = Number(req.baris);
   if (!(b >= 2) || b > sh.p.getLastRow() || isoSel_(sh.p.getRange(b, 1).getValue()) !== tgl.iso) return { ok: false, pesan: 'Catatan tidak ditemukan, muat ulang.' };
   sh.p.getRange(b, 1, 1, 6).setValues([['', '', '', '', '', '']]);
+  return { ok: true };
+}
+
+// Owner: uang masuk/keluar tas lapak dari/ke rekening atau dompet owner
+var JENIS_OWNER = ['Transfer ke lapak', 'Ambil dari lapak', 'Ambil jatah packaging'];
+function kasOwner_(sesi, req, ps, hariIni) {
+  var sh = sheetKas_(ps), j = Math.floor(Number(req.jumlah) || 0);
+  if (JENIS_OWNER.indexOf(req.jenis) < 0 || j <= 0 || j > 100000000) return { ok: false, pesan: 'Isi jenis dan jumlahnya.' };
+  sh.o.appendRow([tgl_(hariIni), req.jenis, j, String(req.catatan || '').slice(0, 120), sesi.nama, new Date()]);
   return { ok: true };
 }
 
@@ -806,7 +822,7 @@ function laporan_(sesi, hariIni) {
   b.ss.getSheetByName('Master Supplier').getRange(BARIS_AWAL, 8, 17, 3).getValues().forEach(function (r) { if (String(r[0]).trim()) jualUk[String(r[0]).trim()] = Number(r[2]) || 0; });
   var sp = b.ss.getSheetByName('Stok Packaging');
   if (sp) sp.getRange(3, 1, 8, 4).getValues().forEach(function (r) { if (String(r[0]).trim()) hpp[String(r[0]).trim()] = Number(r[3]) || 0; });
-  var hari = {}, isi = function (iso) { return hari[iso] || (hari[iso] = { jual: 0, hak: 0, laku: 0, pkgJual: 0, pkgModal: 0, pkgCash: 0, bayarCash: 0, keluar: 0, keluarLaci: 0, gaji: 0, psn: 0, psnKas: 0, kas: null, top: {} }); };
+  var hari = {}, isi = function (iso) { return hari[iso] || (hari[iso] = { jual: 0, hak: 0, laku: 0, pkgJual: 0, pkgModal: 0, pkgCash: 0, bayarCash: 0, keluar: 0, keluarLaci: 0, gaji: 0, psn: 0, psnKas: 0, keluarTas: 0, keluarPkg: 0, trf: 0, ambil: 0, ambilPkg: 0, kas: null, top: {} }); };
   Object.keys(semua).forEach(function (iso) {
     if (iso < mulai || iso > hariIni) return;
     var h = semua[iso], d = isi(iso);
@@ -820,8 +836,10 @@ function laporan_(sesi, hariIni) {
     Object.keys(h.pkg || {}).forEach(function (n) { h.pkg[n].forEach(function (e) { d.pkgJual += e[2]; d.pkgModal += e[1] * (hpp[e[0]] || 0); if (e[3] === 'cash') d.pkgCash += e[2]; }); });
   });
   var ks = sheetKas_(ps);
-  ks.k.getDataRange().getValues().forEach(function (r, i) { if (!i || !r[0]) return; var iso = isoSel_(r[0]); if (iso >= mulai && iso <= hariIni) isi(iso).kas = [Number(r[1]) || 0, Number(r[2]) || 0, Number(r[3]) || 0, r[1] !== '', r[2] !== '']; });
-  ks.p.getDataRange().getValues().forEach(function (r, i) { if (!i || !r[0] || !Number(r[2])) return; var iso = isoSel_(r[0]); if (iso < mulai || iso > hariIni) return; var d = isi(iso); d.keluar += Number(r[2]); if (String(r[3]) !== 'Uang kas') d.keluarLaci += Number(r[2]); });
+  ks.k.getDataRange().getValues().forEach(function (r, i) { if (!i || !r[0]) return; var iso = isoSel_(r[0]); if (iso >= mulai && iso <= hariIni) isi(iso).kas = { b1: Number(r[1]) || 0, b2: Number(r[2]) || 0, q: Number(r[3]) || 0, m: Number(r[6]) || 0, tas: r[7] == null || r[7] === '' ? null : Number(r[7]) }; });
+  ks.p.getDataRange().getValues().forEach(function (r, i) { if (!i || !r[0] || !Number(r[2])) return; var iso = isoSel_(r[0]); if (iso < mulai || iso > hariIni) return; var d = isi(iso), j = Number(r[2]), dr = String(r[3]); d.keluar += j; if (dr === 'Uang kas') d.keluarTas += j; else if (dr === 'Packaging') d.keluarPkg += j; else d.keluarLaci += j; });
+  ks.o.getDataRange().getValues().forEach(function (r, i) { if (!i || !r[0] || !Number(r[2])) return; var iso = isoSel_(r[0]); if (iso < mulai || iso > hariIni) return; var d = isi(iso), j = Number(r[2]);
+    if (r[1] === 'Transfer ke lapak') d.trf += j; else if (r[1] === 'Ambil jatah packaging') d.ambilPkg += j; else d.ambil += j; });
   sheetAbsen_(ps).a.getDataRange().getValues().forEach(function (r, i) { if (!i || !r[0] || String(r[2]) !== 'Masuk') return; var iso = isoSel_(r[0]); if (iso >= mulai && iso <= hariIni) isi(iso).gaji += Number(r[3]) || 0; });
   // Pesanan: uang masuk (DP/pelunasan) = penjualan di hari diterima; hak mitra di hari mitranya dibayar (dari laci)
   pesananBaca_(sheetPesanan_(ps)).forEach(function (o) {
@@ -838,7 +856,26 @@ function laporan_(sesi, hariIni) {
     var r = semua[akhir].rows[n];
     if (r[6] === 'cash' && r[4] !== 'Lunas Cash' && r[9] > 0 && (r[4] === 'Belum Bayar' || r[10] > 0)) belum.push([n, r[9], r[4] === 'Belum Bayar' ? 'ditahan hari ini' : 'terbawa dari kemarin']);
   });
-  return { ok: true, hariIni: hariIni, hari: hari, belum: belum, belumTgl: akhir || '' };
+  return { ok: true, hariIni: hariIni, hari: hari, belum: belum, belumTgl: akhir || '', tas: bukuTas_(hari, mulai, hariIni) };
+}
+
+// Buku isi tas: dimulai dari hitungan fisik pertama. Tiap hari: seharusnya = isi kemarin (hitungan, kalau ada) + laci yang dipindah
+// (batch 1 + batch 2) − modal pagi − bayar mitra cash − belanja dari tas + packaging dibayar cash + transfer owner − diambil owner.
+// Jatah packaging (catatan): + semua packaging terjual − beli stok packaging − jatah yang diambil owner.
+function bukuTas_(hari, mulai, hariIni) {
+  var base = null, jatah = 0, d0 = tgl_(mulai), akhir = null, bayar = [];
+  for (var d = d0; iso_(d) <= hariIni; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+    var iso = iso_(d), h = hari[iso]; if (!h) continue;
+    var k = h.kas || {}, hitung = k.tas == null ? null : k.tas;
+    if (h.bayarCash > 0) bayar.push(h.bayarCash);
+    if (base === null) { if (hitung !== null) { base = hitung; h.tasHitung = hitung; h.jatah = 0; akhir = iso; } continue; }
+    var arus = (k.b1 || 0) + (k.b2 || 0) - (k.m || 0) - h.bayarCash - h.keluarTas - h.keluarPkg + h.pkgCash + h.trf - h.ambil - h.ambilPkg;
+    jatah += h.pkgJual - h.keluarPkg - h.ambilPkg;
+    h.tasHarus = base + arus; h.tasHitung = hitung; h.jatah = jatah;
+    base = hitung !== null ? hitung : h.tasHarus; akhir = iso;
+  }
+  var r = bayar.slice(-7), rata = r.length ? Math.round(r.reduce(function (a, x) { return a + x; }, 0) / r.length) : 0;
+  return akhir ? { tanggal: akhir, isi: base, jatah: jatah, bebas: base - jatah, rataBayar: rata } : null;
 }
 
 /* ---------- Pesanan pembeli (Portal Mitra: sheet Pesanan, Bayar Pesanan) ---------- */
@@ -1154,7 +1191,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '30 Nov 2026 (4) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
+var VERSI_SERVER = '30 Nov 2026 (5) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';

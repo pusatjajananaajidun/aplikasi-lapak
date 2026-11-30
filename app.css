@@ -362,3 +362,11 @@ h1,.mh b,.m > b,.pin h1,.tab,.pay,.tf-drop b,.lp-hero b,.lp-tiles b,.kr-row .n b
 .who-k button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .rk-f button.on .rk-n{background:rgba(255,255,255,.25);color:inherit}
 @media (min-width:700px){.bnav{left:50%;right:auto;width:560px;transform:translateX(-50%);border:1px solid var(--line);border-radius:18px 18px 0 0}}
+/* tab Kas: kartu bernomor sesuai urutan kerja */
+.kas-h{display:flex;gap:10px;align-items:flex-start}
+.kas-h b{display:block;font-size:15px}
+.kas-h small{display:block;color:var(--muted);font-size:12.5px;line-height:1.35}
+.kas-n{width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:12.5px;font-weight:800;flex:none}
+.m.kas-k.done .kas-n{background:var(--ok);color:#fff}
+.lain .sheet{visibility:hidden;transition:transform .25s cubic-bezier(.22,1,.36,1),visibility 0s .25s}
+.lain.buka .sheet{visibility:visible;transition:transform .25s cubic-bezier(.22,1,.36,1),visibility 0s}

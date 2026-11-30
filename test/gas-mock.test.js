@@ -336,10 +336,29 @@ console.log('Uji menu Kelola lulus');
   assert.strictEqual(d.laku, 90); assert.strictEqual(d.jual, 900000, 'laku x harga jual');
   assert.strictEqual(d.hak, 30 * 9000 + 30 * 8500 + 30 * 8500);
   assert.strictEqual(d.bayarCash, 270000);
-  assert.deepStrictEqual(d.kas.slice(0, 3), [500000, 300000, 120000]);
-  assert.strictEqual(d.keluar, 49000); assert.strictEqual(d.keluarLaci, 24000);
+  assert.deepStrictEqual([d.kas.b1, d.kas.b2, d.kas.q], [500000, 300000, 120000]);
+  assert.strictEqual(d.keluar, 49000); assert.strictEqual(d.keluarLaci, 24000); assert.strictEqual(d.keluarTas, 25000);
   assert.ok(L.belum.some(b => b[0] === 'Ibu Risma (Katsu)' && b[1] === 255000), 'uang mitra belum diambil: ' + JSON.stringify(L.belum));
   assert.ok(d.top['Pa Yoga'] && d.top['Pa Yoga'][0] === 30);
+  // Buku isi tas: hitung fisik kemarin (anchor) lalu hari ini = isi kemarin + laci dipindah − modal − bayar mitra − belanja tas + packaging cash ± owner
+  const kh = p17.getSheetByName('Kas Harian');
+  assert.strictEqual(kh.cell(1, 7).v, 'Modal pagi', 'kolom baru dipasang');
+  sn17(new Date(2026, 11, 2, 21, 0));
+  assert.ok(post({ aksi: 'kasSet', token: P17.token, tas: 483000 }).ok, 'hitung isi tas Rabu');
+  sn17(new Date(2026, 11, 3, 21, 0));
+  assert.ok(post({ aksi: 'kasSet', token: P17.token, m: 200000 }).ok);
+  assert.strictEqual(post({ aksi: 'kas', token: P17.token }).kas.m, 200000);
+  assert.ok(post({ aksi: 'keluarSet', token: P17.token, ket: 'Beli Sumo 2 pack', jumlah: 40000, dari: 'Packaging' }).ok);
+  assert.strictEqual(post({ aksi: 'kelolaKasOwner', token: P17.token, jenis: 'Transfer ke lapak', jumlah: 500000 }).ok, false, 'transfer owner khusus owner');
+  assert.ok(post({ aksi: 'kelolaKasOwner', token: O17.token, jenis: 'Transfer ke lapak', jumlah: 500000 }).ok);
+  const L2 = post({ aksi: 'kelolaLaporan', token: O17.token }), k3 = L2.hari['2026-12-03'];
+  // 483.000 + (500.000 + 300.000) − 200.000 − 270.000 (bayar mitra) − 25.000 (gas dari tas) − 40.000 (beli packaging) + packaging cash + 500.000 transfer
+  const harus = 483000 + 800000 - 200000 - k3.bayarCash - 25000 - 40000 + k3.pkgCash + 500000;
+  assert.strictEqual(k3.tasHarus, harus, 'isi tas seharusnya: ' + k3.tasHarus + ' vs ' + harus);
+  assert.strictEqual(k3.jatah, k3.pkgJual - 40000, 'jatah packaging = terjual − beli stok');
+  assert.ok(L2.tas && L2.tas.tanggal === '2026-12-03' && L2.tas.bebas === L2.tas.isi - L2.tas.jatah);
+  assert.ok(post({ aksi: 'kasSet', token: P17.token, tas: harus }).ok);
+  assert.strictEqual(post({ aksi: 'kelolaLaporan', token: O17.token }).hari['2026-12-03'].tasHitung, harus, 'hitungan petugas tersimpan');
   console.log('Uji kas & laporan lulus');
 }
 

@@ -134,14 +134,18 @@ const srv = http.createServer((req, res) => {
   // Kas: Rama isi batch 1, batch 2 + QRIS, dan pengeluaran plastik dari laci
   await p.click('#t-kas');
   await p.waitForSelector('#ks-c1', { timeout: 5000 });
+  await p.fill('#ks-m', '200000'); await p.click('#ks-bm');
+  await p.waitForSelector('#ks-m[value="200.000"]', { timeout: 5000 });
   await p.fill('#ks-c1', '500000'); await p.click('#ks-b1');
   await p.waitForSelector('#ks-c1[value="500.000"]', { timeout: 5000 });
   await p.fill('#ks-c2', '300000'); await p.fill('#ks-q', '120000'); await p.click('#ks-b2');
   await p.waitForSelector('#ks-q[value="120.000"]', { timeout: 5000 });
   await p.fill('#ks-ket', 'Plastik 2 pak'); await p.fill('#ks-j', '24000'); await p.click('#ks-k');
   await p.waitForSelector('text=Plastik 2 pak', { timeout: 5000 });
+  await p.fill('#ks-tas', '483000'); await p.click('#ks-bt');
+  await p.waitForSelector('#ks-tas[value="483.000"]', { timeout: 5000 });
   const kasRow = portal.getSheetByName('Kas Harian').getDataRange().getValues().slice(1).find(r => r[1] === 500000);
-  assert.ok(kasRow && kasRow[2] === 300000 && kasRow[3] === 120000 && kasRow[4] === 'Rama', 'kas tersimpan: ' + JSON.stringify(kasRow));
+  assert.ok(kasRow && kasRow[2] === 300000 && kasRow[3] === 120000 && kasRow[4] === 'Rama' && kasRow[6] === 200000 && kasRow[7] === 483000, 'kas tersimpan: ' + JSON.stringify(kasRow));
   assert.ok(!(await p.innerText('#kas')).includes('Selisih'), 'petugas tidak lihat cek kas');
   assert.strictEqual(await p.evaluate(() => document.documentElement.scrollWidth), 390, 'tab Kas pas di layar HP');
   await p.waitForTimeout(800);
@@ -190,7 +194,7 @@ const srv = http.createServer((req, res) => {
   await p.goto(url);
   for (const k of '123456') await p.click(`[data-k="${k}"]`);
   await p.click('[data-k="OK"]');
-  await p.waitForSelector('#t-kelola');
+  await p.waitForSelector('#t-kelola', { state: 'attached' });
   // Daftar transfer: owner centang Teh Dini -> Lunas Transfer + C151
   await p.click('#t-sisa');
   await p.waitForSelector('#tf-drop');
@@ -261,7 +265,12 @@ const srv = http.createServer((req, res) => {
   await buka(p, '#t-lap');
   await p.waitForSelector('.lp-hero', { timeout: 10000 });
   const lap1 = (await p.innerText('#lap')).toLowerCase();
-  assert.ok(lap1.includes('omset') && lap1.includes('cek kas') && lap1.includes('rincian profit'), lap1);
+  assert.ok(lap1.includes('omset') && lap1.includes('cek penjualan') && lap1.includes('isi tas') && lap1.includes('rincian profit'), lap1);
+  // Owner catat transfer ke lapak
+  await p.click('[data-oj="Transfer ke lapak"]'); await p.fill('#lp-oj', '500000'); await p.click('#lp-ook');
+  await p.waitForFunction(() => document.querySelector('#lap') && !document.querySelector('#lp-oj'), null, { timeout: 8000 });
+  assert.ok(portal.getSheetByName('Kas Owner').getDataRange().getValues().some(r => r[1] === 'Transfer ke lapak' && r[2] === 500000), 'transfer owner tercatat');
+  await p.waitForSelector('.lp-hero', { timeout: 10000 });
   await p.click('[data-lp="b"]');
   assert.ok((await p.innerText('#lap')).includes('Gaji karyawan'), 'gaji dikurangi di laporan bulanan');
   await p.click('[data-lp="h"]'); await p.waitForTimeout(800);
