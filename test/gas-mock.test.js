@@ -388,3 +388,47 @@ console.log('Uji menu Kelola lulus');
   assert.strictEqual(post({ aksi: 'kresek', token: P19.token }).kresek.find(k => k.ukuran === 18).sisa, 750, 'hitung fisik hari ini jadi patokan');
   console.log('Uji stok kresek lulus');
 }
+
+// 20. Update otomatis dari GitHub
+{
+  const { ctx: c20, portal: p20 } = require('./gas-mock');
+  const fs20 = require('fs'), path20 = require('path');
+  let kode = fs20.readFileSync(path20.join(__dirname, '../apps-script/Code.gs'), 'utf8'), man = fs20.readFileSync(path20.join(__dirname, '../apps-script/appsscript.json'), 'utf8');
+  const panggil = [], props = {}, trig = [];
+  c20.PropertiesService = { getScriptProperties: () => ({ getProperty: k => k in props ? props[k] : null, setProperty: (k, v) => { props[k] = v; }, deleteProperty: k => { delete props[k]; } }) };
+  c20.ScriptApp = { getOAuthToken: () => 'tok', getProjectTriggers: () => trig, deleteTrigger: t => trig.splice(trig.indexOf(t), 1),
+    newTrigger: f => { const b = { timeBased: () => b, everyMinutes: () => b, create: () => { trig.push({ getHandlerFunction: () => f }); } }; return b; } };
+  c20.Logger = { log() {} };
+  c20.Utilities.computeDigest = (a, s) => require('crypto').createHash('sha256').update(s).digest();
+  c20.Utilities.base64Encode = b => Buffer.from(b).toString('base64');
+  c20.Utilities.DigestAlgorithm = { SHA_256: 'sha256' };
+  c20.UrlFetchApp = { fetch: (url, o) => {
+    panggil.push([(o && o.method) || 'get', url, o && o.payload]);
+    const ok = t => ({ getResponseCode: () => 200, getContentText: () => t });
+    if (url.endsWith('Code.gs')) return ok(kode);
+    if (url.endsWith('appsscript.json')) return ok(man);
+    if (url.endsWith('/versions')) return ok('{"versionNumber":11}');
+    return ok('{}');
+  } };
+  const r1 = c20.pasangUpdateOtomatis();
+  assert.strictEqual(r1, 'terpasang versi 11', r1);
+  assert.strictEqual(trig.length, 1, 'pemicu 15 menit terpasang');
+  const isi = JSON.parse(panggil.find(x => x[1].endsWith('/content'))[2]);
+  assert.deepStrictEqual(isi.files.map(f => f.name), ['Code', 'appsscript']);
+  const dep = JSON.parse(panggil.find(x => x[1].includes('/deployments/'))[2]);
+  assert.strictEqual(dep.deploymentConfig.versionNumber, 11, 'deployment yang sama pakai versi baru');
+  panggil.length = 0;
+  assert.strictEqual(c20.updateDariGitHub(), 'sudah versi terbaru');
+  assert.ok(!panggil.some(x => x[1].includes('script.googleapis.com')), 'tidak memasang ulang kalau sama');
+  // Kode berubah -> terpasang otomatis
+  kode += '\n// ubah'; assert.strictEqual(c20.updateDariGitHub(), 'terpasang versi 11');
+  // Butuh izin baru -> tidak dipasang, tercatat di log
+  man = man.replace('"https://www.googleapis.com/auth/drive"', '"https://www.googleapis.com/auth/drive",\n    "https://www.googleapis.com/auth/gmail.send"');
+  panggil.length = 0;
+  assert.ok(/izin baru/.test(c20.updateDariGitHub()));
+  assert.ok(!panggil.some(x => x[1].includes('/deployments/')), 'tidak deploy kalau butuh izin baru');
+  assert.ok(p20.getSheetByName('Log Aplikasi').getDataRange().getValues().some(r => r[4] === 'butuh izin baru'));
+  // Kode rusak/terpotong dari GitHub -> tidak dipasang
+  kode = 'rusak'; assert.ok(/tidak bisa dibaca/.test(c20.updateDariGitHub()));
+  console.log('Uji update otomatis lulus');
+}

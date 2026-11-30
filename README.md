@@ -89,7 +89,7 @@ Format: `https://pusatjajananaajidun.github.io/aplikasi-lapak/mitra.html?k=KODE`
 ## Mengubah aplikasi
 
 - Ubah tampilan: edit file di repository ini. GitHub Pages memperbarui alamat aplikasi otomatis dalam 1–2 menit. HP petugas memakai versi baru pada pembukaan berikutnya.
-- Ubah penghubung: edit di script.google.com, lalu **Terapkan → Kelola deployment → ✏️ → Versi: Versi baru → Terapkan**. URL-nya tetap sama.
+- Ubah penghubung (`apps-script/`): cukup push ke GitHub. **Apps Script memperbarui dirinya sendiri** tiap 15 menit (fungsi `updateDariGitHub`, dipasang sekali lewat `pasangUpdateOtomatis` dari editor): Code.gs + appsscript.json terbaru diambil dari GitHub dan dipasang sebagai versi baru di deployment yang sama (URL tetap). Kalau versi baru butuh izin tambahan, tidak dipasang otomatis; tercatat di Log Aplikasi "butuh izin baru" — buka editor dan jalankan `pasangUpdateOtomatis` lagi. Cara manual tetap bisa: **Terapkan → Kelola deployment → ✏️ → Versi baru**.
 
 ## Uji otomatis
 

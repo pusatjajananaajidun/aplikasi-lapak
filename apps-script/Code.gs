@@ -1101,3 +1101,51 @@ function rapikanKresek() {
     SpreadsheetApp.newDataValidation().requireValueInList(ukuran.map(String), true).setAllowInvalid(false).build());
   sh.setFrozenRows(1);
 }
+
+/* ---------- Update otomatis dari GitHub (jalan di server Google, tanpa laptop/HP) ---------- */
+// Jalankan pasangUpdateOtomatis() SEKALI dari editor (untuk memberi izin). Setelah itu tiap 15 menit Apps Script
+// mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
+// Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
+
+var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
+var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
+var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';
+
+function pasangUpdateOtomatis() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'updateDariGitHub') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('updateDariGitHub').timeBased().everyMinutes(15).create();
+  PropertiesService.getScriptProperties().deleteProperty('versiGitHub');
+  var hasil = updateDariGitHub(true);
+  Logger.log('Update otomatis terpasang. ' + hasil);
+  return hasil;
+}
+
+function scopeManifest_(teks) { try { return (JSON.parse(teks).oauthScopes || []).slice().sort().join(' '); } catch (e) { return null; } }
+
+function updateDariGitHub(izinBaru) {
+  var props = PropertiesService.getScriptProperties();
+  var ambil = function (f) { var r = UrlFetchApp.fetch(SUMBER_GITHUB + f, { muteHttpExceptions: true, headers: { 'Cache-Control': 'no-cache' } }); return r.getResponseCode() === 200 ? r.getContentText() : null; };
+  var kode = ambil('Code.gs'), man = ambil('appsscript.json');
+  if (!kode || !man || kode.indexOf('function doPost') < 0 || kode.indexOf('function updateDariGitHub') < 0 || scopeManifest_(man) === null) return 'GitHub tidak bisa dibaca, coba lagi nanti';
+  var sidik = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, kode + '\n' + man));
+  if (props.getProperty('versiGitHub') === sidik) return 'sudah versi terbaru';
+  // Izin baru hanya bisa diberikan pemilik lewat editor; jangan pasang otomatis supaya aplikasi tidak mati
+  var scopeLama = props.getProperty('scopeTerpasang');
+  if (!izinBaru && scopeLama !== null && scopeLama !== scopeManifest_(man)) {
+    if (props.getProperty('peringatanScope') !== sidik) { catatLog_({ nama: 'Update otomatis' }, '', '-', 'butuh izin baru', '', 'Buka Apps Script, jalankan pasangUpdateOtomatis'); props.setProperty('peringatanScope', sidik); }
+    return 'butuh izin baru: jalankan pasangUpdateOtomatis dari editor';
+  }
+  var api = 'https://script.googleapis.com/v1/projects/' + SCRIPT_ID, h = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() };
+  var kirim = function (metode, url, isi) {
+    var r = UrlFetchApp.fetch(url, { method: metode, contentType: 'application/json', headers: h, payload: JSON.stringify(isi), muteHttpExceptions: true });
+    if (r.getResponseCode() >= 300) throw new Error('Apps Script API ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300));
+    return JSON.parse(r.getContentText() || '{}');
+  };
+  kirim('put', api + '/content', { files: [{ name: 'Code', type: 'SERVER_JS', source: kode }, { name: 'appsscript', type: 'JSON', source: man }] });
+  var waktu = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'd MMM yyyy HH:mm');
+  var v = kirim('post', api + '/versions', { description: 'Otomatis dari GitHub ' + waktu }).versionNumber;
+  kirim('put', api + '/deployments/' + DEPLOY_ID, { deploymentConfig: { scriptId: SCRIPT_ID, versionNumber: v, manifestFileName: 'appsscript', description: 'Otomatis dari GitHub ' + waktu } });
+  props.setProperty('versiGitHub', sidik); props.setProperty('scopeTerpasang', scopeManifest_(man));
+  catatLog_({ nama: 'Update otomatis' }, '', '-', 'pasang versi ' + v, '', 'dari GitHub ' + waktu);
+  return 'terpasang versi ' + v;
+}
