@@ -12,7 +12,7 @@ Cukup minta ke Claude: "pasang skill X".
 | Skill | Status | Disimpan di | Sumber | Ukuran | Cocok untuk |
 |---|---|---|---|---|---|
 | **awwwards** | Pernah dipasang **hanya di server sesi Claude 28–30 Nov 2026**. Hilang kalau sesi ditutup. Belum aktif di repository. | `skill-tersimpan/awwwards/` (salinan lengkap) | https://github.com/SandroHub013/awwwards-skill (MIT) | 264 KB | Desain, animasi, tombol, shimmer. Dipakai untuk tampilan merah-putih aplikasi lapak. |
-| **ui-ux-pro-max** | **Belum dipasang** | `skill-tersimpan/ui-ux-pro-max/` (lengkap, tanpa folder tes) | https://github.com/nextlevelbuilder/ui-ux-pro-max-skill (MIT) | 3,9 MB | Desain antarmuka **web dan aplikasi HP**: 141 aturan UX, 194 palet warna, 74 pasangan huruf, aksesibilitas, grafik. **Paling cocok untuk aplikasi lapak** di antara tiga skill ini. |
+| **ui-ux-pro-max** | ✅ **Terpasang** (30 Nov 2026), aktif di semua sesi Claude yang membuka repository ini | `.claude/skills/ui-ux-pro-max/` (lengkap, tanpa folder tes) | https://github.com/nextlevelbuilder/ui-ux-pro-max-skill (MIT) | 3,9 MB | Desain antarmuka **web dan aplikasi HP**: 141 aturan UX, 194 palet warna, 74 pasangan huruf, aksesibilitas, grafik. **Paling cocok untuk aplikasi lapak** di antara tiga skill ini. |
 | **taste-skill** (design-taste-frontend 2.5.1) | **Belum dipasang** | `skill-tersimpan/taste-skill-ringan/` (versi ringan: panduan tulisan saja) | https://github.com/Leonxlnx/taste-skill (MIT) | 480 KB (ringan) / 40 MB (lengkap) | Website promosi atau company profile (landing page). Kurang cocok untuk aplikasi kerja seperti aplikasi lapak. |
 
 ## Catatan ui-ux-pro-max
