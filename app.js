@@ -998,6 +998,7 @@
         D.kresek.concat([["", ""]]).map(function (z, i) { return '<tr><td><input inputmode="numeric" data-r="' + i + '" data-k="0" value="' + z[0] + '" placeholder="Ukuran baru"></td><td><input inputmode="numeric" data-r="' + i + '" data-k="1" value="' + z[1] + '"></td></tr>'; }).join("") +
         '</tbody></table><div class="banner">Ukuran kresek tiap mitra diatur di menu Mitra. Berlaku untuk hitungan Jumat ini.</div><button type="button" class="pay" id="k-sk"' + (K.busy ? " disabled" : "") + '>Simpan kresek</button></div>';
     }
+    h += '<p class="hint" style="text-align:center">Versi server: ' + esc(S.data.server || "lama (belum diperbarui)") + '</p>';
     box.innerHTML = h; ikatKelola(box);
   }
   function ikatKelola(box) {

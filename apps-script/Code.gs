@@ -278,7 +278,7 @@ function hari_(sesi, iso) {
   pasangRekening_(mitra);
   pasangGrup_(mitra);
   return { ok: true, tanggal: tgl.iso, hariIni: tgl.hariIni, sheet: tgl.nama, file: b.ss.getName(), kresek: kresek, mitra: mitra, pkg: pkg,
-           nama: sesi.nama, peran: sesi.peran, stok: !!sesi.stok };
+           nama: sesi.nama, peran: sesi.peran, stok: !!sesi.stok, server: VERSI_SERVER };
 }
 
 // Mitra yang punya beberapa produk/harga (satu kode di sheet Mitra) dijumlah jadi satu bayaran di aplikasi
@@ -1107,6 +1107,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
+var VERSI_SERVER = '30 Nov 2026 · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';
