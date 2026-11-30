@@ -214,8 +214,15 @@ const srv = http.createServer((req, res) => {
   await p.selectOption('#k-sp', 'Teh'); await p.fill('#k-pg', 'Sari'); await p.fill('#k-pr', 'Lumpia');
   assert.strictEqual(await p.innerText('#k-nm'), 'Teh Sari (Lumpia)');
   await p.click('#k-simpan');
+  assert.ok(lap.getSheetByName('Master Supplier').getDataRange().getValues().every(r => r[1] !== 'Teh Sari (Lumpia)'), 'tanpa centang sepakat tidak tersimpan');
+  await p.check('#k-sepakat'); await p.click('#k-simpan');
   await p.waitForSelector('#k-salin', { timeout: 5000 });
   assert.ok(lap.getSheetByName('Master Supplier').getDataRange().getValues().some(r => r[1] === 'Teh Sari (Lumpia)'), 'mitra baru masuk Master Supplier');
+  // Halaman mitra per orang: golongan + tambah produk
+  await p.waitForSelector('text=Golongan harga di laporan harian', { timeout: 5000 });
+  await p.click('[data-kp]'); await p.fill('#k-pn', 'Lumpia sayur'); await p.click('#k-pok');
+  await p.waitForSelector('text=Lumpia sayur', { timeout: 5000 });
+  assert.ok(portal.getSheetByName('Produk').getDataRange().getValues().some(r => r[0] === 'Teh Sari' && r[1] === 'Lumpia sayur' && r[7] === 'Teh Sari (Lumpia)'), 'produk tersimpan dengan golongan');
   await p.screenshot({ path: path.join(__dirname, 'layar-kelola.png'), fullPage: true });
 
   // Satu mitra dua produk beda harga: ada kotak total gabungan, sekali pencet bayar dua-duanya

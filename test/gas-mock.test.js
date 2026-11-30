@@ -509,3 +509,15 @@ console.log('Uji menu Kelola lulus');
   assert.ok(H22.mitra.some(m => m.kemarin) && H22.mitra.every(m => typeof m.kemarin === 'boolean'), JSON.stringify(H22.mitra.map(m => [m.nama, m.kemarin])));
   console.log('Uji kemarin setor lulus');
 }
+
+// 23. Data diri satu orang disimpan ke semua golongannya
+{
+  const O23 = post({ aksi: 'login', pin: '123456' });
+  const KD = post({ aksi: 'kelolaData', token: O23.token }), vera = KD.mitra.filter(m => m.nama.startsWith('Teh Vera'));
+  assert.ok(vera.length >= 2, JSON.stringify(vera.map(m => m.nama)));
+  const r = post({ aksi: 'kelolaMitraBanyak', token: O23.token, list: vera.map(m => Object.assign({}, m, { lama: m.nama, wa: '081299990000' })) });
+  assert.ok(r.ok, r.pesan);
+  const KD2 = post({ aksi: 'kelolaData', token: O23.token });
+  assert.ok(KD2.mitra.filter(m => m.nama.startsWith('Teh Vera')).every(m => m.wa === '081299990000'), 'WA berubah di semua golongan');
+  console.log('Uji data diri per orang lulus');
+}

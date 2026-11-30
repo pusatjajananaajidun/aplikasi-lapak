@@ -596,6 +596,12 @@ function kelola_(sesi, req) {
   var ps = SpreadsheetApp.openById(PORTAL_ID);
   if (req.aksi === 'kelolaData') return kelolaData_(ss, ms, ps);
   if (req.aksi === 'kelolaMitra') return kelolaMitra_(sesi, req.m || {}, ss, ms, ps, hariIni);
+  // Data diri satu orang (WA, rekening, sapaan, cara bayar) disimpan ke semua golongannya sekaligus
+  if (req.aksi === 'kelolaMitraBanyak') {
+    var list = (req.list || []).slice(0, 10), hasil = { ok: true };
+    for (var i = 0; i < list.length && hasil.ok; i++) hasil = kelolaMitra_(sesi, list[i] || {}, ss, ms, ps, hariIni);
+    return list.length ? hasil : { ok: false, pesan: 'Tidak ada data.' };
+  }
   if (req.aksi === 'kelolaLaporan') return laporan_(sesi, hariIni);
   if (req.aksi === 'kelolaKasOwner') return req.jenis ? kasOwner_(sesi, req, SpreadsheetApp.openById(PORTAL_ID), hariIni) : { ok: false };
   if (req.aksi === 'kelolaAbsen') return absenData_(SpreadsheetApp.openById(PORTAL_ID));
@@ -1194,7 +1200,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '1 Des 2026 (2) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
+var VERSI_SERVER = '1 Des 2026 (3) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';

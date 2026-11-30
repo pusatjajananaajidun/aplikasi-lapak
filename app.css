@@ -378,3 +378,17 @@ h1,.mh b,.m > b,.pin h1,.tab,.pay,.tf-drop b,.lp-hero b,.lp-tiles b,.kr-row .n b
 .gol small{color:var(--muted);font-size:12.5px}
 .wa-minta{align-self:flex-start;text-decoration:none;color:var(--ink);font-weight:600}
 [hidden]{display:none!important}
+/* halaman mitra per orang */
+.golk{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.golk .mh b{font-size:15px}
+.chips2{display:flex;flex-wrap:wrap;gap:6px}
+.chips2 span{font-size:12.5px;font-weight:600;border-radius:99px;padding:4px 10px;background:var(--bg);border:1px solid var(--line)}
+.chips2 span.k{color:var(--muted);border-style:dashed}
+.chips2 span.hint{background:none;border:0;padding:0;font-weight:500}
+.link-b{all:unset;cursor:pointer;color:#E81014;font-weight:700;font-size:13.5px;align-self:flex-start;padding:4px 0;min-height:32px;display:inline-flex;align-items:center}
+.link-b:focus-visible{outline:3px solid var(--warn);outline-offset:2px;border-radius:4px}
+.add-p{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.add-p input{font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-width:0}
+.add-p .pay{padding:0 16px;width:auto}
+.sepakat{display:flex;gap:10px;align-items:center;background:var(--warn-soft);color:var(--ink);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600}
+.sepakat input{width:22px;height:22px;accent-color:#E81014;flex:none}
