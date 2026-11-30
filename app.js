@@ -125,7 +125,8 @@
 
   /* ---------- Tampilan: PIN ---------- */
   function viewPin(a) {
-    var dots = ""; for (var i = 0; i < 6; i++) dots += '<span class="' + (i < S.pin.length ? "on" : "") + '"></span>';
+    // PIN petugas 4 angka, owner 6: tampil 4 bulatan, bertambah sendiri kalau diketik lebih dari 4
+    var dots = ""; for (var i = 0; i < Math.max(4, S.pin.length); i++) dots += '<span class="' + (i < S.pin.length ? "on" : "") + '"></span>';
     var keys = "";
     ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "OK"].forEach(function (k) { keys += '<button type="button" data-k="' + k + '" aria-label="' + (k === "⌫" ? "Hapus" : k) + '">' + k + '</button>'; });
     a.innerHTML = '<div class="pin"><div class="logo"><img src="logo-putih.png" alt="Pusat Jajanan Aa Jidun"></div><h1>Lapak Pasir Koja</h1><p class="hint">Masukkan PIN kamu, lalu pencet OK</p><div class="dots">' + dots +
