@@ -1150,6 +1150,8 @@ var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNt
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';
 
 function pasangUpdateOtomatis() {
+  // Halaman izin Google punya kotak centang; kalau ada yang belum dicentang, minta ulang semua izin di manifest
+  if (ScriptApp.requireAllScopes) ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'updateDariGitHub') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('updateDariGitHub').timeBased().everyMinutes(15).create();
   PropertiesService.getScriptProperties().deleteProperty('versiGitHub');
