@@ -500,3 +500,12 @@ console.log('Uji menu Kelola lulus');
   assert.ok(!post({ aksi: 'mitra', k: k2['Ibu Lin'] }).produk.includes('Pa Lin'), 'laporan Bu Lin tidak memuat Pa Lin');
   console.log('Uji katalog nyambung lulus');
 }
+
+// 22. Tanda "kemarin setor" untuk urutan Setoran pagi
+{
+  const { setNow: sn22 } = require('./gas-mock');
+  sn22(new Date(2026, 11, 4, 8, 0)); // Jumat; Kamis sudah ada kirim dari uji 17
+  const H22 = post({ aksi: 'hari', token: post({ aksi: 'login', pin: '2222' }).token });
+  assert.ok(H22.mitra.some(m => m.kemarin) && H22.mitra.every(m => typeof m.kemarin === 'boolean'), JSON.stringify(H22.mitra.map(m => [m.nama, m.kemarin])));
+  console.log('Uji kemarin setor lulus');
+}

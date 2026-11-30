@@ -370,3 +370,5 @@ h1,.mh b,.m > b,.pin h1,.tab,.pay,.tf-drop b,.lp-hero b,.lp-tiles b,.kr-row .n b
 .m.kas-k.done .kas-n{background:var(--ok);color:#fff}
 .lain .sheet{visibility:hidden;transition:transform .25s cubic-bezier(.22,1,.36,1),visibility 0s .25s}
 .lain.buka .sheet{visibility:visible;transition:transform .25s cubic-bezier(.22,1,.36,1),visibility 0s}
+.habis-r{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.habis-r .habis{height:44px;padding:0 14px;font-weight:700;border-color:var(--ink)}

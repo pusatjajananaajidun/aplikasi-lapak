@@ -286,6 +286,9 @@ const srv = http.createServer((req, res) => {
   await p.screenshot({ path: path.join(__dirname, 'layar-rekap.png'), fullPage: true });
   await p.click('[data-rn="Pa Yoga"]');
   assert.strictEqual(await p.inputValue('#q'), 'Pa Yoga', 'langsung ke Sisa dengan pencarian nama');
+  await p.locator('#list .m').filter({ hasText: 'Pa Yoga' }).first().locator('.habis').click();
+  await p.waitForFunction(() => window.__lapak.S.antre.length === 0, null, { timeout: 5000 });
+  assert.strictEqual(jum.cell(4, 7).v, 0, 'tombol Habis menulis sisa 0');
   jum.cell(4, 7).v = 6;
   // Kurang bayar dilunasi cash: Ibu Risma laku 1 (Rp 8.500) tapi kresek seminggu lebih besar
   [[5, 1, 0]].forEach(([r, k, sisa]) => { jum.cell(r, 6).v = k; jum.cell(r, 7).v = sisa; jum.cell(r, 8).v = k - sisa; jum.cell(r, 14).v = ''; });

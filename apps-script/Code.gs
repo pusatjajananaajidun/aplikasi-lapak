@@ -261,6 +261,9 @@ function hari_(sesi, iso) {
   if (kresek) { pasangKolomKresek_(sh); kr = hitungKresek_(b.ss, sh); SpreadsheetApp.flush(); }
   var n = BARIS_AKHIR - BARIS_AWAL + 1;
   var v = sh.getRange(BARIS_AWAL, 1, n, 18).getValues();          // A..R
+  // Siapa yang kemarin setor (sheet kemarin di file yang sama), untuk urutan daftar Setoran pagi
+  var kmr = new Date(tgl.d.getFullYear(), tgl.d.getMonth(), tgl.d.getDate() - 1), shK = b.ss.getSheetByName(HARI[kmr.getDay()] + ' (' + kmr.getDate() + ' ' + BLN[kmr.getMonth()] + ')');
+  var kirimKmr = shK ? shK.getRange(BARIS_AWAL, 6, n, 1).getValues() : [];
   var tipe = b.ss.getSheetByName('Master Supplier').getRange(BARIS_AWAL, 6, n, 1).getDisplayValues();
   var mitra = [];
   for (var i = 0; i < n; i++) {
@@ -271,7 +274,7 @@ function hari_(sesi, iso) {
       tipe: String(tipe[i][0]).toUpperCase() === 'TRANSFER' ? 'transfer' : 'cash',
       kirim: r[5] === '' ? null : Number(r[5]), sisa: r[6] === '' ? null : Number(r[6]),
       saldo: Number(r[11]) || 0, tagihan: Number(r[12]) || 0, status: String(r[13] || ''),
-      kresek: kr ? kr[i] : null
+      kresek: kr ? kr[i] : null, kemarin: !!(kirimKmr[i] && Number(kirimKmr[i][0]) > 0)
     });
   }
   var pkg = { barang: pkgBarang_(b.ss), hariIni: (pkgLog_(b.ss)[tgl.iso] || []) };
@@ -1191,7 +1194,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '30 Nov 2026 (5) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
+var VERSI_SERVER = '1 Des 2026 · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';
