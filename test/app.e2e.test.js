@@ -124,6 +124,8 @@ const srv = http.createServer((req, res) => {
   await p.click('#pr-baru');
   await p.fill('#pf-nama', 'Katsu pedas');
   assert.ok((await p.innerText('#pf-cek')).includes('Mirip'), 'peringatan produk mirip');
+  assert.ok(await p.locator('#pf-harga').isHidden(), 'harga ikut golongan baris laporan (satu baris)');
+  await p.selectOption('#pf-gol', ''); // harga lain
   await p.fill('#pf-harga', '12000'); await p.selectOption('#pf-st', 'Kadang-kadang');
   await p.click('#pf-simpan');
   await p.waitForSelector('text=Katsu pedas', { timeout: 5000 });

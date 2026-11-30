@@ -372,3 +372,9 @@ h1,.mh b,.m > b,.pin h1,.tab,.pay,.tf-drop b,.lp-hero b,.lp-tiles b,.kr-row .n b
 .lain.buka .sheet{visibility:visible;transition:transform .25s cubic-bezier(.22,1,.36,1),visibility 0s}
 .habis-r{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .habis-r .habis{height:44px;padding:0 14px;font-weight:700;border-color:var(--ink)}
+.gol{display:grid;gap:6px}
+.gol div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.gol b{display:block;font-size:14px}
+.gol small{color:var(--muted);font-size:12.5px}
+.wa-minta{align-self:flex-start;text-decoration:none;color:var(--ink);font-weight:600}
+[hidden]{display:none!important}

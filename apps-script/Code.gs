@@ -270,7 +270,7 @@ function hari_(sesi, iso) {
     var r = v[i];
     if (!r[1]) continue;
     mitra.push({
-      row: BARIS_AWAL + i, nama: String(r[1]), harga: Number(r[3]) || 0, ukuran: String(r[2] || ''),
+      row: BARIS_AWAL + i, nama: String(r[1]), harga: Number(r[3]) || 0, jual: Number(r[4]) || 0, ukuran: String(r[2] || ''),
       tipe: String(tipe[i][0]).toUpperCase() === 'TRANSFER' ? 'transfer' : 'cash',
       kirim: r[5] === '' ? null : Number(r[5]), sisa: r[6] === '' ? null : Number(r[6]),
       saldo: Number(r[11]) || 0, tagihan: Number(r[12]) || 0, status: String(r[13] || ''),
@@ -1003,9 +1003,9 @@ var PRODUK_STATUS = ['Produk utama', 'Kadang-kadang', 'Berhenti'];
 function orang_(n) { return String(n).replace(/\s*\(.*\)\s*$/, '').trim(); }
 function sheetProduk_(ps) {
   var sh = ps.getSheetByName('Produk');
-  if (sh) return sh;
+  if (sh) { if (!String(sh.getRange(1, 8).getValue())) sh.getRange(1, 8).setValue('Golongan (baris laporan)'); return sh; }
   sh = ps.insertSheet('Produk');
-  sh.appendRow(['Mitra', 'Produk', 'Status', 'Harga Jual', 'Pertama dicatat', 'Dicatat oleh', 'Catatan']);
+  sh.appendRow(['Mitra', 'Produk', 'Status', 'Harga Jual', 'Pertama dicatat', 'Dicatat oleh', 'Catatan', 'Golongan (baris laporan)']);
   // Isi awal dari nama mitra minggu ini yang sudah ada produknya, mis. "Ibu Risma (Katsu)" -> Ibu Risma · Katsu
   try {
     var ms = bukaSheet_(tanggal_({ peran: 'owner' }, null)).ss.getSheetByName('Master Supplier');
@@ -1013,9 +1013,9 @@ function sheetProduk_(ps) {
     v.slice(0, 17).forEach(function (r) { if (String(r[7]).trim()) jual[String(r[7]).trim()] = Number(r[9]) || 0; });
     v.forEach(function (r) {
       var n = String(r[1]).trim(), m = n.match(/^(.*?)\s*\((.+)\)\s*$/);
-      if (m) rows.push([m[1].trim(), m[2].trim(), 'Produk utama', jual[String(r[2]).trim()] || '', hari, 'otomatis', '']);
+      if (m) rows.push([m[1].trim(), m[2].trim(), 'Produk utama', jual[String(r[2]).trim()] || '', hari, 'otomatis', '', n]);
     });
-    if (rows.length) sh.getRange(2, 1, rows.length, 7).setValues(rows);
+    if (rows.length) sh.getRange(2, 1, rows.length, 8).setValues(rows);
   } catch (e) {}
   return sh;
 }
@@ -1041,9 +1041,9 @@ function sinkronProduk_(ps, ss, oleh) {
   mv.forEach(function (r) {
     var p = pecahNama_(r[1]); if (!p.produk) return;
     var ada = v.some(function (x, i) { return i && String(x[0]).trim() === p.orang && samaProduk_(x[1], p.produk); }) || baru.some(function (x) { return x[0] === p.orang && samaProduk_(x[1], p.produk); });
-    if (!ada) baru.push([p.orang, p.produk, 'Produk utama', jual[String(r[2]).trim()] || '', new Date(), oleh || 'otomatis', '']);
+    if (!ada) baru.push([p.orang, p.produk, 'Produk utama', jual[String(r[2]).trim()] || '', new Date(), oleh || 'otomatis', '', String(r[1]).trim()]);
   });
-  if (baru.length) { sh.getRange(sh.getLastRow() + 1, 1, baru.length, 7).setValues(baru); ubah = true; }
+  if (baru.length) { sh.getRange(sh.getLastRow() + 1, 1, baru.length, 8).setValues(baru); ubah = true; }
   return ubah;
 }
 function produkData_() {
@@ -1052,7 +1052,7 @@ function produkData_() {
   sh.getDataRange().getValues().forEach(function (r, i) {
     if (!i || !String(r[0]).trim() || !String(r[1]).trim()) return;
     produk.push({ baris: i + 1, mitra: String(r[0]).trim(), produk: String(r[1]).trim(), status: PRODUK_STATUS.indexOf(String(r[2])) >= 0 ? String(r[2]) : 'Produk utama',
-      harga: Number(r[3]) || 0, tgl: r[4] && typeof r[4].getTime === 'function' ? iso_(r[4]) : String(r[4] || '').slice(0, 10), oleh: String(r[5] || ''), catatan: String(r[6] || '') });
+      harga: Number(r[3]) || 0, tgl: r[4] && typeof r[4].getTime === 'function' ? iso_(r[4]) : String(r[4] || '').slice(0, 10), oleh: String(r[5] || ''), catatan: String(r[6] || ''), golongan: String(r[7] || '') });
     orang[String(r[0]).trim()] = 1;
   });
   // Mitra minggu ini + no WA dari Database Mitra (semua petugas boleh lihat, supaya bisa langsung chat)
@@ -1072,13 +1072,13 @@ function produkData_() {
 function produkSet_(sesi, p) {
   var sh = sheetProduk_(SpreadsheetApp.openById(PORTAL_ID));
   var mitra = orang_(p.mitra || ''), nama = String(p.produk || '').trim(), st = PRODUK_STATUS.indexOf(p.status) >= 0 ? p.status : 'Produk utama';
-  var harga = Math.max(0, Math.floor(Number(p.harga) || 0)), cat = String(p.catatan || '').slice(0, 200);
+  var harga = Math.max(0, Math.floor(Number(p.harga) || 0)), cat = String(p.catatan || '').slice(0, 200), gol = String(p.golongan || '').slice(0, 80);
   if (!mitra || !nama || nama.length > 60 || harga > 10000000) return { ok: false, pesan: 'Isi nama mitra dan nama produk dengan benar.' };
   var b = Number(p.baris);
   if (b) {
     if (b < 2 || b > sh.getLastRow() || String(sh.getRange(b, 1).getValue()).trim() !== mitra) return { ok: false, pesan: 'Data produk berubah, muat ulang.' };
-    sh.getRange(b, 2, 1, 3).setValues([[nama, st, harga || '']]); sh.getRange(b, 7).setValue(cat);
-  } else sh.appendRow([mitra, nama, st, harga || '', new Date(), sesi.nama, cat]);
+    sh.getRange(b, 2, 1, 3).setValues([[nama, st, harga || '']]); sh.getRange(b, 7, 1, 2).setValues([[cat, gol]]);
+  } else sh.appendRow([mitra, nama, st, harga || '', new Date(), sesi.nama, cat, gol]);
   return { ok: true };
 }
 
@@ -1194,7 +1194,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '1 Des 2026 · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
+var VERSI_SERVER = '1 Des 2026 (2) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';

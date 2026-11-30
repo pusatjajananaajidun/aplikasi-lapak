@@ -154,7 +154,15 @@
 
   function render() {
     var a = document.getElementById("app"); a.innerHTML = "";
-    if (!S.D) { a.appendChild(el("div", "err", "<h1>Laporan Mitra</h1><p class=\"q\">" + esc(S.pesan || "Memuat laporan…") + "</p>")); return; }
+    // Sebelum data datang: kerangka laporan berkilau (bukan tulisan "Memuat…"), supaya terasa cepat
+    if (!S.D && !S.pesan) {
+      a.innerHTML = '<header class="band"><img src="logo-putih.png" alt="Pusat Jajanan Aa Jidun"><div><div class="sk" style="width:140px;height:20px;background:rgba(255,255,255,.35)"></div><p>Menyiapkan laporanmu…</p></div></header>' +
+        '<div class="tabs"><span class="sk" style="height:40px"></span><span class="sk" style="height:40px"></span><span class="sk" style="height:40px"></span></div>' +
+        '<div class="sum"><small>Penjualan minggu ini</small><div class="sk" style="width:60%;height:34px;background:rgba(255,255,255,.35)"></div></div>' +
+        '<div class="box"><div class="sk" style="height:16px;width:40%"></div><div class="sk" style="height:44px"></div><div class="sk" style="height:44px"></div><div class="sk" style="height:44px"></div></div>';
+      return;
+    }
+    if (!S.D) { a.appendChild(el("div", "err", "<h1>Laporan Mitra</h1><p class=\"q\">" + esc(S.pesan) + "</p>")); return; }
     a.appendChild(el("header", "band", '<img src="logo-putih.png" alt="Pusat Jajanan Aa Jidun"><div><h1>' + esc(S.D.nama) + "</h1><p>" + (S.D.tipe === "transfer" ? "dibayar transfer tiap Jumat" : "dibayar cash tiap hari") + "</p></div>"));
     if (S.lama) a.appendChild(el("p", "note", "Tidak ada sinyal. Ini data terakhir yang tersimpan di HP."));
     var tabs = el("div", "tabs", '<button class="tab" type="button" data-t="hari">Hari ini</button><button class="tab" type="button" data-t="minggu">Mingguan</button><button class="tab" type="button" data-t="bulan">Bulanan</button>');

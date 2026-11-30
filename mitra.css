@@ -87,3 +87,9 @@ header.band img{height:34px}
 header.band h1{font-size:19px;font-weight:700}
 .tab[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .sum b{font-weight:800}
+/* kerangka berkilau saat memuat */
+.sk{display:block;position:relative;overflow:hidden;background:var(--line);border-radius:8px}
+.sk::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:shim 1.2s ease infinite}
+@keyframes shim{to{transform:translateX(100%)}}
+.box .sk + .sk{margin-top:8px}
+@media (prefers-reduced-motion: reduce){.sk::after{animation:none}}
