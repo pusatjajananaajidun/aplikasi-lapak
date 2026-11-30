@@ -1152,6 +1152,8 @@ var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplik
 function pasangUpdateOtomatis() {
   // Halaman izin Google punya kotak centang; kalau ada yang belum dicentang, minta ulang semua izin di manifest
   if (ScriptApp.requireAllScopes) ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);
+  // Kunci deploy hanya ada di file Kunci.gs yang dipasang langsung ke Apps Script (tidak pernah ada di GitHub)
+  if (typeof simpanKunciDeploy_ === 'function') simpanKunciDeploy_();
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'updateDariGitHub') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('updateDariGitHub').timeBased().everyMinutes(15).create();
   PropertiesService.getScriptProperties().deleteProperty('versiGitHub');
@@ -1160,6 +1162,17 @@ function pasangUpdateOtomatis() {
   return hasil;
 }
 
+// Proyek Google bawaan script tidak bisa menyalakan Apps Script API, jadi pakai kunci dari alat resmi "clasp"
+// (disimpan di Script Properties 'kunciDeploy', hanya bisa dibaca pemilik). Tanpa kunci: pakai token script sendiri.
+var CLASP_ID = '1072944905499-vm2v2i5dvn0a0d2o4ca36i1vge8cvbn0.apps.googleusercontent.com', CLASP_RAHASIA = 'v6V3fKV_zWU7iw1DrpO1rknX'; // milik clasp, memang publik
+function tokenDeploy_(props) {
+  var kunci = props.getProperty('kunciDeploy');
+  if (!kunci) return ScriptApp.getOAuthToken();
+  var r = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', { method: 'post', muteHttpExceptions: true,
+    payload: { client_id: CLASP_ID, client_secret: CLASP_RAHASIA, refresh_token: kunci, grant_type: 'refresh_token' } });
+  if (r.getResponseCode() !== 200) throw new Error('Kunci deploy ditolak Google (' + r.getResponseCode() + '). Minta kunci baru ke Claude.');
+  return JSON.parse(r.getContentText()).access_token;
+}
 function scopeManifest_(teks) { try { return (JSON.parse(teks).oauthScopes || []).slice().sort().join(' '); } catch (e) { return null; } }
 
 function updateDariGitHub(izinBaru) {
@@ -1175,7 +1188,7 @@ function updateDariGitHub(izinBaru) {
     if (props.getProperty('peringatanScope') !== sidik) { catatLog_({ nama: 'Update otomatis' }, '', '-', 'butuh izin baru', '', 'Buka Apps Script, jalankan pasangUpdateOtomatis'); props.setProperty('peringatanScope', sidik); }
     return 'butuh izin baru: jalankan pasangUpdateOtomatis dari editor';
   }
-  var api = 'https://script.googleapis.com/v1/projects/' + SCRIPT_ID, h = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() };
+  var api = 'https://script.googleapis.com/v1/projects/' + SCRIPT_ID, h = { Authorization: 'Bearer ' + tokenDeploy_(props) };
   var kirim = function (metode, url, isi) {
     var r = UrlFetchApp.fetch(url, { method: metode, contentType: 'application/json', headers: h, payload: JSON.stringify(isi), muteHttpExceptions: true });
     if (r.getResponseCode() >= 300) throw new Error('Apps Script API ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300));

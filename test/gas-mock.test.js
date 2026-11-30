@@ -407,6 +407,7 @@ console.log('Uji menu Kelola lulus');
     const ok = t => ({ getResponseCode: () => 200, getContentText: () => t });
     if (url.endsWith('Code.gs')) return ok(kode);
     if (url.endsWith('appsscript.json')) return ok(man);
+    if (url.includes('oauth2.googleapis.com/token')) return ok('{"access_token":"dari-kunci"}');
     if (url.endsWith('/versions')) return ok('{"versionNumber":11}');
     return ok('{}');
   } };
@@ -430,6 +431,10 @@ console.log('Uji menu Kelola lulus');
   assert.ok(p20.getSheetByName('Log Aplikasi').getDataRange().getValues().some(r => r[4] === 'butuh izin baru'));
   // Kode rusak/terpotong dari GitHub -> tidak dipasang
   kode = 'rusak'; assert.ok(/tidak bisa dibaca/.test(c20.updateDariGitHub()));
+  // Pakai kunci deploy (Script Properties) kalau ada
+  props.kunciDeploy = 'rt'; delete props.versiGitHub; kode = fs20.readFileSync(path20.join(__dirname, '../apps-script/Code.gs'), 'utf8'); man = fs20.readFileSync(path20.join(__dirname, '../apps-script/appsscript.json'), 'utf8'); props.scopeTerpasang = c20.scopeManifest_(man);
+  const tokenDipakai = []; const f0 = c20.UrlFetchApp.fetch; c20.UrlFetchApp.fetch = (u, o) => { if (o && o.headers && o.headers.Authorization) tokenDipakai.push(o.headers.Authorization); return f0(u, o); };
+  assert.strictEqual(c20.updateDariGitHub(), 'terpasang versi 11'); assert.ok(tokenDipakai.every(t => t === 'Bearer dari-kunci') && tokenDipakai.length, 'API dipanggil pakai token dari kunci deploy');
   console.log('Uji update otomatis lulus');
 }
 
