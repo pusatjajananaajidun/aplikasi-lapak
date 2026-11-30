@@ -465,5 +465,19 @@ console.log('Uji menu Kelola lulus');
   assert.ok(Hv.length === 3 && new Set(Hv.map(m => m.grup)).size === 1, 'semua produk Teh Vera satu grup: ' + JSON.stringify(Hv.map(m => [m.nama, m.grup])));
   const MV = post({ aksi: 'mitra', k: kVera[0] });
   assert.ok(MV.ok && MV.produk.includes('Teh Vera (Brownies)'), 'laporan mitra ikut menampilkan produk berkode lama: ' + JSON.stringify(MV.produk));
+  // Pisah Bu Lin & suami: ganti nama jadi "Pa Lin" -> kode sendiri, beda grup
+  const lin = post({ aksi: 'kelolaMitra', token: O21.token, m: { sapaan: 'Ibu', panggilan: 'Lin', produk: '', ukuran: 'Standard', cara: 'Cash', status: 'Aktif', kresek: 18 } });
+  const suami = post({ aksi: 'kelolaMitra', token: O21.token, m: { sapaan: 'Ibu', panggilan: 'Lin', produk: 'Suami', ukuran: 'Standard', cara: 'Cash', status: 'Aktif', kresek: 18 } });
+  assert.ok(lin.ok && suami.ok, JSON.stringify([lin, suami]));
+  const kodeLin = () => { const m = {}; p21.getSheetByName('Mitra').getDataRange().getValues().forEach(r => { m[r[0]] = r[1]; }); return m; };
+  assert.strictEqual(kodeLin()['Ibu Lin'], kodeLin()['Ibu Lin (Suami)'], 'awalnya satu kode');
+  const KD2 = post({ aksi: 'kelolaData', token: O21.token }), sm = KD2.mitra.find(m => m.nama === 'Ibu Lin (Suami)');
+  const ren = post({ aksi: 'kelolaMitra', token: O21.token, m: Object.assign({}, sm, { lama: sm.nama, sapaan: 'Pa', panggilan: 'Lin', produk: '' }) });
+  assert.ok(ren.ok, ren.pesan);
+  const k2 = kodeLin();
+  assert.ok(k2['Pa Lin'] && k2['Pa Lin'] !== k2['Ibu Lin'], 'Pa Lin dapat kode sendiri: ' + JSON.stringify([k2['Pa Lin'], k2['Ibu Lin']]));
+  const G = [{ nama: 'Ibu Lin' }, { nama: 'Pa Lin' }]; require('./gas-mock').ctx.pasangGrup_(G);
+  assert.notStrictEqual(G[0].grup, G[1].grup, 'Bu Lin dan Pa Lin tidak digabung lagi');
+  assert.ok(!post({ aksi: 'mitra', k: k2['Ibu Lin'] }).produk.includes('Pa Lin'), 'laporan Bu Lin tidak memuat Pa Lin');
   console.log('Uji katalog nyambung lulus');
 }

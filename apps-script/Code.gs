@@ -506,6 +506,8 @@ function mitra_(k) {
   if (!/^[a-z0-9]{6,16}$/.test(k)) return { ok: false, pesan: 'Link tidak dikenal. Minta link terbaru ke Aa.' };
   var kode = SpreadsheetApp.openById(PORTAL_ID).getSheetByName('Mitra').getDataRange().getDisplayValues(), produk = [], punyaKode = {};
   kode.forEach(function (r) { var n = String(r[0]).trim(); if (!n) return; punyaKode[n] = 1; if (String(r[1]).trim() === k) produk.push(n); });
+  var rnLama = SpreadsheetApp.openById(PORTAL_ID).getSheetByName('Riwayat Nama');
+  if (rnLama) rnLama.getDataRange().getValues().slice(1).forEach(function (r) { if (String(r[0]).trim()) punyaKode[String(r[0]).trim()] = 1; });
   // Produk lain milik orang yang sama tapi terlanjur punya kode sendiri ikut tampil (link lama tetap jalan)
   var orangK = produk.map(orang_);
   if (produk.length) kode.forEach(function (r) { var n = String(r[0]).trim(); if (n && String(r[1]).trim() && produk.indexOf(n) < 0 && orangK.indexOf(orang_(n)) >= 0) produk.push(n); });
@@ -642,7 +644,15 @@ function kelolaMitra_(sesi, m, ss, ms, ps, hariIni) {
     ms.getRange(r, 2, 1, 2).setValues([[nama, m.ukuran]]); ms.getRange(r, 6).setValue(cara);
     if (nama !== lama) {
       // Ganti nama di semua tempat yang mencocokkan nama: Portal Mitra (kode tetap), Ukuran Kresek, catatan packaging minggu ini
-      for (var a = 3; a < mv.length; a++) if (String(mv[a][0]).trim() === lama) { mitraSh.getRange(a + 1, 1).setValue(nama); kode = mv[a][1]; }
+      for (var a = 3; a < mv.length; a++) if (String(mv[a][0]).trim() === lama) {
+        mitraSh.getRange(a + 1, 1).setValue(nama); kode = mv[a][1];
+        // Nama orangnya berubah (mis. "Ibu Lin (Suami)" -> "Pa Lin") dan kodenya dipakai orang lain: buat kode & link sendiri
+        var dipakaiLain = mv.some(function (x, j) { return j >= 3 && j !== a && String(x[1]).trim() === String(kode).trim() && String(x[0]).trim() !== lama; });
+        if (kode && orang_(nama) !== orang_(lama) && dipakaiLain) {
+          kode = kodeBaru_(kodeAda); kodeAda[kode] = 1;
+          mitraSh.getRange(a + 1, 2, 1, 2).setValues([[kode, 'https://pusatjajananaajidun.github.io/aplikasi-lapak/mitra.html?k=' + kode]]);
+        }
+      }
       var rl = ps.getSheetByName('Riwayat Nama') || ps.insertSheet('Riwayat Nama');
       if (rl.getLastRow() === 0) rl.appendRow(['Nama lama', 'Nama baru', 'Tanggal']);
       rl.appendRow([lama, nama, hariIni]);
@@ -1144,7 +1154,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '30 Nov 2026 (3) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
+var VERSI_SERVER = '30 Nov 2026 (4) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';

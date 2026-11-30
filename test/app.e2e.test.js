@@ -265,6 +265,27 @@ const srv = http.createServer((req, res) => {
   await p.click('[data-lp="h"]'); await p.waitForTimeout(800);
   await p.screenshot({ path: path.join(__dirname, 'layar-laporan.png'), fullPage: true });
 
+  // Rekap: tabel semua mitra, filter belum isi sisa, pencet nama langsung ke tab yang benar
+  jum.cell(4, 7).v = ''; // Pa Yoga: sisa belum diisi
+  await p.click('#muat'); await p.waitForTimeout(500);
+  await p.click('#t-rekap'); await p.waitForSelector('.rk-tab', { timeout: 5000 });
+  await p.click('[data-rf="bad"]');
+  const rk = await p.innerText('.rk-tab');
+  assert.ok(rk.includes('Pa Yoga') && !rk.includes('Ibu Risma (Nasi)'), 'filter belum isi sisa: ' + rk);
+  await p.screenshot({ path: path.join(__dirname, 'layar-rekap.png'), fullPage: true });
+  await p.click('[data-rn="Pa Yoga"]');
+  assert.strictEqual(await p.inputValue('#q'), 'Pa Yoga', 'langsung ke Sisa dengan pencarian nama');
+  jum.cell(4, 7).v = 6;
+  // Kurang bayar dilunasi cash: Ibu Risma laku 1 (Rp 8.500) tapi kresek seminggu lebih besar
+  [[5, 1, 0]].forEach(([r, k, sisa]) => { jum.cell(r, 6).v = k; jum.cell(r, 7).v = sisa; jum.cell(r, 8).v = k - sisa; jum.cell(r, 14).v = ''; });
+  await p.fill('#q', 'Katsu'); await p.click('#muat'); await p.waitForTimeout(800);
+  const kartu = p.locator('#list .m').filter({ hasText: 'Ibu Risma (Katsu)' }).first();
+  assert.ok((await kartu.innerText()).toLowerCase().includes('bayar kurangnya'), await kartu.innerText());
+  await kartu.locator('.pay').click();
+  await p.waitForFunction(() => window.__lapak.S.antre.length === 0, null, { timeout: 5000 });
+  assert.strictEqual(jum.cell(5, 14).v, 'Lunas Cash', 'kekurangan dilunasi cash');
+  await p.fill('#q', '');
+
   // Lebar halaman pas di HP
   assert.strictEqual(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   await p.screenshot({ path: path.join(__dirname, 'layar-sisa.png'), fullPage: false });

@@ -166,7 +166,7 @@
     var c = hitung(x), d = document.createElement("div"), st = x.status;
     var bayar = st === "Lunas Cash", tahan = st === "Belum Bayar";
     d.className = "m" + (bayar || tahan ? " done" : "");
-    var tag = x.tipe === "transfer" ? '<span class="tag tr">Transfer</span>' : bayar ? '<span class="tag ok">Dibayar ✓</span>' : tahan ? '<span class="tag wt">Ditahan ke besok</span>' : st ? '<span class="tag wt">' + esc(st) + '</span>' : '';
+    var tag = x.tipe === "transfer" ? '<span class="tag tr">Transfer</span>' : bayar ? '<span class="tag ok">' + (c.bayar < 0 ? "Lunas ✓" : "Dibayar ✓") + '</span>' : tahan ? '<span class="tag wt">' + (c.bayar < 0 ? "Potong besok" : "Ditahan ke besok") + '</span>' : st ? '<span class="tag wt">' + esc(st) + '</span>' : '';
     var h = '<div class="mh"><b>' + esc(x.nama) + '</b>' + tag + '</div>' +
       '<div class="step"><span>Sisa (kirim ' + (x.kirim || 0) + ')</span><button type="button" aria-label="Kurangi">−</button>' + kotak(x.sisa, "Sisa " + x.nama) + '<button type="button" aria-label="Tambah">+</button></div>';
     if (c.laku != null || (!x.kirim && x.saldo)) {
@@ -177,13 +177,19 @@
       if (c.kr) h += '<div class="fribox"><div class="r minus"><span>Kresek minggu ini</span><span>' + rp(-c.kres) + '</span></div><small>Ukuran ' + c.kr.uk + ' · ' + c.kr.laku + ' pcs × Rp' + c.kr.harga + ' = Rp' + c.kr.mentah.toLocaleString("id-ID") + ' → ' + rp(c.kres) + '</small></div>';
       h += x.tipe === "transfer"
         ? '<div class="r tot"><span>Saldo transfer s.d. hari ini</span><span>' + rp(c.bayar) + '</span></div>'
+        : c.bayar < 0 ? '<div class="r tot minus"><span>' + esc(x.nama.replace(/\s*\(.*\)\s*$/, "")) + ' kurang</span><span>' + rp(-c.bayar) + '</span></div>'
         : '<div class="r tot"><span>Bayar</span><span>' + rp(Math.max(c.bayar, 0)) + '</span></div>';
       h += '</div>';
       if (x.tipe === "cash" && !st) {
         h += c.bayar > 0
           ? '<div class="acts"><button type="button" class="pay">Sudah dibayar ' + rp(c.bayar) + '</button><button type="button" class="hold">Belum diambil</button></div>'
-          : '<button type="button" class="pay" disabled>Tidak ada yang dibayar</button>' + (c.bayar < 0 ? '<p class="hint">Sisa potongan ' + rp(-c.bayar) + ' dipotong dari setoran berikutnya.</p>' : '');
+          : c.bayar < 0
+            // Mitra kurang bayar (packaging/kresek > penjualan): bisa dilunasi cash, atau dipotong dari setoran besok
+            ? '<button type="button" class="pay">' + esc(x.nama.replace(/\s*\(.*\)\s*$/, "")) + ' bayar kurangnya ' + rp(-c.bayar) + ' (cash)</button><button type="button" class="hold">Potong dari setoran besok</button>'
+            : '<button type="button" class="pay" disabled>Tidak ada yang dibayar</button>';
       }
+      if (x.tipe === "cash" && st === "Belum Bayar" && c.bayar < 0) h += '<p class="hint">' + rp(-c.bayar) + ' dipotong dari setoran berikutnya.</p>';
+      if (x.tipe === "cash" && st === "Lunas Cash" && c.bayar < 0) h += '<p class="hint">Kekurangan ' + rp(-c.bayar) + ' sudah dibayar cash.</p>';
       if (x.tipe === "cash" && st) h += '<button type="button" class="hold" data-batal>Batalkan</button>';
       var pk = potongHariIni(x.nama, "potong");
       if (pk) h += '<p class="hint">Packaging ' + rp(pk) + ' (ambil sore) dipotong dari setoran besok.</p>';
@@ -195,8 +201,8 @@
     b[0].onclick = function () { catat(x, "sisa", x.sisa == null ? 0 : Math.max(0, x.sisa - 1)); };
     b[1].onclick = function () { catat(x, "sisa", x.sisa == null ? 0 : Math.min(x.kirim || 0, x.sisa + 1)); };
     ketik(d, function (n) { catat(x, "sisa", Math.min(n, x.kirim || 0), x.nama + " sisa " + Math.min(n, x.kirim || 0)); });
-    var p = d.querySelector(".pay:not([disabled])"); if (p) p.onclick = function () { catat(x, "bayar", null, x.nama + " dibayar " + rp(c.bayar)); };
-    var t = d.querySelector(".hold:not([data-batal])"); if (t) t.onclick = function () { catat(x, "tahan", null, x.nama + " ditahan ke besok"); };
+    var p = d.querySelector(".pay:not([disabled])"); if (p) p.onclick = function () { catat(x, "bayar", null, c.bayar < 0 ? x.nama + " bayar kurangnya " + rp(-c.bayar) : x.nama + " dibayar " + rp(c.bayar)); };
+    var t = d.querySelector(".hold:not([data-batal])"); if (t) t.onclick = function () { catat(x, "tahan", null, c.bayar < 0 ? rp(-c.bayar) + " dipotong dari setoran besok" : x.nama + " ditahan ke besok"); };
     var u = d.querySelector("[data-batal]"); if (u) u.onclick = function () { catat(x, "batal", null, x.nama + " dibatalkan"); };
     return d;
   }
@@ -246,6 +252,7 @@
     if (!D) { a.innerHTML = h + (S.offline ? '<p class="hint">Belum ada data tersimpan di HP ini. Sambungkan internet dulu.</p>' : '<div class="list">' + kerangka(4) + '</div>'); ikatAtas(); return; }
     h += '<div class="tabs" role="tablist"><button class="tab" role="tab" type="button" id="t-pagi" aria-selected="' + (S.tab === "pagi") + '">Setoran pagi</button>' +
       '<button class="tab" role="tab" type="button" id="t-sisa" aria-selected="' + (S.tab === "sisa") + '">Sisa & bayar</button>' +
+      '<button class="tab" role="tab" type="button" id="t-rekap" aria-selected="' + (S.tab === "rekap") + '">Rekap</button>' +
       '<button class="tab" role="tab" type="button" id="t-pkg" aria-selected="' + (S.tab === "pkg") + '">Packaging</button>' +
       '<button class="tab" role="tab" type="button" id="t-produk" aria-selected="' + (S.tab === "produk") + '">Produk</button>' +
       '<button class="tab" role="tab" type="button" id="t-psn" aria-selected="' + (S.tab === "psn") + '">Pesanan</button>' +
@@ -257,6 +264,7 @@
     h = h.replace('<div class="tabs" role="tablist">', '<div class="tabs t8" role="tablist">');
     h = h.replace(">Setoran pagi<", ">Pagi<").replace(">Sisa & bayar<", ">Sisa<").replace(">Packaging<", ">Pack<");
     if (S.tab === "pkg") { a.innerHTML = h + '<div id="pkg" class="list"></div>'; ikatTab(); ikatAtas(); viewPkg(document.getElementById("pkg")); return; }
+    if (S.tab === "rekap") { a.innerHTML = h + '<div id="rekap" class="list"></div>'; ikatTab(); ikatAtas(); viewRekap(document.getElementById("rekap")); return; }
     if (S.tab === "psn") { a.innerHTML = h + '<div id="psn" class="list"></div>'; ikatTab(); ikatAtas(); viewPesanan(document.getElementById("psn")); return; }
     if (S.tab === "kas") { a.innerHTML = h + '<div id="kas" class="list"></div>'; ikatTab(); ikatAtas(); viewKas(document.getElementById("kas")); return; }
     if (S.tab === "lap" && owner) { a.innerHTML = h + '<div id="lap" class="list"></div>'; ikatTab(); ikatAtas(); viewLaporan(document.getElementById("lap")); return; }
@@ -317,7 +325,7 @@
     return h;
   }
   function ikatTab() {
-    ["pagi", "sisa", "pkg", "produk", "psn", "kas", "absen", "lap", "kelola"].forEach(function (t) { var b = document.getElementById("t-" + t); if (b) b.onclick = function () { if (S.tab === t) return; S.tab = t; animasi(); render(); }; });
+    ["pagi", "sisa", "rekap", "pkg", "produk", "psn", "kas", "absen", "lap", "kelola"].forEach(function (t) { var b = document.getElementById("t-" + t); if (b) b.onclick = function () { if (S.tab === t) return; S.tab = t; animasi(); render(); }; });
   }
 
   /* ---------- Packaging ---------- */
@@ -552,6 +560,37 @@
     };
     box.querySelector("#lp-prev").onclick = function () { lompat(-1); }; box.querySelector("#lp-next").onclick = function () { lompat(1); };
     box.querySelector("#lp-muat").onclick = function () { LP.data = null; muatLaporan(); };
+  }
+
+  /* ---------- Rekap harian: semua mitra dalam satu tabel, untuk cek yang belum diinput ---------- */
+  var RK = { f: "" };
+  function statusRekap(x) {
+    if (!x.kirim && !x.saldo) return ["off", "Tidak setor"];
+    if (x.kirim && x.sisa == null) return ["bad", "Belum isi sisa"];
+    var c = hitung(x);
+    if (x.tipe === "transfer") return x.status === "Lunas Transfer" ? ["ok", "Ditransfer ✓"] : c.bayar > 0 ? ["tr", "Transfer"] : ["ok", "Tidak ada"];
+    if (x.status === "Lunas Cash") return ["ok", c.bayar < 0 ? "Lunas kurang ✓" : "Dibayar ✓"];
+    if (x.status === "Belum Bayar") return ["wt", c.bayar < 0 ? "Potong besok" : "Ditahan"];
+    if (c.bayar < 0) return ["wt", "Kurang bayar"];
+    if (c.bayar > 0) return ["wt", "Belum dibayar"];
+    return ["ok", "Tidak ada"];
+  }
+  function viewRekap(box) {
+    var L = S.data.mitra.map(function (x) { return { x: x, s: statusRekap(x), c: hitung(x) }; }), n = {};
+    L.forEach(function (t) { n[t.s[0]] = (n[t.s[0]] || 0) + 1; });
+    var aktif = L.filter(function (t) { return t.s[0] !== "off"; });
+    var f = RK.f, tampil = (f === "off" ? L.filter(function (t) { return t.s[0] === "off"; }) : aktif.filter(function (t) { return !f || t.s[0] === f || f === "wt" && t.s[0] === "tr"; }));
+    var h = '<div class="rk-sum"><div><b>' + aktif.length + '</b><small>setor</small></div><div class="bad"><b>' + (n.bad || 0) + '</b><small>belum isi sisa</small></div><div class="wt"><b>' + ((n.wt || 0) + (n.tr || 0)) + '</b><small>belum dibayar</small></div></div>' +
+      '<div class="who-k rk-f">' + [["", "Semua", aktif.length], ["bad", "Belum isi sisa", n.bad || 0], ["wt", "Belum dibayar", (n.wt || 0) + (n.tr || 0)], ["ok", "Beres", n.ok || 0], ["off", "Tidak setor", n.off || 0]].map(function (z) {
+        return '<button type="button" data-rf="' + z[0] + '" class="' + (f === z[0] ? "on" : "") + '">' + z[1] + ' <span class="rk-n ' + z[0] + '">' + z[2] + '</span></button>'; }).join("") + '</div>';
+    if (!tampil.length) h += '<p class="hint">' + (f === "bad" ? "Semua sisa sudah diisi ✓" : f === "wt" ? "Semua sudah dibayar ✓" : "Tidak ada.") + '</p>';
+    else h += '<div class="rk-tab"><table><thead><tr><th>Mitra</th><th>Kirim</th><th>Sisa</th><th>Laku</th><th>Bayar</th><th>Status</th></tr></thead><tbody>' + tampil.map(function (t) {
+      var x = t.x, laku = t.c.laku;
+      return '<tr class="' + t.s[0] + '"><td><button type="button" class="rk-nm" data-rn="' + esc(x.nama) + '">' + esc(x.nama) + '</button></td><td>' + (x.kirim == null ? "–" : x.kirim) + '</td><td class="' + (t.s[0] === "bad" ? "kosong" : "") + '">' + (x.kirim && x.sisa == null ? "?" : x.sisa == null ? "–" : x.sisa) + '</td><td>' + (laku == null ? "–" : laku) + '</td><td>' + (laku == null && x.kirim ? "–" : (t.c.bayar < 0 ? "− " : "") + Math.abs(t.c.bayar).toLocaleString("id-ID")) + '</td><td><span class="tag rk-' + t.s[0] + '">' + t.s[1] + '</span></td></tr>';
+    }).join("") + '</tbody></table></div><p class="hint">Geser tabel ke samping kalau terpotong. Pencet nama mitra untuk langsung mengisi.</p>';
+    box.innerHTML = h;
+    box.querySelectorAll("[data-rf]").forEach(function (b) { b.onclick = function () { RK.f = b.dataset.rf; render(); }; });
+    box.querySelectorAll("[data-rn]").forEach(function (b) { b.onclick = function () { var x = S.data.mitra.filter(function (m) { return m.nama === b.dataset.rn; })[0]; S.tab = x && !x.kirim ? "pagi" : "sisa"; S.q = b.dataset.rn; animasi(); render(); }; });
   }
 
   /* ---------- Stok kresek (di tab Pack) ---------- */

@@ -284,3 +284,23 @@ details.m summary b::after{content:" ▾";color:var(--muted)}
 .k-link{flex-direction:column;align-items:flex-start;gap:6px}
 .k-link b{font-size:13px;word-break:break-all}
 .seg3.s4{grid-template-columns:repeat(4,1fr)}.seg3.s4 button{font-size:12.5px}
+.calc .r.tot.minus span:last-child{color:#E81014}
+/* rekap harian */
+.rk-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.rk-sum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+.rk-sum b{display:block;font-family:var(--fd);font-size:24px;font-variant-numeric:tabular-nums}
+.rk-sum small{color:var(--muted);font-size:11.5px}
+.rk-sum .bad b{color:#E81014}.rk-sum .wt b{color:var(--warn)}
+.rk-f button{font-size:12.5px;padding:6px 10px}
+.rk-n{display:inline-block;min-width:18px;text-align:center;border-radius:99px;font-size:11px;padding:0 5px;background:var(--line);color:var(--ink)}
+.rk-n.bad{background:#E81014;color:#fff}.rk-n.wt{background:var(--warn);color:#fff}.rk-n.ok{background:var(--ok);color:#fff}
+.rk-tab{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.rk-tab table{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;min-width:100%}
+.rk-tab th,.rk-tab td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.rk-tab th:first-child,.rk-tab td:first-child{text-align:left;position:sticky;left:0;background:var(--card);max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+.rk-tab th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.rk-tab tr.bad td:first-child{box-shadow:inset 3px 0 0 #E81014}.rk-tab tr.wt td:first-child,.rk-tab tr.tr td:first-child{box-shadow:inset 3px 0 0 var(--warn)}.rk-tab tr.ok td:first-child{box-shadow:inset 3px 0 0 var(--ok)}
+.rk-tab td.kosong{color:#E81014;font-weight:700}
+.rk-nm{all:unset;cursor:pointer;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:block}
+.rk-nm:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.tag.rk-bad{background:var(--leaf-soft);color:#E81014}.tag.rk-wt{background:var(--warn-soft);color:var(--warn)}.tag.rk-ok{background:#E3F2E8;color:#1f7a43}.tag.rk-tr{background:var(--tr);color:var(--tr-ink)}.tag.rk-off{background:var(--line);color:var(--muted)}
