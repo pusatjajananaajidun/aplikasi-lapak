@@ -304,3 +304,61 @@ details.m summary b::after{content:" ▾";color:var(--muted)}
 .rk-nm{all:unset;cursor:pointer;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:block}
 .rk-nm:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
 .tag.rk-bad{background:var(--leaf-soft);color:#E81014}.tag.rk-wt{background:var(--warn-soft);color:var(--warn)}.tag.rk-ok{background:#E3F2E8;color:#1f7a43}.tag.rk-tr{background:var(--tr);color:var(--tr-ink)}.tag.rk-off{background:var(--line);color:var(--muted)}
+
+/* ===== Tampilan baru (panduan UI/UX Pro Max): Swiss minimal, huruf Plus Jakarta Sans, header ringkas, navigasi bawah ===== */
+:root{--fd:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;--fb:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;--bg:#F6F4F3;--line:#ECE5E4;--ink:#1C1415;--muted:#6E6162}
+@media (prefers-color-scheme: dark){:root{--bg:#121011;--card:#1C1819;--line:#2E2728;--ink:#F3ECEC;--muted:#A99C9D}}
+body{font-family:var(--fb);padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+/* huruf: tanpa kapital paksa, tebal secukupnya */
+h1,.mh b,.m > b,.pin h1,.tab,.pay,.tf-drop b,.lp-hero b,.lp-tiles b,.kr-row .n b,.calc .r.tot span:last-child,.lbl-k,.nav-k b,.who-k button,.mh b.big,.m.grup .mh b{font-family:var(--fd);text-transform:none;letter-spacing:-.005em}
+.mh b,.m > b{font-weight:700;font-size:16px}
+.pay{font-size:15px;font-weight:700;letter-spacing:0}
+.calc .r.tot span:last-child{font-weight:800;font-size:20px}
+.lbl-k{font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:11.5px}
+/* header ringkas dengan logo */
+.hdr{display:flex;align-items:center;gap:10px;background:#E81014;color:#fff;border-radius:16px;padding:8px 8px 8px 12px;position:sticky;top:max(6px,env(safe-area-inset-top,0px));z-index:5;box-shadow:0 6px 18px -10px rgba(120,10,12,.45)}
+.hdr img{height:30px;width:auto;flex:none}
+.hdr .who{flex:1;min-width:0;line-height:1.25;border-left:1px solid rgba(255,255,255,.3);padding-left:10px}
+.hdr .who b{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr .who small{font-size:12px;opacity:.9}
+.hb{width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;flex:none}
+.hb:active{transform:scale(.94)}
+.hb svg,.bnav svg,.mi svg,.datepick svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.subbar{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:40px}
+.subbar .sync{flex:1;min-width:0;font-size:13px;padding:0 2px}
+.subbar .sync.wait{padding:6px 10px}
+.subbar .datepick{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 8px;height:40px;color:var(--muted);margin:0}
+.subbar .datepick input{border:0;background:none;font:inherit;font-size:13.5px;color:var(--ink);padding:0;width:auto}
+.tabs{display:none}
+/* navigasi bawah 5 tombol */
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding:4px max(6px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-right,0px));box-shadow:0 -8px 24px -18px rgba(0,0,0,.35)}
+.bnav button{border:0;background:none;font:inherit;font-size:11.5px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;border-radius:12px;position:relative;max-width:120px;margin:0 auto;width:100%}
+.bnav button.on{color:#E81014}
+.bnav button.on::before{content:"";position:absolute;top:0;width:28px;height:3px;border-radius:99px;background:#E81014}
+.bnav .nb{position:absolute;top:6px;left:calc(50% + 6px);background:#E81014;color:#fff;font-size:10px;font-weight:700;border-radius:99px;padding:0 5px;line-height:16px}
+/* lembar "Lainnya" */
+.lain{position:fixed;inset:0;z-index:15;pointer-events:none}
+.lain .scrim{position:absolute;inset:0;background:rgba(20,10,10,.35);opacity:0;transition:opacity .2s}
+.lain .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:22px 22px 0 0;padding:10px max(16px,env(safe-area-inset-left,0px)) calc(84px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:10px;transform:translateY(105%);transition:transform .25s cubic-bezier(.22,1,.36,1);max-width:640px;margin:0 auto}
+.lain.buka{pointer-events:auto}.lain.buka .scrim{opacity:1}.lain.buka .sheet{transform:none}
+.lain .grab{width:40px;height:4px;background:var(--line);border-radius:99px;margin:0 auto}
+.lain .sheet > b{font-size:15px}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mi{border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:5px;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);min-height:84px}
+.mi svg{width:22px;height:22px;color:#E81014}
+.mi small{color:var(--muted);font-weight:500;font-size:11px;text-align:center}
+.mi.on{border-color:#E81014;background:var(--leaf-soft)}
+.mi:active{transform:scale(.97)}
+/* setoran pagi: satu baris padat per mitra */
+#list .m.rp{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px}
+#list .m.rp .nm{min-width:0}
+#list .m.rp .nm b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list .m.rp .nm small{color:var(--muted);font-size:12.5px}
+#list .m.rp .step{display:grid;grid-template-columns:44px 56px 44px;gap:4px;margin:0}
+#list .m.rp .step button,#list .m.rp .step input{height:44px}
+/* kartu & tombol: merah cuma untuk aksi utama */
+.m{border-radius:14px}
+.seg3 button.on{background:var(--ink);color:var(--bg)}
+.who-k button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.rk-f button.on .rk-n{background:rgba(255,255,255,.25);color:inherit}
+@media (min-width:700px){.bnav{left:50%;right:auto;width:560px;transform:translateX(-50%);border:1px solid var(--line);border-radius:18px 18px 0 0}}

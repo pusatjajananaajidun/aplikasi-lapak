@@ -9,6 +9,10 @@ Aplikasi web untuk lapak Pasir Koja:
 - **Data tetap di Google Sheets.** Repository ini cuma berisi tampilan aplikasi dan kode penghubung, tanpa data mitra atau uang.
 - **Bisa dipakai saat sinyal putus.** Input disimpan dulu di HP dan terkirim sendiri waktu sinyal kembali.
 
+## Tampilan
+
+Huruf Plus Jakarta Sans, header merah ringkas dengan logo, navigasi 5 tombol di bawah (**Pagi · Sisa · Rekap · Kas · Lainnya**). Menu lain (Packaging, Produk, Pesanan, Absen, Laporan untuk owner, Kelola, Link) ada di lembar **Lainnya**. Disusun mengikuti skill `ui-ux-pro-max` (`.claude/skills/`).
+
 ## Isi repository
 
 | File | Fungsi |

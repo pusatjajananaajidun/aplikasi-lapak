@@ -154,8 +154,9 @@
   /* ---------- Tampilan: aplikasi ---------- */
   function rowPagi(x) {
     var d = document.createElement("div"); d.className = "m" + (x.kirim ? " done" : "");
-    d.innerHTML = '<div class="mh"><span><b>' + esc(x.nama) + '</b><small class="hint uk">' + (x.ukuran ? esc(x.ukuran) + " · " : "") + 'setor ' + rp(x.harga) + '/pcs</small></span>' + (x.tipe === "transfer" ? '<span class="tag tr">Transfer</span>' : '') + '</div>' +
-      '<div class="step"><span>Kirim</span><button type="button" aria-label="Kurangi">−</button>' + kotak(x.kirim, "Kirim " + x.nama) + '<button type="button" aria-label="Tambah">+</button></div>';
+    d.className += " rp";
+    d.innerHTML = '<div class="nm"><b>' + esc(x.nama) + '</b><small>' + (x.ukuran ? esc(x.ukuran) + " · " : "") + rp(x.harga) + (x.tipe === "transfer" ? ' · <span class="tag tr">Transfer</span>' : '') + '</small></div>' +
+      '<div class="step"><button type="button" aria-label="Kurangi">−</button>' + kotak(x.kirim, "Kirim " + x.nama) + '<button type="button" aria-label="Tambah">+</button></div>';
     var b = d.querySelectorAll(".step button"), v = function () { return x.kirim || 0; };
     b[0].onclick = function () { if (v() > 0) catat(x, "kirim", v() - 1); };
     b[1].onclick = function () { catat(x, "kirim", v() + 1); };
@@ -242,27 +243,23 @@
     var D = S.data, owner = S.sesi.peran === "owner";
     var n = S.antre.length;
     var sync = n ? n + " data belum terkirim" + (S.offline ? " · terkirim sendiri waktu sinyal kembali" : " · mengirim…")
-                 : S.offline ? "Sinyal putus · input tetap bisa" : S.muat ? "Memuat data…" : "Semua data sudah terkirim";
-    var h = '<div class="band"><img src="logo-putih.png" alt="Pusat Jajanan Aa Jidun"><div class="who"><b>Halo, ' + esc(S.sesi.nama) + '</b><small>' + (D ? esc(D.sheet) + (D.kresek ? " · tutup buku" : "") : "Lapak Pasir Koja") + '</small>' +
-      '<div class="act"><button type="button" class="btn-s" id="muat" aria-label="Muat ulang">↻</button><button type="button" class="btn-s" id="keluar">Keluar</button></div></div></div>';
-    if (D) h += '<label class="datepick">Tanggal <input type="date" id="tgl" value="' + D.tanggal + '"></label>';
+                 : S.offline ? "Sinyal putus · input tetap bisa" : S.muat ? "Memuat data…" : "Semua terkirim";
+    // Header ringkas (logo + sapaan + status kirim), navigasi 5 tombol di bawah, menu lain di lembar "Lainnya"
+    var ic = function (n) { return '<svg aria-hidden="true"><use href="#i-' + n + '"/></svg>'; };
+    var h = '<header class="hdr"><img src="logo-putih.png" alt="Pusat Jajanan Aa Jidun"><div class="who"><b>Halo, ' + esc(S.sesi.nama) + '</b><small>' + (D ? esc(D.sheet) + (D.kresek ? " · tutup buku" : "") : "Lapak Pasir Koja") + '</small></div>' +
+      '<button type="button" class="hb" id="muat" aria-label="Muat ulang">' + ic("refresh") + '</button><button type="button" class="hb" id="keluar" aria-label="Keluar">' + ic("logout") + '</button></header>';
+    h += '<div class="subbar"><span class="sync' + (n || S.offline ? " wait" : "") + '"><i></i><span>' + sync + '</span></span>' + (D ? '<label class="datepick">' + ic("cal") + '<input type="date" id="tgl" value="' + D.tanggal + '" aria-label="Tanggal"></label>' : '') + '</div>';
     if (D && D.tanggal !== D.hariIni) h += '<div class="banner">Kamu sedang membuka tanggal ' + esc(D.sheet) + ', bukan hari ini.</div>';
-    h += '<div class="sync' + (n || S.offline ? " wait" : "") + '"><i></i><span>' + sync + '</span></div>';
     if (S.pesan) h += '<div class="banner">' + esc(S.pesan) + '</div>';
     if (!D) { a.innerHTML = h + (S.offline ? '<p class="hint">Belum ada data tersimpan di HP ini. Sambungkan internet dulu.</p>' : '<div class="list">' + kerangka(4) + '</div>'); ikatAtas(); return; }
-    h += '<div class="tabs" role="tablist"><button class="tab" role="tab" type="button" id="t-pagi" aria-selected="' + (S.tab === "pagi") + '">Setoran pagi</button>' +
-      '<button class="tab" role="tab" type="button" id="t-sisa" aria-selected="' + (S.tab === "sisa") + '">Sisa & bayar</button>' +
-      '<button class="tab" role="tab" type="button" id="t-rekap" aria-selected="' + (S.tab === "rekap") + '">Rekap</button>' +
-      '<button class="tab" role="tab" type="button" id="t-pkg" aria-selected="' + (S.tab === "pkg") + '">Packaging</button>' +
-      '<button class="tab" role="tab" type="button" id="t-produk" aria-selected="' + (S.tab === "produk") + '">Produk</button>' +
-      '<button class="tab" role="tab" type="button" id="t-psn" aria-selected="' + (S.tab === "psn") + '">Pesanan</button>' +
-      '<button class="tab" role="tab" type="button" id="t-kas" aria-selected="' + (S.tab === "kas") + '">Kas</button>' +
-      '<button class="tab" role="tab" type="button" id="t-absen" aria-selected="' + (S.tab === "absen") + '">Absen</button>' +
-      (owner ? '<button class="tab" role="tab" type="button" id="t-lap" aria-selected="' + (S.tab === "lap") + '">Laporan</button>' : '') +
-      '<button class="tab" role="tab" type="button" id="t-kelola" aria-selected="' + (S.tab === "kelola") + '">Kelola</button></div>';
-    // Semua petugas punya akses sama (7 tab), owner tambah Laporan; 2 baris, label dipendekkan supaya muat di layar HP
-    h = h.replace('<div class="tabs" role="tablist">', '<div class="tabs t8" role="tablist">');
-    h = h.replace(">Setoran pagi<", ">Pagi<").replace(">Sisa & bayar<", ">Sisa<").replace(">Packaging<", ">Pack<");
+    var UTAMA = [["pagi", "Pagi", "sun"], ["sisa", "Sisa", "coins"], ["rekap", "Rekap", "table"], ["kas", "Kas", "wallet"]];
+    var LAIN = [["pkg", "Packaging", "box", "stok · kresek"], ["produk", "Produk", "tag", "katalog · WA"], ["psn", "Pesanan", "clip", "pembeli"], ["absen", "Absen", "cal", "gaji"]]
+      .concat(owner ? [["lap", "Laporan", "chart", "khusus owner"]] : []).concat([["kelola", "Kelola", "gear", "mitra · harga"], ["link", "Link", "link", "laporan mitra"]]);
+    var diLain = !UTAMA.some(function (u) { return u[0] === S.tab; }), belum = S.data.mitra.filter(function (x) { return x.kirim && x.sisa == null; }).length;
+    h += '<nav class="bnav" aria-label="Menu utama">' + UTAMA.map(function (u) { return '<button type="button" id="t-' + u[0] + '" class="' + (S.tab === u[0] ? "on" : "") + '"' + (S.tab === u[0] ? ' aria-current="page"' : '') + '>' + ic(u[2]) + u[1] + (u[0] === "rekap" && belum ? '<span class="nb">' + belum + '</span>' : '') + '</button>'; }).join("") +
+      '<button type="button" id="t-lain" class="' + (diLain || S.lainnya ? "on" : "") + '" aria-expanded="' + !!S.lainnya + '">' + ic("grid") + 'Lainnya</button></nav>' +
+      '<div class="lain' + (S.lainnya ? " buka" : "") + '"><div class="scrim" id="lain-tutup"></div><div class="sheet" role="dialog" aria-label="Menu lainnya"><div class="grab"></div><b>Menu lainnya</b><div class="mgrid">' +
+      LAIN.map(function (l) { return '<button type="button" id="t-' + l[0] + '" class="mi' + (S.tab === l[0] || l[0] === "link" && S.tab === "kelola" && K.sub === "link" ? " on" : "") + '">' + ic(l[2]) + l[1] + '<small>' + l[3] + '</small></button>'; }).join("") + '</div></div></div>';
     if (S.tab === "pkg") { a.innerHTML = h + '<div id="pkg" class="list"></div>'; ikatTab(); ikatAtas(); viewPkg(document.getElementById("pkg")); return; }
     if (S.tab === "rekap") { a.innerHTML = h + '<div id="rekap" class="list"></div>'; ikatTab(); ikatAtas(); viewRekap(document.getElementById("rekap")); return; }
     if (S.tab === "psn") { a.innerHTML = h + '<div id="psn" class="list"></div>'; ikatTab(); ikatAtas(); viewPesanan(document.getElementById("psn")); return; }
@@ -325,7 +322,17 @@
     return h;
   }
   function ikatTab() {
-    ["pagi", "sisa", "rekap", "pkg", "produk", "psn", "kas", "absen", "lap", "kelola"].forEach(function (t) { var b = document.getElementById("t-" + t); if (b) b.onclick = function () { if (S.tab === t) return; S.tab = t; animasi(); render(); }; });
+    ["pagi", "sisa", "rekap", "pkg", "produk", "psn", "kas", "absen", "lap", "kelola", "link"].forEach(function (t) {
+      var b = document.getElementById("t-" + t);
+      if (b) b.onclick = function () {
+        S.lainnya = false;
+        if (t === "link") { K.sub = "link"; K.edit = null; t = "kelola"; } else if (t === "kelola" && K.sub === "link") K.sub = "mitra";
+        if (S.tab !== t) { S.tab = t; animasi(); window.scrollTo(0, 0); }
+        render();
+      };
+    });
+    var l = document.getElementById("t-lain"); if (l) l.onclick = function () { S.lainnya = !S.lainnya; render(); };
+    var c = document.getElementById("lain-tutup"); if (c) c.onclick = function () { S.lainnya = false; render(); };
   }
 
   /* ---------- Packaging ---------- */

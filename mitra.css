@@ -79,3 +79,11 @@ header.band p{color:#fff;opacity:.9}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
 @media (hover:hover) and (pointer:fine){.wk:hover{border-color:#E81014}}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* huruf baru: Plus Jakarta Sans, tanpa kapital paksa */
+:root{--fd:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;--f:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif}
+header.band h1,.tab,.err h1,.nav b,.sum b{text-transform:none;letter-spacing:-.005em}
+header.band{padding:10px 14px}
+header.band img{height:34px}
+header.band h1{font-size:19px;font-weight:700}
+.tab[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.sum b{font-weight:800}

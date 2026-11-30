@@ -25,6 +25,8 @@ const srv = http.createServer((req, res) => {
 });
 
 (async () => {
+  // Menu selain Pagi/Sisa/Rekap/Kas ada di lembar "Lainnya"
+  const buka = async (p, id) => { if (!['#t-pagi', '#t-sisa', '#t-rekap', '#t-kas'].includes(id)) await p.click('#t-lain'); await p.click(id); };
   await new Promise(r => srv.listen(0, r));
   const url = 'http://localhost:' + srv.address().port + '/';
   const b = await chromium.launch();
@@ -75,7 +77,7 @@ const srv = http.createServer((req, res) => {
   if (tr) assert.strictEqual(await p.locator('#list .m').filter({ hasText: 'Teh Dini' }).locator('.pay').count(), 0);
 
   // Packaging: Pa Yoga ambil 3 pack Sumo 500, potong setoran besok
-  await p.click('#t-pkg');
+  await buka(p, '#t-pkg');
   await p.fill('#pk-q', 'yog');
   await p.click('[data-pm="4"]');
   assert.ok((await p.innerText('#pkg')).includes('Ganti'), 'mitra terpilih lewat pencarian');
@@ -98,7 +100,7 @@ const srv = http.createServer((req, res) => {
   await p.click('#t-sisa');
   const tYoga = (await baris().innerText()).toLowerCase();
   assert.ok(tYoga.includes('packaging diambil pagi') && tYoga.includes('rp 188.000'), tYoga);
-  await p.click('#t-pkg');
+  await buka(p, '#t-pkg');
   // Rama boleh input stok masuk
   await p.selectOption('#st-barang', 'Freshware Thinwall 500 ml');
   const sm = p.locator('#st-step input'); await sm.fill('10'); await sm.press('Enter');
@@ -114,7 +116,7 @@ const srv = http.createServer((req, res) => {
   await p.screenshot({ path: path.join(__dirname, 'layar-packaging.png'), fullPage: true });
 
   // Katalog produk: petugas cari "katsu", buka mitranya, tambah produk dengan peringatan mirip
-  await p.click('#t-produk');
+  await buka(p, '#t-produk');
   await p.waitForSelector('#pr-q', { timeout: 5000 });
   await p.fill('#pr-q', 'katsu');
   await p.waitForSelector('[data-pm="Ibu Risma"]');
@@ -147,7 +149,7 @@ const srv = http.createServer((req, res) => {
   await p.screenshot({ path: path.join(__dirname, 'layar-kas.png'), fullPage: true });
 
   // Pesanan: Rama catat pesanan Bu Ani (risol dari katalog + produk manual), DP otomatis 50%
-  await p.click('#t-psn');
+  await buka(p, '#t-psn');
   await p.waitForSelector('#ps-baru', { timeout: 5000 });
   await p.click('#ps-baru');
   await p.fill('#pf2-nm', 'Bu Ani'); await p.fill('#pf2-wa', '0813 2244 5566');
@@ -173,7 +175,7 @@ const srv = http.createServer((req, res) => {
   await p.click('[data-pf2="s"]'); await p.waitForTimeout(300);
   await p.screenshot({ path: path.join(__dirname, 'layar-pesanan.png'), fullPage: true });
   // Stok kresek di tab Pack
-  await p.click('#t-pkg');
+  await buka(p, '#t-pkg');
   await p.waitForSelector('.kr-row', { timeout: 5000 });
   await p.fill('[data-kh="18"]', '7,5'); await p.click('#kr-hitung');
   await p.waitForSelector('text=7,5 pak', { timeout: 5000 });
@@ -200,7 +202,7 @@ const srv = http.createServer((req, res) => {
   assert.strictEqual(jum.cell(151, 3).v, 'Sudah Ditransfer', 'C151 otomatis');
   assert.ok((await p.innerText('#tf')).includes('1 dari 1 sudah'));
   await p.screenshot({ path: path.join(__dirname, 'layar-transfer.png'), fullPage: true });
-  await p.click('#t-kelola');
+  await buka(p, '#t-kelola');
   await p.waitForSelector('#k-baru');
   await p.click('#k-baru');
   await p.selectOption('#k-sp', 'Teh'); await p.fill('#k-pg', 'Sari'); await p.fill('#k-pr', 'Lumpia');
@@ -240,7 +242,7 @@ const srv = http.createServer((req, res) => {
   assert.strictEqual(jum.cell(6, 14).v, 'Lunas Transfer'); assert.strictEqual(jum.cell(8, 14).v, 'Lunas Transfer', 'dua produk sekali centang');
 
   // Absen: owner centang Teh Indah masuk tanggal 1 & 2, libur tanggal 3, lalu ambil gaji
-  await p.click('#t-absen');
+  await buka(p, '#t-absen');
   await p.waitForSelector('[data-at="2026-12-01"]', { timeout: 5000 });
   const tunggu = () => p.waitForTimeout(400);
   await p.click('[data-at="2026-12-01"]'); await tunggu();
@@ -256,7 +258,7 @@ const srv = http.createServer((req, res) => {
   await p.screenshot({ path: path.join(__dirname, 'layar-absen.png'), fullPage: true });
 
   // Laporan owner
-  await p.click('#t-lap');
+  await buka(p, '#t-lap');
   await p.waitForSelector('.lp-hero', { timeout: 10000 });
   const lap1 = (await p.innerText('#lap')).toLowerCase();
   assert.ok(lap1.includes('omset') && lap1.includes('cek kas') && lap1.includes('rincian profit'), lap1);
