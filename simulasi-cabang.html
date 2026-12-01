@@ -111,11 +111,9 @@ li{margin:3px 0}
   <div class="row2">
     <label>Hari buka per bulan<input id="hari" inputmode="numeric" value="26"></label>
     <label>Biaya A per hari (sewa, bensin, dll.)<input id="biayaA" inputmode="numeric" value="20.000"></label>
-    <label>Kresek: modal per lembar<input id="krM" inputmode="numeric" value="125"></label>
-    <label>Kresek: dijual ke A per lembar<input id="krJ" inputmode="numeric" value="150"></label>
   </div>
   <div class="calc" id="bulan"></div>
-  <div class="note i">Harga kresek ke A dan biaya A cuma contoh, <b>belum diputuskan</b>. Harga paket branding juga belum masuk hitungan.</div>
+  <div class="note i">Biaya A cuma contoh. Kresek <b>bukan untung</b>: iuran kresek mitra untuk barang yang laku di cabang diteruskan utuh ke A untuk beli kresek. Harga paket branding belum masuk hitungan.</div>
 </div>
 
 <div class="card">
@@ -127,12 +125,12 @@ li{margin:3px 0}
 </main>
 <script>
 (function () {
-  var JUAL = 10000, BELI_A = 9000;
+  var JUAL = 10000, BELI_A = 9000, KRESEK = { 15: 65, 18: 85, 24: 125, 26: 155 }; // harga per lembar, sama dengan aplikasi
   var DASAR = [
-    { nama: "Bu Ani (Nasi)", pusat: 9000, cabang: 8500 },
-    { nama: "Pa Budi (Risol)", pusat: 8000, cabang: 8000 },
-    { nama: "Bu Cici (Kue)", pusat: 8500, cabang: 8500 },
-    { nama: "Pa Dedi (Rujak)", pusat: 9000, cabang: 8500 }
+    { nama: "Bu Ani (Nasi)", pusat: 9000, cabang: 8500, kr: 24 },
+    { nama: "Pa Budi (Risol)", pusat: 8000, cabang: 8000, kr: 18 },
+    { nama: "Bu Cici (Kue)", pusat: 8500, cabang: 8500, kr: 15 },
+    { nama: "Pa Dedi (Rujak)", pusat: 9000, cabang: 8500, kr: 26 }
   ];
   // [bawa, sisa, basi, rusak] per mitra
   var PRESET = {
@@ -141,7 +139,7 @@ li{margin:3px 0}
     "Sepi": [[15, 8, 0, 0], [20, 11, 0, 0], [10, 6, 0, 0], [8, 5, 0, 0]],
     "Ada masalah": [[15, 3, 2, 0], [20, 4, 0, 2], [10, 2, 1, 0], [8, 1, 0, 1]]
   };
-  var M = DASAR.map(function (d) { return { nama: d.nama, pusat: d.pusat, cabang: d.cabang, bawa: 0, sisa: 0, basi: 0, rusak: 0 }; });
+  var M = DASAR.map(function (d) { return { nama: d.nama, pusat: d.pusat, cabang: d.cabang, kr: d.kr, bawa: 0, sisa: 0, basi: 0, rusak: 0 }; });
   var aktif = "Hari biasa";
   var $ = function (id) { return document.getElementById(id); };
   var rp = function (n) { return (n < 0 ? "−Rp " : "Rp ") + Math.abs(Math.round(n)).toLocaleString("id-ID"); };
@@ -157,7 +155,8 @@ li{margin:3px 0}
       jual: jual, sisa: sisa, sisaBalik: sisaBalik, basi: basi, rusak: rusak, dibayar: dibayar,
       omzetA: jual * JUAL, setorA: dibayar * BELI_A, untungA: jual * JUAL - dibayar * BELI_A,
       mitra: dibayar * m.cabang, untungOwner: dibayar * (BELI_A - m.cabang),
-      rugiMitraBasi: basi * m.cabang
+      rugiMitraBasi: basi * m.cabang,
+      kresek: dibayar * KRESEK[m.kr]   // iuran kresek mitra untuk barang cabang, diteruskan utuh ke A
     };
   }
   window.__hitungCabang = hitung; // untuk uji coba
@@ -188,7 +187,7 @@ li{margin:3px 0}
   }
 
   function hasil() {
-    var telat = $("telat").checked, T = { jual: 0, omzetA: 0, setorA: 0, untungA: 0, mitra: 0, untungOwner: 0, sisaBalik: 0, basi: 0, rusak: 0, rugiMitraBasi: 0, bawa: 0, sisa: 0 };
+    var telat = $("telat").checked, T = { jual: 0, omzetA: 0, setorA: 0, untungA: 0, mitra: 0, untungOwner: 0, sisaBalik: 0, basi: 0, rusak: 0, rugiMitraBasi: 0, bawa: 0, sisa: 0, kresek: 0 };
     document.querySelectorAll("#preset button").forEach(function (b) { b.classList.toggle("on", b.dataset.p === aktif); });
     M.forEach(function (m, i) {
       var c = hitung(m, telat);
@@ -196,6 +195,7 @@ li{margin:3px 0}
       var h = '<div class="r"><span>Terjual ' + c.jual + ' pcs' + (c.rusak ? ' + rusak ' + c.rusak : '') + (telat && c.sisa ? ' + sisa telat ' + c.sisa : '') + '</span><span>dibayar ' + c.dibayar + ' pcs</span></div>' +
         '<div class="r"><span>A setor ke kamu (9rb × ' + c.dibayar + ')</span><span>' + rp(c.setorA) + '</span></div>' +
         '<div class="r"><span>Kamu bayar mitra (' + (m.cabang / 1000).toLocaleString("id-ID") + 'rb × ' + c.dibayar + ')</span><span>' + rp(c.mitra) + '</span></div>' +
+        '<div class="r"><span>Uang kresek diteruskan ke A (uk ' + m.kr + ' · Rp' + KRESEK[m.kr] + ' × ' + c.dibayar + ')</span><span>' + rp(c.kresek) + '</span></div>' +
         '<div class="r tot"><span>Untung kamu</span><span class="' + (c.untungOwner > 0 ? "pos" : "") + '">' + rp(c.untungOwner) + '</span></div>';
       if (c.sisaBalik) h += '<div class="r"><span class="muted">Sisa ' + c.sisaBalik + ' pcs dikembalikan ke mitra</span><span></span></div>';
       if (m.cabang === 9000) h += '<div class="note w">Harga cabang 9rb sama dengan harga ke A, jadi <b>kamu tidak untung apa-apa</b>. Sesuai aturan, harga cabang minimal 8,5rb harus dinegosiasikan dulu dengan mitra.</div>';
@@ -217,31 +217,28 @@ li{margin:3px 0}
       (T.basi ? '<div class="r"><span>Basi (rugi mitra)</span><span class="neg">' + T.basi + ' pcs · ' + rp(-T.rugiMitraBasi) + '</span></div>' : '') +
       (T.rusak ? '<div class="r"><span>Rusak (ditanggung A)</span><span class="neg">' + T.rusak + ' pcs · ' + rp(-T.rusak * BELI_A) + '</span></div>' : '') +
       (telat && T.sisa ? '<div class="r"><span>Sisa telat dianggap laku (A bayar)</span><span class="neg">' + T.sisa + ' pcs · ' + rp(-T.sisa * BELI_A) + '</span></div>' : '') +
+      '<div class="r"><span>Uang kresek diteruskan ke A</span><span>' + rp(T.kresek) + '</span></div>' +
       '<div class="r tot"><span>Cek: A setor − bayar mitra = untung kamu</span><span>' + rp(T.setorA - T.mitra) + '</span></div>';
     bulan(T);
     pelajaran(T, telat);
   }
 
   function bulan(T) {
-    var hari = angka($("hari").value), biaya = angka($("biayaA").value), krM = angka($("krM").value), krJ = angka($("krJ").value);
-    var kresek = T.jual * hari, untungKr = kresek * (krJ - krM);
-    var ownerBln = T.untungOwner * hari + untungKr, aBln = (T.untungA - biaya - T.jual * krJ) * hari;
+    var hari = angka($("hari").value), biaya = angka($("biayaA").value), aHari = T.untungA - biaya, n = Math.max(hari, 1);
     $("bulan").innerHTML = '<table><thead><tr><th></th><th>Per hari</th><th>Sebulan</th></tr></thead><tbody>' +
-      '<tr><td>Untung kamu dari jajanan</td><td>' + rp(T.untungOwner) + '</td><td>' + rp(T.untungOwner * hari) + '</td></tr>' +
-      '<tr><td>Untung kamu dari kresek (' + T.jual + ' lembar/hari)</td><td>' + rp(untungKr / Math.max(hari, 1)) + '</td><td>' + rp(untungKr) + '</td></tr>' +
-      '<tr><th style="text-align:left;color:var(--red)">Total kamu</th><th style="color:var(--red)">' + rp(ownerBln / Math.max(hari, 1)) + '</th><th style="color:var(--red)">' + rp(ownerBln) + '</th></tr>' +
+      '<tr><th style="text-align:left;color:var(--red)">Untung kamu</th><th style="color:var(--red)">' + rp(T.untungOwner) + '</th><th style="color:var(--red)">' + rp(T.untungOwner * hari) + '</th></tr>' +
       '<tr><td>Untung A dari jajanan</td><td>' + rp(T.untungA) + '</td><td>' + rp(T.untungA * hari) + '</td></tr>' +
       '<tr><td>Biaya A (sewa, bensin)</td><td>' + rp(-biaya) + '</td><td>' + rp(-biaya * hari) + '</td></tr>' +
-      '<tr><td>A beli kresek</td><td>' + rp(-T.jual * krJ) + '</td><td>' + rp(-T.jual * krJ * hari) + '</td></tr>' +
-      '<tr><th style="text-align:left;color:var(--blue)">Sisa untuk A</th><th style="color:var(--blue)">' + rp(aBln / Math.max(hari, 1)) + '</th><th style="color:var(--blue)">' + rp(aBln) + '</th></tr>' +
-      '</tbody></table>' + (aBln <= 0 ? '<div class="note w">Dengan angka ini <b>A tidak dapat apa-apa atau rugi</b>. A tidak akan bertahan lama. Butuh lebih banyak barang laku, atau biaya A lebih kecil.</div>' : '');
+      '<tr><th style="text-align:left;color:var(--blue)">Sisa untuk A</th><th style="color:var(--blue)">' + rp(aHari) + '</th><th style="color:var(--blue)">' + rp(aHari * hari) + '</th></tr>' +
+      '<tr><td>Uang kresek ke A (titipan, habis untuk beli kresek)</td><td>' + rp(T.kresek) + '</td><td>' + rp(T.kresek * n) + '</td></tr>' +
+      '</tbody></table>' + (aHari <= 0 ? '<div class="note w">Dengan angka ini <b>A tidak dapat apa-apa atau rugi</b>. A tidak akan bertahan lama. Butuh lebih banyak barang laku, atau biaya A lebih kecil.</div>' : '');
   }
 
   function pelajaran(T, telat) {
-    var biaya = angka($("biayaA").value), krJ = angka($("krJ").value);
-    var impas = Math.ceil(biaya / Math.max(1, 1000 - krJ));
+    var biaya = angka($("biayaA").value);
+    var impas = Math.ceil(biaya / 1000);
     var L = [
-      "A untung <b>Rp " + (1000 - krJ).toLocaleString("id-ID") + " bersih per pcs terjual</b> (Rp 1.000 dikurangi kresek). Supaya biaya hariannya Rp " + biaya.toLocaleString("id-ID") + " tertutup, A harus menjual minimal <b>" + impas + " pcs per hari</b>.",
+      "A untung <b>Rp 1.000 per pcs terjual</b>. Kresek tidak mengurangi, karena uangnya diteruskan dari iuran mitra. Supaya biaya hariannya Rp " + biaya.toLocaleString("id-ID") + " tertutup, A harus menjual minimal <b>" + impas + " pcs per hari</b>.",
       "Untungmu ditentukan <b>harga cabang</b>: mitra 8rb memberi kamu Rp 1.000 per pcs, 8,5rb memberi Rp 500, 9rb memberi Rp 0.",
       "Sisa tidak merugikan kamu maupun A. Yang menanggung tetap mitra, sama seperti titipan di pusat.",
       "Basi merugikan mitra, jadi <b>foto wajib</b>. Tanpa foto, mitra bisa curiga A menyembunyikan barang.",
@@ -252,7 +249,7 @@ li{margin:3px 0}
   }
 
   $("telat").onchange = hasil;
-  ["hari", "biayaA", "krM", "krJ"].forEach(function (id) { $(id).oninput = hasil; $(id).onfocus = function () { this.select(); }; });
+  ["hari", "biayaA"].forEach(function (id) { $(id).oninput = hasil; $(id).onfocus = function () { this.select(); }; });
   pakai("Hari biasa");
 })();
 </script>
