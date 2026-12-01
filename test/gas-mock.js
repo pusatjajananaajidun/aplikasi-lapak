@@ -20,6 +20,7 @@ Sheet.prototype.getRange = function (a, b, n, m) {
     setValues: vs => { vs.forEach((row, i) => row.forEach((v, j) => Object.assign(sh.cell(r + i, c + j), { v, f: null }))); return rg; },
     setFontWeight: () => rg, setDataValidation: () => rg, clearContent: () => { for (let i = 0; i < n; i++) for (let j = 0; j < mm; j++) sh.cell(r + i, c + j).v = ''; return rg; },
     getFormulas: () => grid(x => x.f || ''),
+    getFormulasR1C1: () => grid(x => x.f || ''),
     getFormula: () => sh.cell(r, c).f || '', getFormulaR1C1: () => sh.cell(r, c).f || '', setFormulaR1C1: f => { Object.assign(sh.cell(r, c), { f }); return rg; },
     setFormulas: fs => fs.forEach((row, i) => row.forEach((f, j) => Object.assign(sh.cell(r + i, c + j), { f }))),
   };
@@ -92,4 +93,4 @@ vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(__dirname + '/../apps-script/Code.gs', 'utf8'), ctx);
 const post = o => ctx.doPost({ postData: { contents: JSON.stringify(o) } });
 
-module.exports = { ctx, lap, portal, post, Sheet, setNow, database };
+module.exports = { ctx, lap, lama, portal, post, Sheet, setNow, database };

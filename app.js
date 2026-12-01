@@ -380,7 +380,7 @@
       U.data.hari.forEach(function (hr, hi2) {
         h += '<div class="m u-hari"><div class="mh"><b>' + tglPanjang(hr.tanggal) + '</b>' + (hr.tanggal === hi ? '<span class="tag">hari ini</span>' : '') + '</div>';
         if (hr.kosong) h += '<p class="hint">File laporan untuk hari ini belum ada.</p>';
-        else if (!hr.rows.length) h += '<p class="hint">' + esc(U.nama) + ' tidak ada di daftar hari ini.</p>';
+        else if (!hr.rows.length) h += '<p class="hint">' + esc(U.nama) + ' belum ada di daftar minggu itu (lupa dicatat).</p><button type="button" class="btn-s" data-ut="' + hr.tanggal + '"' + (U.busy ? " disabled" : "") + '>+ Tambahkan ' + esc(U.nama) + ' ke daftar minggu itu</button>';
         hr.rows.forEach(function (x, j) {
           var laku = x.kirim != null && x.sisa != null ? Math.max(0, x.kirim - x.sisa) : null;
           if (x.kirim) T.kirim += x.kirim; if (laku) { T.laku += laku; T.hak += laku * x.harga; }
@@ -407,6 +407,16 @@
         else if (b.dataset.ur === "lalu") { U.dari = geserHari(awal, -7); U.sampai = geserHari(awal, -1); }
         else { U.dari = geserHari(hi, -6); U.sampai = hi; }
         muatUbah();
+      };
+    });
+    box.querySelectorAll("[data-ut]").forEach(function (b) {
+      b.onclick = function () {
+        U.busy = true; render();
+        api("kelolaTambahLama", { nama: U.nama, tanggal: b.dataset.ut }).then(function (res) {
+          U.busy = false; if (sesiHabis(res)) return;
+          toast(res.ok ? U.nama + " ditambahkan ke minggu itu. Sekarang isi masuk dan sisanya." : res.pesan);
+          if (res.ok) muatUbah(); else render();
+        }).catch(function () { U.busy = false; toast("Tidak ada sinyal. Coba lagi."); render(); });
       };
     });
     box.querySelectorAll("[data-uh]").forEach(function (inp) {
@@ -1358,6 +1368,7 @@
       D.mitra.forEach(function (m) { if (!m.kode) return; var o = orangDari(m.nama), kd = kodeOrang[o] || m.kode; kodeOrang[o] = kd; if (!grup[kd]) { grup[kd] = []; urut.push(kd); } grup[kd].push(m); });
       var tanpa = D.mitra.filter(function (m) { return !m.kode; });
       if (S.sesi.peran === "owner") h += '<a class="m" href="semua-link.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><b>Semua link (khusus owner) ›</b><p class="hint">Brand book, logo, simulasi cabang, contoh form pesanan, panduan, catatan ide: semua di satu halaman.</p></a>';
+      if (S.sesi.peran === "owner") h += '<a class="m" href="mitra.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><b>Laporan per mitra (khusus owner) ›</b><p class="hint">Tampilan laporan seperti yang dilihat mitra, bisa ganti-ganti mitra lewat kotak cari.</p></a>';
       h += '<div class="m"><b>Aplikasi petugas</b><p class="hint" style="word-break:break-all">' + esc(app) + '</p><div class="ps-act"><button type="button" class="btn-s" data-sl="' + esc(app) + '">Salin</button></div>' +
         '<p class="hint">Buka di HP petugas, lalu Tambah ke Layar Utama. Masuk pakai PIN masing-masing.</p></div>' +
         '<div class="m"><div class="mh"><b>Link laporan mitra</b><span class="tag">' + urut.length + ' link</span></div>' +

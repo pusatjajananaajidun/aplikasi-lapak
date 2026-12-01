@@ -93,3 +93,15 @@ header.band h1{font-size:19px;font-weight:700}
 @keyframes shim{to{transform:translateX(100%)}}
 .box .sk + .sk{margin-top:8px}
 @media (prefers-reduced-motion: reduce){.sk::after{animation:none}}
+/* Mode owner: ganti-ganti mitra */
+.own{background:#2A1516;color:#fff;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.own-h{display:flex;justify-content:space-between;align-items:baseline}
+.own-h small{opacity:.7;font-size:12.5px}
+.own input{font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:10px;border:0;background:#fff;color:#2A1516}
+.own-l{display:flex;flex-direction:column;gap:6px}
+.own-l:empty{display:none}
+.own-l button{font:inherit;text-align:left;border:0;border-radius:10px;padding:9px 12px;background:rgba(255,255,255,.1);color:#fff;cursor:pointer}
+.own-l button.on{outline:2px solid #E81014}
+.own-l small{display:block;opacity:.7;font-size:12px}
+.own-l .q{margin:0;opacity:.75;font-size:13px}
+.wrap > .own > *{animation:none}

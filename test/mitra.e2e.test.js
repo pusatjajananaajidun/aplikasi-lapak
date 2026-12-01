@@ -56,6 +56,17 @@ const srv = http.createServer((req, res) => {
   assert.ok((await p.innerText('#app')).includes('Minggu ini'));
   await p.goto(base + '/mitra.html?k=salah123');
   await p.waitForSelector('text=Link tidak dikenal');
+  assert.strictEqual(await p.locator('.own').count(), 0, 'tanpa sesi owner: tidak ada mode owner');
+  // Mode owner: HP yang masuk aplikasi dengan PIN owner bisa ganti-ganti mitra
+  const O = post({ aksi: 'login', pin: '123456' });
+  await p.evaluate(s => localStorage.setItem('lapak.sesi', JSON.stringify(s)), { token: O.token, peran: 'owner', nama: O.nama });
+  await p.goto(base + '/mitra.html?k=dk7yf6cp');
+  await p.waitForSelector('.own-h small:has-text("mitra")', { timeout: 8000 });
+  await p.fill('#o-q', 'yoga');
+  await p.click('.own-l button:has-text("Pa Yoga")');
+  await p.waitForSelector('header.band h1:has-text("Pa Yoga")', { timeout: 8000 });
+  assert.ok(p.url().includes('k=au9szb25'), p.url());
+  await p.waitForTimeout(1200); await p.fill('#o-q', 'ri'); await p.waitForTimeout(500); await p.screenshot({ path: path.join(__dirname, 'layar-mitra-owner.png') });
   assert.strictEqual(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   assert.deepStrictEqual(errs, []);
   await b.close(); srv.close();

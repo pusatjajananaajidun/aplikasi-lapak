@@ -521,3 +521,33 @@ console.log('Uji menu Kelola lulus');
   assert.ok(KD2.mitra.filter(m => m.nama.startsWith('Teh Vera')).every(m => m.wa === '081299990000'), 'WA berubah di semua golongan');
   console.log('Uji data diri per orang lulus');
 }
+
+// 24. Mitra lupa dicatat minggu lalu: ditambahkan ke file minggu itu, lalu masuk/sisanya bisa diisi
+{
+  const { lama, Sheet: Sh } = require('./gas-mock');
+  const ms = new Sh('Master Supplier');
+  ms.cell(4, 2).v = 'Pa Yoga'; ms.cell(4, 3).v = 'Extra Large'; ms.cell(4, 6).v = 'CASH';
+  [['Extra Large', 9000, 10000], ['Large', 8500, 10000]].forEach((h, i) => { ms.cell(4 + i, 8).v = h[0]; ms.cell(4 + i, 9).v = h[1]; ms.cell(4 + i, 10).v = h[2]; });
+  const sel = new Sh('Selasa (24 Nov)');
+  sel.cell(4, 2).v = 'Pa Yoga'; sel.cell(4, 4).v = 9000; sel.cell(4, 6).v = 10; sel.cell(4, 11).f = '=R[0]C[-3]*R[0]C[-7]'; sel.cell(4, 11).v = 0;
+  lama.sh.push(ms, sel);
+  const O24 = post({ aksi: 'login', pin: '123456' });
+  const sebelum = post({ aksi: 'riwayat', token: O24.token, nama: 'Ibu Risma', dari: '2026-11-24', sampai: '2026-11-24' });
+  assert.ok(sebelum.ok && sebelum.hari[0].rows.length === 0, 'belum ada di minggu lalu: ' + JSON.stringify(sebelum));
+  const t = post({ aksi: 'kelolaTambahLama', token: O24.token, nama: 'Ibu Risma', tanggal: '2026-11-24' });
+  assert.ok(t.ok, t.pesan);
+  assert.ok(t.ditambah.length >= 1 && t.ditambah.every(n => n.startsWith('Ibu Risma')), JSON.stringify(t));
+  const r5 = 5; // baris kosong pertama di file lama
+  assert.strictEqual(ms.cell(r5, 2).v, t.ditambah[0], 'masuk ke Master Supplier file minggu itu');
+  assert.strictEqual(sel.cell(r5, 2).v, t.ditambah[0], 'nama muncul di sheet hari');
+  assert.ok(sel.cell(r5, 4).v > 0, 'harga setor terisi dari tabel minggu itu');
+  assert.strictEqual(sel.cell(r5, 11).f, '=R[0]C[-3]*R[0]C[-7]', 'rumus hak disalin dari baris lain');
+  const sesudah = post({ aksi: 'riwayat', token: O24.token, nama: 'Ibu Risma', dari: '2026-11-24', sampai: '2026-11-24' });
+  const row = sesudah.hari[0].rows[0];
+  assert.ok(row && row.row === r5, JSON.stringify(sesudah));
+  const sv = post({ aksi: 'simpan', token: O24.token, ops: [{ id: 'x24a', tanggal: '2026-11-24', row: r5, nama: row.nama, jenis: 'kirim', nilai: 12 }, { id: 'x24b', tanggal: '2026-11-24', row: r5, nama: row.nama, jenis: 'sisa', nilai: 2 }] });
+  assert.ok(sv.ok && sv.hasil.every(h => h.ok), JSON.stringify(sv));
+  assert.strictEqual(sel.cell(r5, 6).v, 12); assert.strictEqual(sel.cell(r5, 7).v, 2);
+  assert.strictEqual(post({ aksi: 'kelolaTambahLama', token: O24.token, nama: 'Ibu Risma', tanggal: '2026-11-24' }).ok, false, 'tidak dobel');
+  console.log('Uji tambah ke minggu lalu lulus');
+}

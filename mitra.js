@@ -5,6 +5,10 @@
   var K = (new URLSearchParams(location.search).get("k") || "").trim();
   var SIMPAN = "lapak.mitra." + K;
   var S = { D: null, tab: "minggu", wi: -1, bln: null, lama: false, pesan: "" };
+  // Mode owner: kalau HP ini sedang masuk aplikasi lapak dengan PIN owner, laporan bisa ganti-ganti mitra.
+  // HP mitra tidak punya sesi owner, jadi bagi mitra tetap satu link satu orang.
+  var SESI = null; try { SESI = JSON.parse(localStorage.getItem("lapak.sesi")); } catch (e) {}
+  var OWNER = !!(SESI && SESI.peran === "owner" && SESI.token), O = { list: null, q: "" };
   var HR = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
   var BL = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
   var BLP = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
@@ -153,6 +157,47 @@
   }
 
   function render() {
+    renderIsi();
+    if (OWNER) { var a = document.getElementById("app"); a.insertBefore(barOwner(), a.firstChild); }
+  }
+  function barOwner() {
+    var d = el("div", "own", '<div class="own-h"><b>Mode owner</b><small>' + (O.list ? O.list.length + " mitra" : "memuat daftar…") + '</small></div><input type="search" id="o-q" placeholder="Cari mitra lain, mis. hana" autocomplete="off" aria-label="Cari mitra lain"><div class="own-l"></div>');
+    var inp = d.querySelector("input"), l = d.querySelector(".own-l");
+    var isi = function () {
+      var q = O.q.trim().toLowerCase(), L = (O.list || []).filter(function (m) { return q && (m.nama + " " + m.produk).toLowerCase().indexOf(q) >= 0; }).slice(0, 8);
+      l.innerHTML = L.map(function (m) { return '<button type="button" data-k="' + esc(m.kode) + '"' + (m.kode === K ? ' class="on"' : "") + '><b>' + esc(m.nama) + '</b>' + (m.produk ? "<small>" + esc(m.produk) + "</small>" : "") + "</button>"; }).join("") ||
+        (q ? '<p class="q">Tidak ada mitra dengan nama itu.</p>' : "");
+      l.querySelectorAll("[data-k]").forEach(function (b) { b.onclick = function () { ganti(b.dataset.k); }; });
+    };
+    inp.value = O.q; inp.oninput = function () { O.q = inp.value; isi(); }; isi();
+    return d;
+  }
+  function ganti(kode) {
+    K = kode; SIMPAN = "lapak.mitra." + K; O.q = "";
+    S.D = null; S.pesan = ""; S.wi = -1; S.tab = "minggu"; S.hitung = false; S.lama = false;
+    try { history.replaceState(null, "", "?k=" + encodeURIComponent(K)); } catch (e) {}
+    window.scrollTo(0, 0); render(); muat();
+  }
+  function muatDaftar() {
+    try { O.list = JSON.parse(localStorage.getItem("lapak.mitra.daftar")); } catch (e) {}
+    fetch(window.API_URL, { method: "POST", body: JSON.stringify({ aksi: "kelolaData", token: SESI.token }) })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res.err === "sesi") { OWNER = false; render(); return; }
+        if (!res.ok) return;
+        var per = {}, L = [];
+        res.mitra.forEach(function (m) {
+          if (!m.kode) return;
+          var orang = m.nama.replace(/\s*\(.*\)\s*$/, ""), pr = (m.nama.match(/\(([^)]*)\)\s*$/) || [])[1] || "";
+          if (!per[m.kode]) { per[m.kode] = { kode: m.kode, nama: orang, produk: "" }; L.push(per[m.kode]); }
+          if (pr) per[m.kode].produk += (per[m.kode].produk ? ", " : "") + pr;
+        });
+        L.sort(function (a, b) { return a.nama.localeCompare(b.nama); });
+        O.list = L; try { localStorage.setItem("lapak.mitra.daftar", JSON.stringify(L)); } catch (e) {}
+        render();
+      }).catch(function () {});
+  }
+  function renderIsi() {
     var a = document.getElementById("app"); a.innerHTML = "";
     // Sebelum data datang: kerangka laporan berkilau (bukan tulisan "Memuat…"), supaya terasa cepat
     if (!S.D && !S.pesan) {
@@ -191,11 +236,13 @@
   }
 
   function muat() {
-    if (!K) { S.pesan = "Link tidak lengkap. Minta link laporan ke Aa."; render(); return; }
+    if (!K) { S.pesan = OWNER ? "Pilih mitra lewat kotak cari di atas." : "Link tidak lengkap. Minta link laporan ke Aa."; render(); return; }
     try { var lama = JSON.parse(localStorage.getItem(SIMPAN)); if (lama) { S.D = lama; render(); } } catch (e) {}
+    var kodeMinta = K;
     fetch(window.API_URL, { method: "POST", body: JSON.stringify({ aksi: "mitra", k: K }) })
       .then(function (r) { return r.json(); })
       .then(function (res) {
+        if (kodeMinta !== K) return;   // owner sudah ganti mitra lain
         if (!res.ok) { S.D = null; S.pesan = res.pesan; try { localStorage.removeItem(SIMPAN); } catch (e) {} render(); return; }
         var pindah = !S.D; S.D = res; S.lama = false; if (pindah) S.wi = -1;
         try { localStorage.setItem(SIMPAN, JSON.stringify(res)); } catch (e) {}
@@ -203,6 +250,6 @@
       })
       .catch(function () { if (S.D) { S.lama = true; } else S.pesan = "Tidak ada sinyal. Coba buka lagi nanti."; render(); });
   }
-  render(); muat();
+  render(); muat(); if (OWNER) muatDaftar();
   window.__mitra = S; // untuk uji coba
 })();

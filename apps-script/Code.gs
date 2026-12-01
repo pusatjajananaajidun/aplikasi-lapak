@@ -357,6 +357,47 @@ function riwayatMitra_(sesi, req) {
   return { ok: true, nama: req.nama, hari: hari };
 }
 
+// Mitra yang lupa dicatat di minggu lalu (namanya belum ada di file minggu itu): tambahkan semua produknya
+// ke Master Supplier file minggu itu, dengan ukuran & cara bayar seperti minggu ini, supaya masuk/sisanya bisa diisi.
+function tambahKeMingguLama_(sesi, req, msIni, ps, hariIni) {
+  var tgl = tanggal_(sesi, String(req.tanggal || '')), o = orang_(String(req.nama || '')).toLowerCase(), n = BARIS_AKHIR - BARIS_AWAL + 1;
+  if (!o || !/^\d{4}-\d{2}-\d{2}$/.test(tgl.iso)) return { ok: false, pesan: 'Pilih mitra dan tanggalnya.' };
+  var b = bukaSheet_(tgl), ss = b.ss, ms = ss.getSheetByName('Master Supplier');
+  if (!ms) return { ok: false, pesan: 'File minggu itu tidak punya Master Supplier.' };
+  var ini = msIni.getRange(BARIS_AWAL, 2, n, 5).getDisplayValues().filter(function (r) { return r[0] && orang_(r[0]).toLowerCase() === o; });
+  if (!ini.length) return { ok: false, pesan: req.nama + ' tidak ada di daftar minggu ini. Tambahkan dulu di Kelola → Mitra.' };
+  var lamaNm = ms.getRange(BARIS_AWAL, 2, n, 1).getDisplayValues().map(function (r) { return String(r[0]).trim(); });
+  var hargaUk = {}; ms.getRange(BARIS_AWAL, 8, 17, 3).getValues().forEach(function (r) { if (String(r[0]).trim()) hargaUk[String(r[0]).trim()] = [Number(r[1]) || 0, Number(r[2]) || 0]; });
+  var baru = [];
+  ini.forEach(function (r) {
+    var nama = String(r[0]).trim(); if (lamaNm.indexOf(nama) >= 0) return;
+    var k = lamaNm.indexOf(''); if (k < 0) return;
+    lamaNm[k] = nama; baru.push({ row: BARIS_AWAL + k, nama: nama, ukuran: String(r[1]).trim(), cara: r[4] });
+    ms.getRange(BARIS_AWAL + k, 2, 1, 3).setValues([[nama, r[1], 0]]); ms.getRange(BARIS_AWAL + k, 6).setValue(r[4]);
+  });
+  if (!baru.length) return { ok: false, pesan: 'Sudah ada di daftar minggu itu, atau tabel minggu itu penuh. Muat ulang.' };
+  SpreadsheetApp.flush();
+  // Tiap sheet hari: baris baru diberi rumus seperti baris mitra lain; harga yang sudah dikunci (nilai) diisi dari tabel harga minggu itu
+  ss.getSheets().forEach(function (sh) {
+    if (!POLA_HARI.test(sh.getName())) return;
+    var namaSh = sh.getRange(BARIS_AWAL, 2, n, 1).getDisplayValues(), contoh = 0;
+    for (var i = 0; i < n && !contoh; i++) if (String(namaSh[i][0]).trim() && baru.every(function (x) { return x.row !== BARIS_AWAL + i; })) contoh = BARIS_AWAL + i;
+    var rumus = contoh ? sh.getRange(contoh, 2, 1, 19).getFormulasR1C1()[0] : [];
+    baru.forEach(function (x) {
+      var rg = sh.getRange(x.row, 2, 1, 19), v = rg.getDisplayValues()[0], f = rg.getFormulas()[0];
+      for (var c = 0; c < 19; c++) if (rumus[c] && !f[c] && v[c] === '') sh.getRange(x.row, c + 2).setFormulaR1C1(rumus[c]);
+      SpreadsheetApp.flush();
+      var v2 = rg.getDisplayValues()[0], h = hargaUk[x.ukuran] || [0, 0];
+      if (!v2[0]) sh.getRange(x.row, 2).setValue(x.nama);
+      if (!v2[1]) sh.getRange(x.row, 3).setValue(x.ukuran);
+      if (!v2[2] && h[0]) sh.getRange(x.row, 4).setValue(h[0]);
+      if (!v2[3] && h[1]) sh.getRange(x.row, 5).setValue(h[1]);
+    });
+  });
+  catatLog_(sesi, hariIni, req.nama, 'tambah ke minggu lama', ss.getName(), baru.map(function (x) { return x.nama; }).join(', '));
+  return { ok: true, ditambah: baru.map(function (x) { return x.nama; }) };
+}
+
 function simpan_(sesi, ops) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -635,6 +676,7 @@ function kelola_(sesi, req) {
   if (req.aksi === 'kelolaHarga') return kelolaHarga_(sesi, req.rows || [], ss, ms, ps, hariIni);
   if (req.aksi === 'kelolaPkg') return kelolaPkg_(sesi, req.rows || [], ss, ps);
   if (req.aksi === 'kelolaKresek') return kelolaKresek_(sesi, req.rows || [], ps);
+  if (req.aksi === 'kelolaTambahLama') return tambahKeMingguLama_(sesi, req, ms, ps, hariIni);
   return { ok: false, pesan: 'Aksi tidak dikenal.' };
 }
 
@@ -1223,7 +1265,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '1 Des 2026 (4) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
+var VERSI_SERVER = '2 Des 2026 (5) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';
