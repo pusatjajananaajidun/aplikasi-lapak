@@ -47,7 +47,7 @@ Status: **konsep, belum dibangun.** Owner minta konsepnya dimatangkan dulu, lalu
 - **Jumlah barang cabang:** mitra yang menentukan mau kirim berapa. Owner cuma merekomendasikan mitra mana.
 - **A libur:** wajib bilang **minimal H-2**, lalu owner mengabari semua mitra.
 - **Banyak cabang:** ya, sistem harus siap untuk banyak cabang (A, B, C, …).
-- **Pesanan lewat cabang:** perlu dirancang (lihat jawaban Claude).
+- **Pesanan lewat cabang:** pembeli batal atau tidak ambil → **DP hangus**. Diskon pesanan besar dari cabang **ditanggung A**. Ongkos antar **dibayar pembeli**. Cara barang pesanan sampai ke cabang dan aturan barang di luar titipan (nasi kotak dll.) masih dibahas; usulan Claude 1 Des 2026: pesanan lewat jalur pagi pusat, katalog pesanan dengan bagian A dan owner tetap, pesanan cabang dibuka setelah masa coba.
 
 **Belum dijawab:** kresek setelah pak pertama (beli dari owner atau sendiri), boleh tidak A menjual barang lain di lapak bermerek, harga paket, angka jarak, lama dan ukuran masa coba.
 
