@@ -392,3 +392,8 @@ h1,.mh b,.m > b,.pin h1,.tab,.pay,.tf-drop b,.lp-hero b,.lp-tiles b,.kr-row .n b
 .add-p .pay{padding:0 16px;width:auto}
 .sepakat{display:flex;gap:10px;align-items:center;background:var(--warn-soft);color:var(--ink);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600}
 .sepakat input{width:22px;height:22px;accent-color:#E81014;flex:none}
+/* Nota pesanan */
+.nota-img img{width:100%;border:1px solid var(--line);border-radius:10px;display:block}
+#nota .sheet{max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
+#nota{z-index:40}
+#nota .sheet{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
