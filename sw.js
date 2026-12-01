@@ -1,8 +1,8 @@
 // Simpan tampilan aplikasi di HP supaya tetap bisa dibuka saat sinyal putus.
 // Kalau ada sinyal, selalu ambil versi terbaru dulu (jadi pembaruan langsung terasa); kalau putus, pakai yang tersimpan.
 // Data (Apps Script) tidak lewat sini: permintaan ke domain lain dibiarkan langsung ke internet.
-var CACHE = "lapak-v31";
-var FILES = ["./", "index.html", "app.css", "app.js", "config.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "mitra.html", "mitra.css", "mitra.js", "logo-putih.png"];
+var CACHE = "lapak-v32";
+var FILES = ["./", "index.html", "app.css", "app.js", "config.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "mitra.html", "mitra.css", "mitra.js", "logo-putih.png", "panduan.html"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
