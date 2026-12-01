@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Simulasi Cabang</title>
+<meta name="theme-color" content="#E81014">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+<style>
+:root{--red:#E81014;--red-soft:#fde8e8;--bg:#f6f4f2;--card:#fff;--ink:#1d1b1a;--muted:#6b6461;--line:#e6e0dc;--ok:#1f7a43;--ok-soft:#e3f3e8;--warn:#8a5300;--warn-soft:#fdf0d8;--blue:#1d4f80;--blue-soft:#e1ecf7}
+@media (prefers-color-scheme:dark){:root{--bg:#141110;--card:#1e1a19;--ink:#efe9e6;--muted:#a89f9b;--line:#332c2a;--red-soft:#3a1617;--ok:#86d6a3;--ok-soft:#173023;--warn:#f0b54d;--warn-soft:#3a2d14;--blue:#9cc6f0;--blue-soft:#1b2a3a}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+header{background:var(--red);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) 16px 20px}
+header .in,main{max-width:600px;margin:0 auto}
+header img{height:36px;display:block;margin-bottom:10px}
+header h1{margin:0;font-size:23px;line-height:1.2}
+header p{margin:6px 0 0;opacity:.92;font-size:14px}
+main{padding:14px 16px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:17px;margin:0 0 8px}
+.muted{color:var(--muted);font-size:13.5px;margin:0}
+.time{display:grid;grid-template-columns:54px 1fr;gap:6px 10px;font-size:14px;margin:0}
+.time dt{font-weight:800;color:var(--red)}
+.time dd{margin:0}
+.preset{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.preset button,.chip{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:7px 13px;cursor:pointer}
+.preset button.on{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.m{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+.mh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.mh b{font-size:15.5px}
+.mh select{font:inherit;font-size:13.5px;border:1px solid var(--line);border-radius:8px;padding:5px 6px;background:var(--card);color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.grid label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:3px;text-align:center}
+.grid input{font:inherit;font-size:18px;font-weight:700;text-align:center;width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 2px;background:var(--bg);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.calc{margin-top:8px;font-size:13.5px}
+.r{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+.r.tot{border-top:1px dashed var(--line);margin-top:4px;padding-top:6px;font-weight:700}
+.neg{color:var(--red)}
+.pos{color:var(--ok)}
+.note{border-radius:9px;padding:8px 10px;font-size:13px;margin-top:8px}
+.note.w{background:var(--warn-soft)}
+.note.i{background:var(--blue-soft)}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sum div{border-radius:12px;padding:10px 12px;background:var(--bg)}
+.sum small{display:block;color:var(--muted);font-size:12.5px}
+.sum b{font-size:19px}
+.sum .me{background:var(--red-soft)}
+.sum .me b{color:var(--red)}
+.sum .a{background:var(--blue-soft)}
+.sum .a b{color:var(--blue)}
+.tog{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin-top:10px;cursor:pointer}
+.tog input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--red)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.row2 label{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.row2 input{font:inherit;font-size:16px;font-weight:700;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink);width:100%}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+td:not(:first-child),th:not(:first-child){white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:12.5px}
+ul{margin:6px 0;padding-left:20px;font-size:14px}
+li{margin:3px 0}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <img src="logo-putih.png" alt="Pusat Jajanan Aa Jidun">
+  <h1>Simulasi Cabang</h1>
+  <p>"[Nama A] by Pusat Jajanan Aa Jidun". Ubah angka di bawah, semua hitungan ikut berubah. Nama mitra di sini contoh, bukan mitra asli.</p>
+</div></header>
+<main>
+
+<div class="card">
+  <h2>Alur sehari</h2>
+  <dl class="time">
+    <dt>05.00</dt><dd>Mitra pilihan antar barang pusat + <b>tambahan khusus cabang</b> (kresek terpisah). Petugas pusat menghitung dua-duanya.</dd>
+    <dt>05.30</dt><dd>A ambil barang cabang.</dd>
+    <dt>Pagi</dt><dd>A jualan, wajib <b>Rp 10.000</b>. Barang basi difoto.</dd>
+    <dt>12.00</dt><dd>Sisa balik ke pusat, dicek. A setor <b>Rp 9.000 × (laku + rusak)</b>.</dd>
+    <dt>Siang</dt><dd>Sisa dikembalikan ke mitra. Mitra dibayar <b>harga cabang × (laku + rusak)</b>.</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h2>Pilih contoh hari</h2>
+  <div class="preset" id="preset"></div>
+  <label class="tog"><input type="checkbox" id="telat"> <span><b>A telat balik lewat jam 12</b><br><span class="muted">Sisa yang telat dianggap laku: A tetap bayar, mitra tetap dibayar.</span></span></label>
+</div>
+
+<div class="card">
+  <h2>Barang cabang hari ini</h2>
+  <p class="muted">Bawa = dibawa A pagi. Sisa = balik jam 12. Basi = ada fotonya. Rusak = jatuh/rusak di cabang.</p>
+  <div id="mitra"></div>
+</div>
+
+<div class="card">
+  <h2>Hasil hari ini</h2>
+  <div class="sum" id="sum"></div>
+  <div class="calc" id="detail"></div>
+</div>
+
+<div class="card">
+  <h2>Kalau sebulan</h2>
+  <p class="muted">Pakai hasil hari di atas sebagai rata-rata harian.</p>
+  <div class="row2">
+    <label>Hari buka per bulan<input id="hari" inputmode="numeric" value="26"></label>
+    <label>Biaya A per hari (sewa, bensin, dll.)<input id="biayaA" inputmode="numeric" value="20.000"></label>
+    <label>Kresek: modal per lembar<input id="krM" inputmode="numeric" value="125"></label>
+    <label>Kresek: dijual ke A per lembar<input id="krJ" inputmode="numeric" value="150"></label>
+  </div>
+  <div class="calc" id="bulan"></div>
+  <div class="note i">Harga kresek ke A dan biaya A cuma contoh, <b>belum diputuskan</b>. Harga paket branding juga belum masuk hitungan.</div>
+</div>
+
+<div class="card">
+  <h2>Yang terlihat dari simulasi</h2>
+  <ul id="pelajaran"></ul>
+</div>
+
+<p class="muted" style="text-align:center">Simulasi konsep, belum tersambung ke aplikasi. Jangan bagikan link ini ke mitra.</p>
+</main>
+<script>
+(function () {
+  var JUAL = 10000, BELI_A = 9000;
+  var DASAR = [
+    { nama: "Bu Ani (Nasi)", pusat: 9000, cabang: 8500 },
+    { nama: "Pa Budi (Risol)", pusat: 8000, cabang: 8000 },
+    { nama: "Bu Cici (Kue)", pusat: 8500, cabang: 8500 },
+    { nama: "Pa Dedi (Rujak)", pusat: 9000, cabang: 8500 }
+  ];
+  // [bawa, sisa, basi, rusak] per mitra
+  var PRESET = {
+    "Hari biasa": [[15, 3, 0, 0], [20, 4, 0, 0], [10, 2, 0, 0], [8, 1, 0, 0]],
+    "Ramai": [[15, 0, 0, 0], [20, 1, 0, 0], [10, 0, 0, 0], [8, 0, 0, 0]],
+    "Sepi": [[15, 8, 0, 0], [20, 11, 0, 0], [10, 6, 0, 0], [8, 5, 0, 0]],
+    "Ada masalah": [[15, 3, 2, 0], [20, 4, 0, 2], [10, 2, 1, 0], [8, 1, 0, 1]]
+  };
+  var M = DASAR.map(function (d) { return { nama: d.nama, pusat: d.pusat, cabang: d.cabang, bawa: 0, sisa: 0, basi: 0, rusak: 0 }; });
+  var aktif = "Hari biasa";
+  var $ = function (id) { return document.getElementById(id); };
+  var rp = function (n) { return (n < 0 ? "−Rp " : "Rp ") + Math.abs(Math.round(n)).toLocaleString("id-ID"); };
+  var angka = function (v) { var n = parseInt(String(v).replace(/\D/g, ""), 10); return isNaN(n) ? 0 : n; };
+
+  // Aturan cabang (keputusan owner 1 Des 2026)
+  function hitung(m, telat) {
+    var bawa = m.bawa, basi = Math.min(m.basi, bawa), rusak = Math.min(m.rusak, bawa - basi), sisa = Math.min(m.sisa, bawa - basi - rusak);
+    var jual = bawa - sisa - basi - rusak;          // benar-benar terjual ke pembeli
+    var sisaBalik = telat ? 0 : sisa;               // telat: sisa dianggap laku
+    var dibayar = jual + rusak + (telat ? sisa : 0); // pcs yang A bayar dan mitra dibayar
+    return {
+      jual: jual, sisa: sisa, sisaBalik: sisaBalik, basi: basi, rusak: rusak, dibayar: dibayar,
+      omzetA: jual * JUAL, setorA: dibayar * BELI_A, untungA: jual * JUAL - dibayar * BELI_A,
+      mitra: dibayar * m.cabang, untungOwner: dibayar * (BELI_A - m.cabang),
+      rugiMitraBasi: basi * m.cabang
+    };
+  }
+  window.__hitungCabang = hitung; // untuk uji coba
+
+  function pakai(nama) {
+    aktif = nama;
+    PRESET[nama].forEach(function (p, i) { M[i].bawa = p[0]; M[i].sisa = p[1]; M[i].basi = p[2]; M[i].rusak = p[3]; });
+    $("telat").checked = false;
+    gambar();
+  }
+
+  function gambar() {
+    $("preset").innerHTML = Object.keys(PRESET).map(function (k) { return '<button type="button" data-p="' + k + '" class="' + (k === aktif ? "on" : "") + '">' + k + '</button>'; }).join("");
+    $("preset").querySelectorAll("button").forEach(function (b) { b.onclick = function () { pakai(b.dataset.p); }; });
+    $("mitra").innerHTML = M.map(function (m, i) {
+      return '<div class="m"><div class="mh"><b>' + m.nama + '</b><select data-i="' + i + '" aria-label="Harga cabang ' + m.nama + '">' +
+        [8000, 8500, 9000].map(function (h) { return '<option value="' + h + '"' + (h === m.cabang ? " selected" : "") + '>cabang ' + (h / 1000).toLocaleString("id-ID") + 'rb</option>'; }).join("") + '</select></div>' +
+        '<div class="grid">' + [["bawa", "Bawa"], ["sisa", "Sisa"], ["basi", "Basi"], ["rusak", "Rusak"]].map(function (f) {
+          return '<label>' + f[1] + '<input inputmode="numeric" data-i="' + i + '" data-f="' + f[0] + '" value="' + m[f[0]] + '"></label>'; }).join("") + '</div>' +
+        '<div class="calc" id="c' + i + '"></div></div>';
+    }).join("");
+    $("mitra").querySelectorAll("input").forEach(function (inp) {
+      inp.onfocus = function () { inp.select(); };
+      inp.oninput = function () { M[inp.dataset.i][inp.dataset.f] = angka(inp.value); aktif = ""; hasil(); };
+    });
+    $("mitra").querySelectorAll("select").forEach(function (s) { s.onchange = function () { M[s.dataset.i].cabang = +s.value; hasil(); }; });
+    hasil();
+  }
+
+  function hasil() {
+    var telat = $("telat").checked, T = { jual: 0, omzetA: 0, setorA: 0, untungA: 0, mitra: 0, untungOwner: 0, sisaBalik: 0, basi: 0, rusak: 0, rugiMitraBasi: 0, bawa: 0, sisa: 0 };
+    document.querySelectorAll("#preset button").forEach(function (b) { b.classList.toggle("on", b.dataset.p === aktif); });
+    M.forEach(function (m, i) {
+      var c = hitung(m, telat);
+      Object.keys(T).forEach(function (k) { if (k === "bawa") T.bawa += m.bawa; else T[k] += c[k]; });
+      var h = '<div class="r"><span>Terjual ' + c.jual + ' pcs' + (c.rusak ? ' + rusak ' + c.rusak : '') + (telat && c.sisa ? ' + sisa telat ' + c.sisa : '') + '</span><span>dibayar ' + c.dibayar + ' pcs</span></div>' +
+        '<div class="r"><span>A setor ke kamu (9rb × ' + c.dibayar + ')</span><span>' + rp(c.setorA) + '</span></div>' +
+        '<div class="r"><span>Kamu bayar mitra (' + (m.cabang / 1000).toLocaleString("id-ID") + 'rb × ' + c.dibayar + ')</span><span>' + rp(c.mitra) + '</span></div>' +
+        '<div class="r tot"><span>Untung kamu</span><span class="' + (c.untungOwner > 0 ? "pos" : "") + '">' + rp(c.untungOwner) + '</span></div>';
+      if (c.sisaBalik) h += '<div class="r"><span class="muted">Sisa ' + c.sisaBalik + ' pcs dikembalikan ke mitra</span><span></span></div>';
+      if (m.cabang === 9000) h += '<div class="note w">Harga cabang 9rb sama dengan harga ke A, jadi <b>kamu tidak untung apa-apa</b>. Sesuai aturan, harga cabang minimal 8,5rb harus dinegosiasikan dulu dengan mitra.</div>';
+      if (m.cabang < m.pusat) h += '<div class="note i">Harga pusat ' + (m.pusat / 1000).toLocaleString("id-ID") + 'rb → cabang ' + (m.cabang / 1000).toLocaleString("id-ID") + 'rb. Wajib ada persetujuan tertulis dari mitra.</div>';
+      if (c.basi) h += '<div class="note w">Basi ' + c.basi + ' pcs (ada foto): A tidak bayar, mitra tidak dibayar. Mitra rugi ' + rp(c.rugiMitraBasi) + '.</div>';
+      if (c.rusak) h += '<div class="note w">Rusak ' + c.rusak + ' pcs di cabang: A tetap bayar ' + rp(c.rusak * BELI_A) + ', mitra tetap dibayar.</div>';
+      if (m.sisa + m.basi + m.rusak > m.bawa) h += '<div class="note w">Sisa + basi + rusak lebih banyak dari yang dibawa. Cek lagi angkanya.</div>';
+      $("c" + i).innerHTML = h;
+    });
+    $("sum").innerHTML =
+      '<div class="me"><small>Untung kamu</small><b>' + rp(T.untungOwner) + '</b></div>' +
+      '<div class="a"><small>Untung A (sebelum biaya)</small><b>' + rp(T.untungA) + '</b></div>' +
+      '<div><small>A setor ke kamu jam 12</small><b>' + rp(T.setorA) + '</b></div>' +
+      '<div><small>Kamu bayar ke mitra</small><b>' + rp(T.mitra) + '</b></div>';
+    $("detail").innerHTML =
+      '<div class="r"><span>Barang dibawa A</span><span>' + T.bawa + ' pcs</span></div>' +
+      '<div class="r"><span>Terjual ke pembeli (× Rp 10.000)</span><span>' + T.jual + ' pcs · ' + rp(T.omzetA) + '</span></div>' +
+      '<div class="r"><span>Sisa dikembalikan ke mitra</span><span>' + T.sisaBalik + ' pcs</span></div>' +
+      (T.basi ? '<div class="r"><span>Basi (rugi mitra)</span><span class="neg">' + T.basi + ' pcs · ' + rp(-T.rugiMitraBasi) + '</span></div>' : '') +
+      (T.rusak ? '<div class="r"><span>Rusak (ditanggung A)</span><span class="neg">' + T.rusak + ' pcs · ' + rp(-T.rusak * BELI_A) + '</span></div>' : '') +
+      (telat && T.sisa ? '<div class="r"><span>Sisa telat dianggap laku (A bayar)</span><span class="neg">' + T.sisa + ' pcs · ' + rp(-T.sisa * BELI_A) + '</span></div>' : '') +
+      '<div class="r tot"><span>Cek: A setor − bayar mitra = untung kamu</span><span>' + rp(T.setorA - T.mitra) + '</span></div>';
+    bulan(T);
+    pelajaran(T, telat);
+  }
+
+  function bulan(T) {
+    var hari = angka($("hari").value), biaya = angka($("biayaA").value), krM = angka($("krM").value), krJ = angka($("krJ").value);
+    var kresek = T.jual * hari, untungKr = kresek * (krJ - krM);
+    var ownerBln = T.untungOwner * hari + untungKr, aBln = (T.untungA - biaya - T.jual * krJ) * hari;
+    $("bulan").innerHTML = '<table><thead><tr><th></th><th>Per hari</th><th>Sebulan</th></tr></thead><tbody>' +
+      '<tr><td>Untung kamu dari jajanan</td><td>' + rp(T.untungOwner) + '</td><td>' + rp(T.untungOwner * hari) + '</td></tr>' +
+      '<tr><td>Untung kamu dari kresek (' + T.jual + ' lembar/hari)</td><td>' + rp(untungKr / Math.max(hari, 1)) + '</td><td>' + rp(untungKr) + '</td></tr>' +
+      '<tr><th style="text-align:left;color:var(--red)">Total kamu</th><th style="color:var(--red)">' + rp(ownerBln / Math.max(hari, 1)) + '</th><th style="color:var(--red)">' + rp(ownerBln) + '</th></tr>' +
+      '<tr><td>Untung A dari jajanan</td><td>' + rp(T.untungA) + '</td><td>' + rp(T.untungA * hari) + '</td></tr>' +
+      '<tr><td>Biaya A (sewa, bensin)</td><td>' + rp(-biaya) + '</td><td>' + rp(-biaya * hari) + '</td></tr>' +
+      '<tr><td>A beli kresek</td><td>' + rp(-T.jual * krJ) + '</td><td>' + rp(-T.jual * krJ * hari) + '</td></tr>' +
+      '<tr><th style="text-align:left;color:var(--blue)">Sisa untuk A</th><th style="color:var(--blue)">' + rp(aBln / Math.max(hari, 1)) + '</th><th style="color:var(--blue)">' + rp(aBln) + '</th></tr>' +
+      '</tbody></table>' + (aBln <= 0 ? '<div class="note w">Dengan angka ini <b>A tidak dapat apa-apa atau rugi</b>. A tidak akan bertahan lama. Butuh lebih banyak barang laku, atau biaya A lebih kecil.</div>' : '');
+  }
+
+  function pelajaran(T, telat) {
+    var biaya = angka($("biayaA").value), krJ = angka($("krJ").value);
+    var impas = Math.ceil(biaya / Math.max(1, 1000 - krJ));
+    var L = [
+      "A untung <b>Rp " + (1000 - krJ).toLocaleString("id-ID") + " bersih per pcs terjual</b> (Rp 1.000 dikurangi kresek). Supaya biaya hariannya Rp " + biaya.toLocaleString("id-ID") + " tertutup, A harus menjual minimal <b>" + impas + " pcs per hari</b>.",
+      "Untungmu ditentukan <b>harga cabang</b>: mitra 8rb memberi kamu Rp 1.000 per pcs, 8,5rb memberi Rp 500, 9rb memberi Rp 0.",
+      "Sisa tidak merugikan kamu maupun A. Yang menanggung tetap mitra, sama seperti titipan di pusat.",
+      "Basi merugikan mitra, jadi <b>foto wajib</b>. Tanpa foto, mitra bisa curiga A menyembunyikan barang.",
+      "Rusak dan telat merugikan A. Ini yang membuat A hati-hati dan tepat waktu."
+    ];
+    if (telat) L.push("Telat hari ini membuat A membayar sisa sebanyak " + T.sisa + " pcs. Aturan ini harus tertulis di perjanjian supaya tidak jadi ribut.");
+    $("pelajaran").innerHTML = L.map(function (x) { return "<li>" + x + "</li>"; }).join("");
+  }
+
+  $("telat").onchange = hasil;
+  ["hari", "biayaA", "krM", "krJ"].forEach(function (id) { $(id).oninput = hasil; $(id).onfocus = function () { this.select(); }; });
+  pakai("Hari biasa");
+})();
+</script>
+</body>
+</html>
