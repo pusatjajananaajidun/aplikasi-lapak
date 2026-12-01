@@ -38,6 +38,17 @@ Status: **konsep, belum dibangun.** Owner minta konsepnya dimatangkan dulu, lalu
 - **Persetujuan mitra:** wajib, tertulis.
 - **Uang jaminan:** dibahas nanti.
 
+**Keputusan tambahan (2):**
+- **Kresek:** tidak ambil untung, cuma diteruskan. Iuran kresek mitra untuk barang yang laku di cabang dijumlah dan diserahkan ke A **tiap Jumat** (bersamaan dengan hitungan kresek mitra). A beli kresek sendiri dari uang itu.
+- **Setoran A:** wajib **cash** ke petugas pusat jam 12. Pusat yang membagi ke mitra.
+- **Bayar mitra:** idealnya **sekali bayar** (pusat + cabang digabung). Kalau cabang belum balik atau belum di-ACC, bagian pusat dibayar dulu, bagian cabang menyusul (ditambahkan kemudian).
+- **ACC sisa jam 12:** petugas pusat.
+- **Foto basi:** lewat WA pribadi ke owner (jarang terjadi), tidak lewat aplikasi.
+- **Jumlah barang cabang:** mitra yang menentukan mau kirim berapa. Owner cuma merekomendasikan mitra mana.
+- **A libur:** wajib bilang **minimal H-2**, lalu owner mengabari semua mitra.
+- **Banyak cabang:** ya, sistem harus siap untuk banyak cabang (A, B, C, …).
+- **Pesanan lewat cabang:** perlu dirancang (lihat jawaban Claude).
+
 **Belum dijawab:** kresek setelah pak pertama (beli dari owner atau sendiri), boleh tidak A menjual barang lain di lapak bermerek, harga paket, angka jarak, lama dan ukuran masa coba.
 
 **Urutan kerja:** brand book (butuh file logo asli) → draf perjanjian → contoh tampilan aplikasi → bangun.
