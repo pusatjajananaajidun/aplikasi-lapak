@@ -47,7 +47,10 @@ Status: **konsep, belum dibangun.** Owner minta konsepnya dimatangkan dulu, lalu
 - **Jumlah barang cabang:** mitra yang menentukan mau kirim berapa. Owner cuma merekomendasikan mitra mana.
 - **A libur:** wajib bilang **minimal H-2**, lalu owner mengabari semua mitra.
 - **Banyak cabang:** ya, sistem harus siap untuk banyak cabang (A, B, C, …).
-- **Pesanan lewat cabang:** pembeli batal atau tidak ambil → **DP hangus**. Diskon pesanan besar dari cabang **ditanggung A**. Ongkos antar **dibayar pembeli**. Cara barang pesanan sampai ke cabang dan aturan barang di luar titipan (nasi kotak dll.) masih dibahas; usulan Claude 1 Des 2026: pesanan lewat jalur pagi pusat, katalog pesanan dengan bagian A dan owner tetap, pesanan cabang dibuka setelah masa coba.
+- **Pesanan lewat cabang:** pembeli batal atau tidak ambil → **DP hangus**. Diskon pesanan besar dari cabang **ditanggung A**. Ongkos antar **dibayar pembeli**.
+- **Pesanan pagi (keputusan 2):** disiapkan seperti barang biasa jam 05.00, ikut diambil A jam 05.30. **Hanya menu yang ada** (produk mitra biasa, harga sama), tidak ada katalog khusus. Pesanan **banyak atau custom diarahkan ke pusat**. Pesanan yang datang mendadak sebelum masa coba selesai tetap boleh, atau diarahkan ke pusat.
+- **A melihat** nama mitra, produk, dan jumlah kirim untuk cabangnya.
+- **Cek sisa (keputusan 2, menggantikan "dicek pusat"):** owner tidak mau petugas pusat menghitung satu per satu. Usulan Claude: A yang mengisi sisa per mitra di aplikasi, sisa dikembalikan dalam kresek per mitra, **mitra sendiri yang jadi pengecek** waktu menerima sisanya. Petugas pusat cuma pencet "sisa cabang diterima" (jam tercatat, untuk aturan telat) dan sesekali cek acak.
 
 **Belum dijawab:** kresek setelah pak pertama (beli dari owner atau sendiri), boleh tidak A menjual barang lain di lapak bermerek, harga paket, angka jarak, lama dan ukuran masa coba.
 
