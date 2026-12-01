@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Contoh Form Pesanan</title>
+<meta name="theme-color" content="#E81014">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+<style>
+:root{--red:#E81014;--red-soft:#FDECEC;--bg:#FBF6F5;--card:#fff;--ink:#2A1516;--muted:#7A6162;--line:#F0DEDD;--ok:#1F7A43;--ok-soft:#E3F3E8;--warn:#7a4b00;--warn-soft:#FCEFD6;--blue:#1d4f80;--blue-soft:#e1ecf7}
+@media (prefers-color-scheme:dark){:root{--bg:#160E0F;--card:#211617;--ink:#F3E9E9;--muted:#B39C9D;--line:#3A2829;--red-soft:#3A1A1B;--ok:#86D6A3;--ok-soft:#183323;--warn:#f0b54d;--warn-soft:#3a2d14;--blue:#9cc6f0;--blue-soft:#1b2a3a}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.row label.f{margin-top:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+.note{background:var(--warn-soft);color:var(--ink);font-size:13.5px;padding:10px 16px;text-align:center}
+.tabs{display:flex;gap:6px;max-width:480px;margin:12px auto 0;padding:0 16px}
+.tabs button{flex:1;font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:10px;padding:9px 4px;cursor:pointer}
+.tabs button.on{background:var(--red);border-color:var(--red);color:#fff}
+.scr{max-width:480px;margin:12px auto 40px;padding:0 16px}
+.hero{background:var(--red);color:#fff;border-radius:18px;padding:20px 18px;text-align:center}
+.hero img{width:170px;display:block;margin:0 auto 10px}
+.hero h1{font-family:Oswald,Impact,sans-serif;font-size:24px;letter-spacing:.04em;margin:0;text-transform:uppercase}
+.hero p{margin:4px 0 0;font-size:13.5px;opacity:.92}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+.card > b{display:block;font-size:15px;margin-bottom:8px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);margin-top:10px}
+label.f:first-of-type{margin-top:0}
+input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:11px;padding:11px 12px;width:100%}
+textarea{min-height:70px;resize:vertical}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid #f0b54d;outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.seg button{font:inherit;font-size:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:11px;padding:10px 6px;cursor:pointer;text-align:center}
+.seg button small{display:block;color:var(--muted);font-size:12px}
+.seg button.on{border-color:var(--red);background:var(--red-soft)}
+.menu{display:flex;flex-direction:column;gap:8px}
+.it{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.it b{display:block;font-size:15px}
+.it small{color:var(--muted);font-size:12.5px}
+.st{display:flex;align-items:center;gap:6px}
+.st button{width:38px;height:38px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px;cursor:pointer}
+.st span{min-width:30px;text-align:center;font-weight:800;font-size:17px}
+.it.on{border-color:var(--red);background:var(--red-soft)}
+.hint{color:var(--muted);font-size:12.5px;margin:6px 0 0}
+.tot{display:flex;justify-content:space-between;font-weight:800;font-size:18px;margin-top:4px}
+.btn{display:block;width:100%;font:inherit;font-weight:800;font-size:16px;border:0;border-radius:13px;padding:14px;background:var(--red);color:#fff;cursor:pointer;margin-top:12px;text-align:center;text-decoration:none}
+.btn:disabled{opacity:.45}
+.btn.wa{background:#1f8f4e}
+.ok{text-align:center}
+.ok .big{font-size:48px;line-height:1}
+.ok h2{margin:6px 0 2px;font-size:21px}
+.ol{margin:8px 0 0;padding-left:20px;font-size:14px}
+.ol li{margin:4px 0}
+.r{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:2px 0}
+.app{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card)}
+.app .mh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.tag{font-size:11.5px;border-radius:99px;padding:2px 8px;font-weight:700;white-space:nowrap}
+.tag.f{background:var(--blue-soft);color:var(--blue)}
+.tag.n{background:var(--warn-soft);color:var(--warn)}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.acts span{font-size:12.5px;border:1px solid var(--line);border-radius:9px;padding:5px 9px;background:var(--bg)}
+.acts span.g{background:#1f8f4e;color:#fff;border-color:#1f8f4e}
+.badge{display:inline-block;background:var(--red);color:#fff;border-radius:99px;font-size:11px;font-weight:800;padding:1px 7px;margin-left:4px}
+.sop{counter-reset:s;list-style:none;padding:0;margin:0}
+.sop li{counter-increment:s;position:relative;padding:0 0 12px 40px}
+.sop li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;display:grid;place-items:center;font-size:14px}
+.sop b{display:block}
+.sop small{color:var(--muted)}
+.q{background:var(--warn-soft);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px}
+.q b{display:block}
+</style>
+</head>
+<body>
+<div class="note"><b>Contoh tampilan</b>, belum tersambung. Pesanan di sini tidak terkirim ke mana-mana. Menu dan nama di sini contoh.</div>
+<div class="tabs" role="tablist">
+  <button type="button" data-t="form" class="on">1. Form pembeli</button>
+  <button type="button" data-t="ok">2. Setelah kirim</button>
+  <button type="button" data-t="app">3. Di aplikasi</button>
+  <button type="button" data-t="sop">SOP</button>
+</div>
+
+<section class="scr" id="s-form">
+  <div class="hero"><img src="brand/logo-putih.svg" alt="Pusat Jajanan Aa Jidun"><h1>Form Pesanan</h1><p>Jajanan rumahan, pesan untuk acara, arisan, atau rapat.</p></div>
+  <div class="card"><b>Data pemesan</b>
+    <label class="f">Nama<input id="nm" placeholder="mis. Bu Ani" autocomplete="name"></label>
+    <label class="f">No. WhatsApp<input id="wa" inputmode="tel" placeholder="08xx xxxx xxxx" autocomplete="tel"></label>
+  </div>
+  <div class="card"><b>Kapan diambil?</b>
+    <div class="row"><label class="f">Tanggal<input type="date" id="tg"></label><label class="f">Jam<input type="time" id="jm" value="07:00"></label></div>
+    <p class="hint">Pesan paling lambat 1 hari sebelumnya.</p>
+    <div class="seg"><button type="button" data-a="ambil" class="on">Ambil di lapak<small>Pasir Koja</small></button><button type="button" data-a="antar">Diantar<small>ongkir dibayar pembeli</small></button></div>
+    <label class="f" id="al-box" hidden>Alamat antar<textarea id="al" placeholder="Alamat lengkap + patokan"></textarea></label>
+  </div>
+  <div class="card"><b>Pilih jajanan</b>
+    <div class="menu" id="menu"></div>
+    <p class="hint">Mau jajanan yang tidak ada di daftar? Tulis di catatan, nanti kami tanyakan.</p>
+  </div>
+  <div class="card"><b>Catatan</b><textarea id="ct" placeholder="mis. dipisah per 10, untuk arisan 20 orang"></textarea>
+    <div class="tot" style="margin-top:12px"><span>Perkiraan total</span><span id="tot">Rp 0</span></div>
+    <p class="hint">Total dan DP dikonfirmasi lewat WA setelah kami cek ketersediaan.</p>
+    <button type="button" class="btn" id="kirim" disabled>Kirim pesanan</button>
+  </div>
+</section>
+
+<section class="scr" id="s-ok" hidden>
+  <div class="card ok"><div class="big">✅</div><h2>Pesanan terkirim!</h2><p class="hint" style="font-size:14px">Nomor pesanan <b>PS-0412</b></p>
+    <div style="text-align:left;margin-top:12px">
+      <div id="ring"></div>
+      <b style="display:block;margin-top:12px">Selanjutnya</b>
+      <ol class="ol"><li>Kami cek ke pembuatnya dulu, apakah bisa.</li><li>Kami kabari lewat WA: total, DP, dan cara bayar.</li><li>Setelah DP masuk, pesanan pasti dibuat. Nota dikirim lewat WA.</li></ol>
+    </div>
+    <a class="btn wa" href="#" onclick="return false">Chat WA Pusat Jajanan Aa Jidun</a>
+  </div>
+</section>
+
+<section class="scr" id="s-app" hidden>
+  <p class="hint" style="font-size:13.5px;margin:0 0 8px">Yang dilihat Teh Indah atau Rama di aplikasi, menu <b>Pesanan</b><span class="badge">1 baru</span></p>
+  <div class="app">
+    <div class="mh"><span><b>Bu Ani</b><br><small class="hint">Diambil Sabtu 6 Des · 07.00 · ambil di lapak</small></span><span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end"><span class="tag f">dari form</span><span class="tag n">Baru · belum dicek</span></span></div>
+    <div style="margin-top:8px" id="ring2"></div>
+    <div class="r" style="font-weight:800;border-top:1px dashed var(--line);margin-top:6px;padding-top:6px"><span>Total</span><span id="tot2">Rp 0</span></div>
+    <div class="r"><span>Belum DP</span><span></span></div>
+    <p class="hint">Catatan: <span id="ct2">–</span></p>
+    <div class="acts"><span>Pilih mitra per jajanan</span><span class="g">WA mitra</span><span>→ Dikonfirmasi mitra</span><span>+ Catat DP</span><span>Nota</span><span class="g">WA pemesan</span><span>Batal</span></div>
+  </div>
+  <p class="hint" style="margin-top:10px">Pesanan dari form masuk dengan status <b>Baru</b>. Mitra pembuatnya belum dipilih, karena pembeli hanya melihat nama jajanan, tidak melihat nama mitra.</p>
+</section>
+
+<section class="scr" id="s-sop" hidden>
+  <div class="card"><b>SOP pesanan (usulan)</b>
+    <ol class="sop">
+      <li><b>Pembeli chat WA</b><small>Balas dengan template + link form. Pembeli isi sendiri, jadi petugas tidak perlu mengetik ulang.</small></li>
+      <li><b>Pesanan masuk ke aplikasi</b><small>Menu Pesanan diberi tanda <i>baru</i>. Cek minimal 2× sehari: pagi dan siang.</small></li>
+      <li><b>Cek ke mitra</b><small>Pilih mitra per jajanan, pencet <i>WA mitra</i> (jam antar otomatis 1 jam sebelum diambil). Mitra bisa → <i>Dikonfirmasi mitra</i>. Tidak bisa → tawarkan pengganti atau batalkan.</small></li>
+      <li><b>Minta DP</b><small>Pencet <i>WA pemesan</i>: total + DP + cara bayar. Jumlah DP bebas.</small></li>
+      <li><b>DP masuk</b><small><i>+ Catat DP</i> → nota otomatis muncul → <i>Kirim nota</i> ke pembeli.</small></li>
+      <li><b>Hari H</b><small>Barang datang 1 jam sebelum diambil → → <i>Siap diambil</i> → kabari pembeli.</small></li>
+      <li><b>Diambil</b><small>Pelunasan (Cash/QRIS/Transfer) → <i>Simpan · Diambil</i> → kirim nota LUNAS.</small></li>
+      <li><b>Bayar mitra</b><small>Pencet <i>Mitra sudah dibayar</i>.</small></li>
+    </ol>
+    <p class="hint">Batal setelah DP: DP hangus. Pesanan banyak atau custom: ditangani langsung oleh owner.</p>
+  </div>
+  <div class="card"><b>Template balasan WA pertama</b>
+    <p style="white-space:pre-line;font-size:14px;margin:0;background:var(--bg);border-radius:10px;padding:10px">Halo Kak, terima kasih sudah menghubungi Pusat Jajanan Aa Jidun 🙏
+Untuk pesan, boleh isi form ini ya, cuma 1 menit:
+[link form]
+
+Setelah form masuk, kami cek ke pembuatnya dulu, lalu kabari total dan DP-nya.</p>
+  </div>
+  <div class="q"><b>Perlu keputusanmu sebelum dibangun</b>
+    1. Jajanan apa saja yang boleh muncul di form? Usulku: hanya yang statusnya <b>Produk utama</b> di katalog.<br>
+    2. Minimal pesan berapa pcs? Dan paling lambat H-1 jam berapa?<br>
+    3. Boleh diantar? Kalau boleh, siapa yang mengantar dan ongkirnya dihitung bagaimana?<br>
+    4. Ada nomor rekening / QRIS untuk DP yang boleh ditulis di pesan WA?
+  </div>
+</section>
+
+<script>
+(function () {
+  var MENU = [["Risol mayo", 10000], ["Nasi gepuk", 10000], ["Lontong isi", 10000], ["Pastel ayam", 10000], ["Bolu pandan", 10000], ["Kue lumpur", 10000]];
+  var Q = {}, $ = function (id) { return document.getElementById(id); };
+  var rp = function (n) { return "Rp " + n.toLocaleString("id-ID"); };
+  var besok = new Date(); besok.setDate(besok.getDate() + 1); $("tg").value = besok.toISOString().slice(0, 10); $("tg").min = $("tg").value;
+  function gambar() {
+    $("menu").innerHTML = MENU.map(function (m, i) { var n = Q[i] || 0; return '<div class="it' + (n ? " on" : "") + '"><span><b>' + m[0] + '</b><small>' + rp(m[1]) + ' / pcs</small></span><span class="st"><button type="button" data-m="' + i + '" data-d="-1" aria-label="Kurangi ' + m[0] + '">−</button><span>' + n + '</span><button type="button" data-m="' + i + '" data-d="10" aria-label="Tambah 10 ' + m[0] + '">+</button></span></div>'; }).join("");
+    $("menu").querySelectorAll("button").forEach(function (b) { b.onclick = function () { var i = b.dataset.m, d = +b.dataset.d, n = Q[i] || 0; Q[i] = Math.max(0, d > 0 ? n + (n ? 5 : 10) : n - 5); gambar(); }; });
+    var tot = 0, ring = "";
+    MENU.forEach(function (m, i) { if (Q[i]) { tot += Q[i] * m[1]; ring += '<div class="r"><span>' + m[0] + ' × ' + Q[i] + '</span><span>' + rp(Q[i] * m[1]) + '</span></div>'; } });
+    $("tot").textContent = rp(tot); $("tot2").textContent = rp(tot);
+    $("ring").innerHTML = ring || '<p class="hint">(isi jajanan di form dulu)</p>'; $("ring2").innerHTML = ring || '<p class="hint">(isi jajanan di form dulu)</p>';
+    $("kirim").disabled = !tot;
+  }
+  document.querySelectorAll("[data-a]").forEach(function (b) { b.onclick = function () { document.querySelectorAll("[data-a]").forEach(function (x) { x.classList.toggle("on", x === b); }); $("al-box").hidden = b.dataset.a !== "antar"; }; });
+  $("ct").oninput = function () { $("ct2").textContent = this.value || "–"; };
+  function buka(t) { ["form", "ok", "app", "sop"].forEach(function (x) { $("s-" + x).hidden = x !== t; }); document.querySelectorAll("[data-t]").forEach(function (b) { b.classList.toggle("on", b.dataset.t === t); }); window.scrollTo(0, 0); }
+  document.querySelectorAll("[data-t]").forEach(function (b) { b.onclick = function () { buka(b.dataset.t); }; });
+  $("kirim").onclick = function () { buka("ok"); };
+  Q[0] = 20; Q[1] = 10; gambar();
+})();
+</script>
+</body>
+</html>
