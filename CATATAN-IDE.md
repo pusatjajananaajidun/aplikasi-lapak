@@ -25,4 +25,19 @@ Status: **konsep, belum dibangun.** Owner minta konsepnya dimatangkan dulu, lalu
 - **A mencatat sendiri** di aplikasi yang sama dengan PIN sendiri, dan hanya melihat menu cabangnya.
 - Perlu **perjanjian tertulis**.
 
-**Celah yang masih harus diputuskan:** lihat jawaban Claude 1 Des 2026 (stok cabang dari mana, selisih hitung sisa, barang rusak, telat balik, jaminan, harga paket, aturan jualan barang lain, masa coba).
+**Keputusan tambahan (1 Des 2026, jawaban atas celah):**
+- **Stok cabang:** mitra pilihan mengirim **tambahan khusus cabang**, kreseknya sudah dipisah. Contoh: 10 untuk pusat + 3 untuk cabang.
+- **Cek pagi:** waktu barang datang, petugas pusat menghitung dua-duanya per mitra (pusat 10 benar, cabang 3 benar). Tidak perlu foto atau hitung ulang waktu serah terima ke A.
+- **Sisa jam 12:** dibawa balik dan dicek pusat, lalu dikembalikan ke mitra.
+- **Rusak atau jatuh di cabang:** tanggungan A, tetap bayar Rp 9.000. Owner boleh memberi keringanan, kasus per kasus.
+- **Basi atau masalah kualitas:** **wajib difoto**. A tidak bayar pcs itu, dan tanggungannya ke mitra (mitra tidak dibayar untuk pcs itu).
+- **Telat balik lewat jam 12:** sisa yang telat **dianggap laku**.
+- **Paket branding:** **bayar**. Harganya belum ditentukan.
+- **Jarak:** ada jarak minimal dari pusat dan cabang lain. Angkanya belum ditentukan.
+- **Masa coba:** ada. Lamanya dan ukurannya belum ditentukan.
+- **Persetujuan mitra:** wajib, tertulis.
+- **Uang jaminan:** dibahas nanti.
+
+**Belum dijawab:** kresek setelah pak pertama (beli dari owner atau sendiri), boleh tidak A menjual barang lain di lapak bermerek, harga paket, angka jarak, lama dan ukuran masa coba.
+
+**Urutan kerja:** brand book (butuh file logo asli) → draf perjanjian → contoh tampilan aplikasi → bangun.
