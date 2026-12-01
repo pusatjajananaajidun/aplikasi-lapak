@@ -54,4 +54,4 @@ Status: **konsep, belum dibangun.** Owner minta konsepnya dimatangkan dulu, lalu
 
 **Belum dijawab:** kresek setelah pak pertama (beli dari owner atau sendiri), boleh tidak A menjual barang lain di lapak bermerek, harga paket, angka jarak, lama dan ukuran masa coba.
 
-**Urutan kerja:** ~~brand book~~ (selesai, `brand-book.html`) → ~~draf perjanjian~~ (draf v1 dikirim ke owner 1 Des 2026 sebagai Word/PDF, sengaja tidak disimpan di repo publik) → contoh tampilan aplikasi → bangun.
+**Urutan kerja:** ~~brand book~~ (selesai, `brand-book.html`) → draf perjanjian (**DITUNDA**: owner mau pikir dulu perlu perjanjian formal atau tidak. Draf v1 18 pasal disimpan di Google Drive owner, judul "[DRAF - DITUNDA] Perjanjian Kerja Sama Cabang Aa Jidun"; sengaja tidak di repo publik) → contoh tampilan aplikasi → bangun.
