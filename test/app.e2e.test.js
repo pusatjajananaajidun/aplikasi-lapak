@@ -314,6 +314,25 @@ const srv = http.createServer((req, res) => {
   assert.strictEqual(jum.cell(5, 14).v, 'Lunas Cash', 'kekurangan dilunasi cash');
   await p.fill('#q', '');
 
+  // Ubah data: Pa Yoga di beberapa hari sekaligus, tanpa ganti tanggal
+  await buka(p, '#t-ubah');
+  await p.fill('#u-q', 'yoga'); await p.click('[data-un="Pa Yoga"]');
+  await p.waitForSelector('.u-hari', { timeout: 5000 });
+  assert.strictEqual(await p.locator('.u-hari').count(), 7, 'minggu ini Sabtu sampai Jumat');
+  const kam = lap.getSheetByName('Kamis (3 Des)');
+  const inKam = p.locator('.u-hari').nth(5).locator('[data-uj="kirim"]');
+  await inKam.fill('25'); await inKam.press('Enter');
+  await p.waitForFunction(() => window.__lapak.S.antre.length === 0, null, { timeout: 5000 });
+  assert.strictEqual(kam.cell(4, 6).v, 25, 'masuk Kamis tertulis tanpa ganti tanggal');
+  const sKam = p.locator('.u-hari').nth(5).locator('[data-uj="sisa"]');
+  await sKam.fill('30'); await sKam.press('Enter');
+  assert.notStrictEqual(kam.cell(4, 7).v, 30, 'sisa lebih dari masuk ditolak');
+  await sKam.fill('5'); await sKam.press('Enter');
+  await p.waitForFunction(() => window.__lapak.S.antre.length === 0, null, { timeout: 5000 });
+  assert.strictEqual(kam.cell(4, 7).v, 5, 'sisa Kamis tertulis');
+  await p.screenshot({ path: path.join(__dirname, 'layar-ubah.png'), fullPage: true });
+  await p.click('#t-sisa');
+
   // Lebar halaman pas di HP
   assert.strictEqual(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   await p.screenshot({ path: path.join(__dirname, 'layar-sisa.png'), fullPage: false });

@@ -31,6 +31,7 @@ function doPost(e) {
     if (!sesi) return json_({ ok: false, err: 'sesi', pesan: 'Sesi habis, masuk lagi pakai PIN.' });
     if (req.aksi === 'hari') return json_(hari_(sesi, req.tanggal));
     if (req.aksi === 'simpan') return json_(simpan_(sesi, req.ops || []));
+    if (req.aksi === 'riwayat') return json_(riwayatMitra_(sesi, req));
     if (req.aksi === 'kas') return json_(kasData_(sesi, req.tanggal));
     if (req.aksi === 'kasSet' || req.aksi === 'keluarSet' || req.aksi === 'keluarHapus') {
       var lq = LockService.getScriptLock(); lq.waitLock(20000);
@@ -332,6 +333,28 @@ function bekukanTransfer_(ss, sh) {
 
 function formulaStatus_(r) {
   return '=IF(B' + r + '="","",IF(AND(\'Master Supplier\'!$F' + r + '="TRANSFER",N(M' + r + ')>0),IF($C$151="Sudah Ditransfer","Lunas Transfer","Siap Transfer"),""))';
+}
+
+// Satu mitra (semua produknya) di beberapa tanggal sekaligus, untuk membetulkan masuk/sisa dari satu tempat
+function riwayatMitra_(sesi, req) {
+  var o = orang_(String(req.nama || '')).toLowerCase(), dari = String(req.dari || ''), sampai = String(req.sampai || ''), re = /^\d{4}-\d{2}-\d{2}$/;
+  if (!o || !re.test(dari) || !re.test(sampai) || dari > sampai) return { ok: false, pesan: 'Pilih mitra dan tanggalnya.' };
+  if ((tgl_(sampai) - tgl_(dari)) / 86400000 > 31) return { ok: false, pesan: 'Maksimal 31 hari sekali buka.' };
+  var buka = [], hari = [], n = BARIS_AKHIR - BARIS_AWAL + 1;
+  for (var d = tgl_(dari); iso_(d) <= sampai; d.setDate(d.getDate() + 1)) {
+    var tgl = tanggal_(sesi, iso_(d)), sh = null;
+    // File yang sudah terbuka dicek dulu, supaya tidak mencari di Drive tiap hari
+    for (var i = 0; i < buka.length && !sh; i++) sh = buka[i].getSheetByName(tgl.nama);
+    if (!sh) { try { var b = bukaSheet_(tgl); sh = b.sh; buka.push(b.ss); } catch (e) {} }
+    if (!sh) { hari.push({ tanggal: tgl.iso, sheet: tgl.nama, kosong: true, rows: [] }); continue; }
+    var v = sh.getRange(BARIS_AWAL, 2, n, 13).getValues(), rows = [];   // B..N
+    for (var j = 0; j < n; j++) {
+      if (!v[j][0] || orang_(String(v[j][0])).toLowerCase() !== o) continue;
+      rows.push({ row: BARIS_AWAL + j, nama: String(v[j][0]), harga: Number(v[j][2]) || 0, kirim: v[j][4] === '' ? null : Number(v[j][4]), sisa: v[j][5] === '' ? null : Number(v[j][5]), status: String(v[j][12] || '') });
+    }
+    hari.push({ tanggal: tgl.iso, sheet: tgl.nama, rows: rows });
+  }
+  return { ok: true, nama: req.nama, hari: hari };
 }
 
 function simpan_(sesi, ops) {
@@ -1200,7 +1223,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '1 Des 2026 (3) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
+var VERSI_SERVER = '1 Des 2026 (4) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';
