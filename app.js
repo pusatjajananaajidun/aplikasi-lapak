@@ -1357,6 +1357,7 @@
       var kodeOrang = {};
       D.mitra.forEach(function (m) { if (!m.kode) return; var o = orangDari(m.nama), kd = kodeOrang[o] || m.kode; kodeOrang[o] = kd; if (!grup[kd]) { grup[kd] = []; urut.push(kd); } grup[kd].push(m); });
       var tanpa = D.mitra.filter(function (m) { return !m.kode; });
+      if (S.sesi.peran === "owner") h += '<a class="m" href="semua-link.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><b>Semua link (khusus owner) ›</b><p class="hint">Brand book, logo, simulasi cabang, contoh form pesanan, panduan, catatan ide: semua di satu halaman.</p></a>';
       h += '<div class="m"><b>Aplikasi petugas</b><p class="hint" style="word-break:break-all">' + esc(app) + '</p><div class="ps-act"><button type="button" class="btn-s" data-sl="' + esc(app) + '">Salin</button></div>' +
         '<p class="hint">Buka di HP petugas, lalu Tambah ke Layar Utama. Masuk pakai PIN masing-masing.</p></div>' +
         '<div class="m"><div class="mh"><b>Link laporan mitra</b><span class="tag">' + urut.length + ' link</span></div>' +

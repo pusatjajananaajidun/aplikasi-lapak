@@ -97,6 +97,10 @@ Huruf Plus Jakarta Sans, header merah ringkas dengan logo, navigasi 5 tombol di 
 
 Format: `https://pusatjajananaajidun.github.io/aplikasi-lapak/mitra.html?k=KODE`. KODE ada di sheet **Mitra** file Portal Mitra (kolom Kode). Kumpulan semua link (aplikasi petugas + laporan tiap mitra, bisa dicari, Salin, WA) ada di **Kelola → Link**. Dari HP: **Kelola → Mitra → pilih mitra** menampilkan link laporannya dengan tombol **Salin** dan **Kirim WA** (kalau No WA sudah diisi). Mitra yang punya beberapa produk memakai satu kode. Riwayat sampai sekitar 3 bulan ke belakang: sebelum 23 Nov 2026 diambil dari file **Arsip Penjualan Harian 19 Okt – 22 Nov 2026** (nama mitra sudah dirapikan), mulai 23 Nov dari file laporan mingguan. Data arsip dikelompokkan per minggu Sabtu–Jumat. Harga setor per pcs tidak ditampilkan. Minggu sebelum iuran kresek berlaku (sebelum 4 Des 2026) menampilkan **kresek (gambaran)** dengan rinciannya, tanpa dipotong. Kotak Jumat menulis "hari ini" hanya kalau Jumat itu memang hari ini; Jumat lain tertulis "Jumat itu".
 
+## Semua link
+
+Halaman `semua-link.html` (https://pusatjajananaajidun.github.io/aplikasi-lapak/semua-link.html) mengumpulkan semua halaman dan file yang pernah dibuat: aplikasi, panduan, brand book, logo, simulasi cabang, contoh form pesanan, draf perjanjian, catatan. Owner bisa membukanya dari **Lainnya → Link**. **Setiap membuat halaman atau file baru, tambahkan ke daftar `GRUP` di `semua-link.html`.** Link laporan tiap mitra sengaja tidak dimasukkan (rahasia).
+
 ## Mengubah aplikasi
 
 - Ubah tampilan: edit file di repository ini. GitHub Pages memperbarui alamat aplikasi otomatis dalam 1–2 menit. HP petugas memakai versi baru pada pembukaan berikutnya.
