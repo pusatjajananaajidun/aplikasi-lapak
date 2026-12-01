@@ -810,7 +810,10 @@
   // Pesan WA ke mitra: apa yang dipesan, kapan diantar, dibayar berapa (harga mitra itu sendiri saja)
   function pesanMitra(o, m) {
     var it = o.items.filter(function (x) { return x.mitra === m; }), hak = it.reduce(function (a, x) { return a + x.qty * x.setor; }, 0);
-    var antar = o.jam && o.jam > "10:00" ? "paling lambat jam " + ("0" + (+o.jam.slice(0, 2) - 1)).slice(-2) + o.jam.slice(2) : "bareng setoran pagi jam 05.00";
+    // Mitra diminta antar 1 jam sebelum pembeli ambil; kalau jatuhnya jam 5 pagi atau lebih awal, bareng setoran pagi
+    var mnt = /^\d{1,2}:\d{2}/.test(o.jam || "") ? +o.jam.split(":")[0] * 60 + +o.jam.split(":")[1] - 60 : -1;
+    var jamTeks = function (m) { var j = Math.floor(m / 60); return ("0" + j).slice(-2) + "." + ("0" + m % 60).slice(-2) + " (" + (j < 11 ? "pagi" : j < 15 ? "siang" : j < 18 ? "sore" : "malam") + ")"; };
+    var antar = mnt > 300 ? "paling lambat jam " + jamTeks(mnt) : "bareng setoran pagi jam 05.00";
     return "Halo " + m + ", punten 🙏\nAda pesanan dari *Pusat Jajanan Aa Jidun*:\n\n" +
       it.map(function (x) { return "• " + x.produk + " × " + x.qty; }).join("\n") +
       "\n\nUntuk: " + tglPanjang(o.tgl) + (o.jam ? ", diambil pembeli jam " + o.jam : "") +
