@@ -83,6 +83,7 @@ const ctx = {
   DriveApp: { getFolderById: () => ({ searchFiles: () => { let i = 0; return { hasNext: () => i < files.length, next: () => files[i++] }; } }) },
   CacheService: { getScriptCache: () => ({ get: k => store[k] || null, put: (k, v) => store[k] = v, remove: k => delete store[k] }) },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+  PropertiesService: (() => { const pr = {}; return { getScriptProperties: () => ({ getProperty: k => pr[k] == null ? null : pr[k], setProperty: (k, v) => { pr[k] = String(v); }, deleteProperty: k => { delete pr[k]; } }) }; })(),
   Utilities: { getUuid: () => 'tok-' + Math.random().toString(36).slice(2), formatDate: d => d.toISOString().slice(0, 10).replace(/(\d+)-(\d+)-(\d+)/, (_, y, m, dd) => y + '-' + m + '-' + dd) },
   Session: { getScriptTimeZone: () => 'Asia/Jakarta' },
   ContentService: { MimeType: { JSON: 1 }, createTextOutput: s => ({ setMimeType: () => JSON.parse(s) }) },

@@ -576,3 +576,12 @@ console.log('Uji menu Kelola lulus');
   assert.deepStrictEqual(o.bayar.map(b => [b.jumlah, b.jenis, b.tgl]), [[240000, 'Pelunasan', '2026-11-30']]);
   console.log('Uji hapus bayar pesanan lulus');
 }
+
+// 27. Info pembayaran pesanan: disimpan owner di server, dibaca semua petugas
+{
+  const O27 = post({ aksi: 'login', pin: '123456' }), R27 = post({ aksi: 'login', pin: '2222' });
+  assert.strictEqual(post({ aksi: 'pesananSet', token: R27.token, op: 'infoBayar', teks: 'x' }).ok, false, 'petugas tidak bisa ubah');
+  assert.ok(post({ aksi: 'pesananSet', token: O27.token, op: 'infoBayar', teks: 'Transfer BCA 123 a.n. Contoh' }).ok);
+  assert.strictEqual(post({ aksi: 'pesanan', token: R27.token }).infoBayar, 'Transfer BCA 123 a.n. Contoh');
+  console.log('Uji info pembayaran lulus');
+}

@@ -998,7 +998,7 @@ function pesananBaca_(sh) {
 }
 function pesananData_() {
   var hari = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'), batas = iso_(new Date(tgl_(hari).getTime() - 60 * 86400000));
-  return { ok: true, hariIni: hari, status: PESANAN_STATUS, pesanan: pesananBaca_(sheetPesanan_(SpreadsheetApp.openById(PORTAL_ID))).filter(function (x) { return x.tgl >= batas || x.status !== 'Diambil' && x.status !== 'Batal'; }) };
+  return { ok: true, hariIni: hari, status: PESANAN_STATUS, infoBayar: PropertiesService.getScriptProperties().getProperty('infoBayar') || '', pesanan: pesananBaca_(sheetPesanan_(SpreadsheetApp.openById(PORTAL_ID))).filter(function (x) { return x.tgl >= batas || x.status !== 'Diambil' && x.status !== 'Batal'; }) };
 }
 function pesananSet_(sesi, req) {
   var sh = sheetPesanan_(SpreadsheetApp.openById(PORTAL_ID)), hari = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
@@ -1008,6 +1008,12 @@ function pesananSet_(sesi, req) {
   var tglBayar = /^\d{4}-\d{2}-\d{2}$/.test(String(req.tgl || '')) && req.tgl <= hari ? req.tgl : hari;
   var catatBayar = function (id, j, lewat, jenis) { if (j > 0) sh.b.appendRow([tgl_(tglBayar), id, j, LEWAT.indexOf(lewat) >= 0 ? lewat : 'Cash', jenis, sesi.nama, new Date()]); };
   var op = req.op, p = req.p || {};
+  // Info pembayaran (rekening/QRIS) untuk pesan ke pemesan: disimpan di server (privat), diisi owner, dipakai semua HP petugas
+  if (op === 'infoBayar') {
+    if (sesi.peran !== 'owner') return { ok: false, pesan: 'Info pembayaran hanya bisa diubah owner.' };
+    PropertiesService.getScriptProperties().setProperty('infoBayar', String(req.teks || '').slice(0, 300));
+    return { ok: true };
+  }
   if (op === 'simpan') {
     var items = (p.items || []).map(function (x) { return { produk: String(x.produk || '').trim().slice(0, 60), mitra: String(x.mitra || '').trim().slice(0, 60), qty: uang(x.qty), harga: uang(x.harga), setor: uang(x.setor) }; })
       .filter(function (x) { return x.produk && x.qty; });
@@ -1296,7 +1302,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '2 Des 2026 (8) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
+var VERSI_SERVER = '2 Des 2026 (9) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';

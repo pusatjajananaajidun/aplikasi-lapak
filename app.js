@@ -11,7 +11,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
-  var VERSI_APP = "47 (2 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "48 (2 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek sama dengan Apps Script: < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -871,7 +871,7 @@
       "\n\nBisa? Mohon dibalas ya. Hatur nuhun 🙏";
   }
   // Konfirmasi pesanan + minta DP (jumlah DP bebas, diisi petugas). Info rekening/QRIS disimpan di HP ini saja.
-  function infoBayar() { try { return localStorage.getItem("lapak.infoBayar") || ""; } catch (e) { return ""; } }
+  function infoBayar() { return (PS.data && PS.data.infoBayar) || "Pembayaran bisa transfer atau QRIS di lapak."; }
   function pesanKonfirmasi(o, dp, sudah) {
     var sisaBayar = Math.max(o.total - sudah, 0), minta = Math.min(dp || 0, sisaBayar), info = infoBayar().trim();
     var sapa = /^(bu|ibu|pa|pak|bapak|teh|aa|a|mas|mbak|kak|om|tante|neng|kang)\b/i.test(o.nama.trim()) ? o.nama : "Kak " + o.nama;
@@ -891,7 +891,7 @@
     return '<div class="banner"><b>' + (sudah ? "Pesan minta pelunasan" : "Pesan konfirmasi pesanan") + '</b><p class="hint">Atur DP yang diminta, lalu pencet Salin pesan dan tempel di WA pemesan.</p>' +
       '<div class="step on1" style="margin-top:6px"><span>DP yang diminta<br><small class="hint">bebas, kosong = tanpa DP</small></span><input type="text" inputmode="numeric" id="kf-dp" placeholder="Rp" value="' + (dp ? dp.toLocaleString("id-ID") : "") + '" aria-label="DP yang diminta"></div>' +
       '<div class="who-k">' + [[0, "Tanpa DP"], [Math.ceil(sisaBayar / 2 / 500) * 500, "50%"], [sisaBayar, "Lunas"]].map(function (x) { return '<button type="button" data-kq="' + x[0] + '" class="' + (dp === x[0] ? "on" : "") + '">' + x[1] + '</button>'; }).join("") + '</div>' +
-      '<label class="datepick" style="flex-direction:column;align-items:stretch;margin-top:6px">Info pembayaran (rekening / QRIS), tersimpan di HP ini<textarea id="kf-info" rows="2" placeholder="mis. Transfer BCA 123xxx a.n. … atau QRIS di lapak">' + esc(infoBayar()) + '</textarea></label>' +
+      (S.sesi.peran === "owner" ? '<label class="datepick" style="flex-direction:column;align-items:stretch;margin-top:6px">Info pembayaran (rekening / QRIS), untuk semua HP petugas<textarea id="kf-info" rows="3" placeholder="mis. Pembayaran bisa transfer atau QRIS. Transfer ke BCA … a.n. …">' + esc(PS.data.infoBayar || "") + '</textarea></label>' : '') +
       '<p class="hint" style="white-space:pre-line;background:var(--card);border-radius:8px;padding:8px;margin-top:6px">' + esc(teks) + '</p>' +
       '<div class="acts" style="margin-top:6px"><button type="button" class="pay" id="kf-salin" data-t="' + encodeURIComponent(teks) + '">Salin pesan</button><button type="button" class="hold" id="kf-tutup">Tutup</button></div>' +
       '<p class="hint">Setelah DP diterima: pencet <b>+ Catat DP</b>, nota otomatis muncul untuk dikirim.</p></div>';
@@ -1050,7 +1050,10 @@
     var kb = box.querySelector("#kf-tutup"); if (kb) kb.onclick = function () { PS.konf = null; render(); };
     var kj = box.querySelector("#kf-dp"); if (kj) kj.onchange = function () { PS.kDp = +kj.value.replace(/\D/g, "") || 0; render(); };
     box.querySelectorAll("[data-kq]").forEach(function (b) { b.onclick = function () { PS.kDp = +b.dataset.kq; render(); }; });
-    var ki = box.querySelector("#kf-info"); if (ki) ki.onchange = function () { try { localStorage.setItem("lapak.infoBayar", ki.value); } catch (e) {} render(); };
+    var ki = box.querySelector("#kf-info"); if (ki) ki.onchange = function () {
+      var t = ki.value.trim(); PS.data.infoBayar = t; render();
+      api("pesananSet", { op: "infoBayar", teks: t }).then(function (res) { if (sesiHabis(res)) return; toast(res.ok ? "Info pembayaran disimpan untuk semua HP" : res.pesan); }).catch(function () { toast("Tidak ada sinyal, info pembayaran belum tersimpan."); });
+    };
     var ks2 = box.querySelector("#kf-salin"); if (ks2) ks2.onclick = function () {
       var t = decodeURIComponent(ks2.dataset.t);
       if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast("Pesan konfirmasi tersalin. Tempel di chat WA pemesan."); }, function () { toast("Gagal menyalin."); }); else toast("Gagal menyalin.");
