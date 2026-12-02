@@ -1296,7 +1296,7 @@
       '<b class="lbl-k">Data diri</b><div class="calc"><div class="r"><span>No WA</span><span>' + (b.wa ? esc(b.wa) : '<span class="hint">belum diisi</span>') + '</span></div><div class="r"><span>Cara bayar</span><span>' + esc(b.cara) + '</span></div>' +
       (b.cara === "Transfer" ? '<div class="r"><span>Rekening</span><span>' + (b.rek ? esc(b.bank + " " + b.rek + (b.an ? " a.n. " + b.an : "")) : '<span class="hint">belum diisi</span>') + '</span></div>' : '') + '</div>' +
       '<div class="ps-act">' + (u ? '<a class="wa-btn" target="_blank" rel="noopener" href="' + u + '">Chat WA</a>' : '') +
-        (link ? (u ? '<a class="btn-s" target="_blank" rel="noopener" href="' + waTeks(u, pesanLink(o.nama, link)) + '">Kirim link laporan</a>' : '') + '<button type="button" class="btn-s" data-sl="' + esc(link) + '">Salin link</button>' : '') +
+        (link ? '<a class="btn-s" target="_blank" rel="noopener" href="' + waTeks(u || "https://wa.me/", pesanLink(o.nama, link)) + '">' + (u ? "Kirim link laporan" : "Kirim link (pilih kontak di WA)") + '</a>' + '<button type="button" class="btn-s" data-sl="' + esc(link) + '">Salin link</button>' : '') +
         (u ? '<a class="btn-s" target="_blank" rel="noopener" href="' + waTeks(u, "Halo " + o.nama + ", kami lagi merapikan daftar produk di Pusat Jajanan Aa Jidun. Boleh kirim daftar semua produk yang bisa dibuat, termasuk yang jarang dititip? Sekalian harganya kalau beda. Terima kasih.") + '">Minta daftar produk</a>' : '') +
         '<button type="button" class="btn-s" id="k-diri">Ubah data diri</button></div></div>';
     h += '<div class="m"><b class="lbl-k">Golongan harga di laporan harian</b>';
@@ -1379,7 +1379,7 @@
         if (ql && L.every(function (x) { return x.nama.toLowerCase().indexOf(ql) < 0; })) return;
         var wa = linkWa(L.map(function (x) { return x.wa; }).filter(Boolean)[0] || "");
         h += '<div class="pr-row"><span><b>' + esc(nm) + '</b><small class="hint">' + (L.length > 1 ? L.map(function (x) { return esc((x.nama.match(/\(([^)]*)\)\s*$/) || [0, x.nama])[1]); }).join(", ") + " · " : "") + esc(kd) + '</small></span><span class="pr-act"><button type="button" class="btn-s" data-sl="' + esc(u) + '">Salin</button>' +
-          (wa ? '<a class="wa-btn" target="_blank" rel="noopener" href="' + waTeks(wa, pesanLink(nm, u)) + '">WA</a>' : '') + '</span></div>';
+          '<a class="wa-btn" target="_blank" rel="noopener" href="' + waTeks(wa || "https://wa.me/", pesanLink(nm, u)) + '"' + (wa ? '' : ' title="No WA belum diisi: pilih kontaknya di WhatsApp"') + '>WA' + (wa ? '' : ' ·pilih') + '</a>' + '</span></div>';
       });
       if (tanpa.length) h += '<p class="hint">Belum punya kode: ' + tanpa.map(function (m) { return esc(m.nama); }).join(", ") + '. Tambahkan di sheet Mitra (Portal Mitra).</p>';
       h += '</div>';
