@@ -33,6 +33,7 @@ function doPost(e) {
     if (req.aksi === 'simpan') return json_(simpan_(sesi, req.ops || []));
     if (req.aksi === 'riwayat') return json_(riwayatMitra_(sesi, req));
     if (req.aksi === 'kas') return json_(kasData_(sesi, req.tanggal));
+    if (req.aksi === 'kasCek') return json_(kasCek_(sesi, req.tanggal));
     if (req.aksi === 'kasSet' || req.aksi === 'keluarSet' || req.aksi === 'keluarHapus') {
       var lq = LockService.getScriptLock(); lq.waitLock(20000);
       try { return json_(kasSimpan_(sesi, req)); } finally { lq.releaseLock(); }
@@ -937,6 +938,22 @@ function laporan_(sesi, hariIni) {
   return { ok: true, hariIni: hariIni, hari: hari, belum: belum, belumTgl: akhir || '', tas: bukuTas_(hari, mulai, hariIni) };
 }
 
+// Cek kas untuk semua petugas: cocok/kurang penjualan & isi tas, plus uang mitra yang dibayar besok.
+// Sengaja tanpa omset/untung (itu tetap khusus owner di Laporan).
+function kasCek_(sesi, iso) {
+  var hariIni = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'); iso = /^\d{4}-\d{2}-\d{2}$/.test(String(iso)) ? iso : hariIni;
+  var L = laporan_(sesi, hariIni), d = L.hari[iso] || null, k = d && d.kas, semua = semuaHari_(hariIni), rows = (semua[iso] || {}).rows || {}, besok = [], potong = [];
+  Object.keys(rows).forEach(function (n) {
+    var r = rows[n]; if (r[6] !== 'cash' || r[4] === 'Lunas Cash') return;
+    if (r[9] > 0 && (r[4] === 'Belum Bayar' || r[10] > 0)) besok.push([n, r[9]]);       // uang mitra di tas, diambil besok
+    else if (r[9] < 0 && r[4] === 'Belum Bayar') potong.push([n, -r[9]]);             // mitra kurang bayar, dipotong setoran besok
+  });
+  return { ok: true, tanggal: iso, kas: k ? { b1: k.b1, b2: k.b2, m: k.m, q: k.q, tas: k.tas } : null,
+    harus: d ? d.jual + (d.psnKas || 0) : 0, masuk: k ? k.b1 + k.b2 - k.m + d.keluarLaci + k.q : null,
+    tasHarus: d && d.tasHarus != null ? d.tasHarus : null, tasHitung: d && d.tasHitung != null ? d.tasHitung : null, jatah: d && d.jatah != null ? d.jatah : null,
+    besok: besok, potong: potong };
+}
+
 // Buku isi tas: dimulai dari hitungan fisik pertama. Tiap hari: seharusnya = isi kemarin (hitungan, kalau ada) + laci yang dipindah
 // (batch 1 + batch 2) − modal pagi − bayar mitra cash − belanja dari tas + packaging dibayar cash + transfer owner − diambil owner.
 // Jatah packaging (catatan): + semua packaging terjual − beli stok packaging − jatah yang diambil owner.
@@ -1269,7 +1286,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '2 Des 2026 (6) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
+var VERSI_SERVER = '2 Des 2026 (7) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';

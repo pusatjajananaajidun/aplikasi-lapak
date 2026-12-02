@@ -146,9 +146,15 @@ const srv = http.createServer((req, res) => {
   await p.waitForSelector('text=Plastik 2 pak', { timeout: 5000 });
   await p.fill('#ks-tas', '483000'); await p.click('#ks-bt');
   await p.waitForSelector('#ks-tas[value="483.000"]', { timeout: 5000 });
+  // Cek kas untuk petugas: tanpa omset/untung, ada isi tas dan uang kas bebas
+  await p.click('#ks-cek');
+  await p.waitForSelector('text=Uang kas bebas', { timeout: 8000 });
+  const cek = await p.innerText('#kas');
+  assert.ok(/Penjualan hari ini/.test(cek) && /Isi tas/.test(cek) && !/margin|Omset/i.test(cek), cek);
+  await p.locator('#kas .m').last().screenshot({ path: path.join(__dirname, 'layar-cek-kas.png') });
   const kasRow = portal.getSheetByName('Kas Harian').getDataRange().getValues().slice(1).find(r => r[1] === 500000);
   assert.ok(kasRow && kasRow[2] === 300000 && kasRow[3] === 120000 && kasRow[4] === 'Rama' && kasRow[6] === 200000 && kasRow[7] === 483000, 'kas tersimpan: ' + JSON.stringify(kasRow));
-  assert.ok(!(await p.innerText('#kas')).includes('Selisih'), 'petugas tidak lihat cek kas');
+  assert.ok(!(await p.innerText('#kas')).includes('Omset'), 'petugas tidak lihat omset');
   assert.strictEqual(await p.evaluate(() => document.documentElement.scrollWidth), 390, 'tab Kas pas di layar HP');
   await p.waitForTimeout(800);
   assert.strictEqual(await p.locator('#t-lap').count(), 0, 'petugas tidak punya tab Laporan');
