@@ -561,3 +561,18 @@ console.log('Uji menu Kelola lulus');
   assert.strictEqual(sel.cell(5, 6).v, ''); assert.strictEqual(sel.cell(5, 7).v, '');
   console.log('Uji kosongkan baris lulus');
 }
+
+// 26. Pesanan: bayar dengan tanggal mundur, lalu hapus pembayaran yang salah catat
+{
+  const O26 = post({ aksi: 'login', pin: '123456' });
+  const sv = post({ aksi: 'pesananSet', token: O26.token, op: 'simpan', p: { nama: 'Samuel', tgl: '2026-12-05', items: [{ produk: 'Nasi', qty: 24, harga: 10000, setor: 9000 }], dp: 120000, lewat: 'Cash' } });
+  assert.ok(sv.ok, sv.pesan);
+  let o = post({ aksi: 'pesanan', token: O26.token }).pesanan.find(x => x.id === sv.id);
+  assert.strictEqual(o.bayar.length, 1); assert.ok(o.bayar[0].baris >= 2);
+  assert.ok(post({ aksi: 'pesananSet', token: O26.token, op: 'hapusBayar', id: sv.id, baris: o.bayar[0].baris }).ok);
+  assert.strictEqual(post({ aksi: 'pesananSet', token: O26.token, op: 'hapusBayar', id: 'SALAH', baris: 2 }).ok, false, 'baris milik pesanan lain ditolak');
+  assert.ok(post({ aksi: 'pesananSet', token: O26.token, op: 'bayar', id: sv.id, jumlah: 240000, lewat: 'Cash', jenis: 'Pelunasan', tgl: '2026-11-30' }).ok);
+  o = post({ aksi: 'pesanan', token: O26.token }).pesanan.find(x => x.id === sv.id);
+  assert.deepStrictEqual(o.bayar.map(b => [b.jumlah, b.jenis, b.tgl]), [[240000, 'Pelunasan', '2026-11-30']]);
+  console.log('Uji hapus bayar pesanan lulus');
+}

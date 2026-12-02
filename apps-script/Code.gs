@@ -987,7 +987,7 @@ function sheetPesanan_(ps) {
 }
 function pesananBaca_(sh) {
   var bayar = {}, list = [];
-  sh.b.getDataRange().getValues().forEach(function (r, i) { if (i && r[1] && Number(r[2])) (bayar[String(r[1])] = bayar[String(r[1])] || []).push({ tgl: isoSel_(r[0]), jumlah: Number(r[2]), lewat: String(r[3]), jenis: String(r[4]) }); });
+  sh.b.getDataRange().getValues().forEach(function (r, i) { if (i && r[1] && Number(r[2])) (bayar[String(r[1])] = bayar[String(r[1])] || []).push({ baris: i + 1, tgl: isoSel_(r[0]), jumlah: Number(r[2]), lewat: String(r[3]), jenis: String(r[4]) }); });
   sh.o.getDataRange().getValues().forEach(function (r, i) {
     if (!i || !r[0]) return;
     var items = []; try { items = JSON.parse(String(r[6] || '[]')); } catch (e) {}
@@ -1004,7 +1004,9 @@ function pesananSet_(sesi, req) {
   var sh = sheetPesanan_(SpreadsheetApp.openById(PORTAL_ID)), hari = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   var uang = function (x) { var n = Math.floor(Number(x) || 0); return n < 0 || n > 100000000 ? 0 : n; }, LEWAT = ['Cash', 'QRIS', 'Transfer'];
   var cari = function (id) { var v = sh.o.getRange(1, 1, sh.o.getLastRow(), 1).getValues(); for (var i = 1; i < v.length; i++) if (String(v[i][0]) === String(id)) return i + 1; return 0; };
-  var catatBayar = function (id, j, lewat, jenis) { if (j > 0) sh.b.appendRow([tgl_(hari), id, j, LEWAT.indexOf(lewat) >= 0 ? lewat : 'Cash', jenis, sesi.nama, new Date()]); };
+  // Tanggal bayar boleh mundur (uang diterima kemarin, baru dicatat hari ini), tidak boleh ke depan
+  var tglBayar = /^\d{4}-\d{2}-\d{2}$/.test(String(req.tgl || '')) && req.tgl <= hari ? req.tgl : hari;
+  var catatBayar = function (id, j, lewat, jenis) { if (j > 0) sh.b.appendRow([tgl_(tglBayar), id, j, LEWAT.indexOf(lewat) >= 0 ? lewat : 'Cash', jenis, sesi.nama, new Date()]); };
   var op = req.op, p = req.p || {};
   if (op === 'simpan') {
     var items = (p.items || []).map(function (x) { return { produk: String(x.produk || '').trim().slice(0, 60), mitra: String(x.mitra || '').trim().slice(0, 60), qty: uang(x.qty), harga: uang(x.harga), setor: uang(x.setor) }; })
@@ -1029,6 +1031,14 @@ function pesananSet_(sesi, req) {
     if (PESANAN_STATUS.indexOf(req.status) < 0) return { ok: false, pesan: 'Status tidak dikenal.' };
     catatBayar(req.id, uang(req.bayar), req.lewat, 'Pelunasan');
     sh.o.getRange(b2, 9).setValue(req.status); return { ok: true };
+  }
+  if (op === 'hapusBayar') {
+    // Pembayaran salah catat (mis. DP otomatis padahal bayar lunas): hapus barisnya, dicatat di Log Aplikasi
+    var bb = Number(req.baris), rb = bb >= 2 && bb <= sh.b.getLastRow() ? sh.b.getRange(bb, 1, 1, 5).getValues()[0] : null;
+    if (!rb || String(rb[1]) !== String(req.id)) return { ok: false, pesan: 'Pembayaran tidak ditemukan, muat ulang.' };
+    sh.b.deleteRow(bb);
+    catatLog_(sesi, hari, String(req.id), 'hapus bayar pesanan', rb[4] + ' ' + rb[3] + ' ' + rb[2], '');
+    return { ok: true };
   }
   if (op === 'bayar') { var j = uang(req.jumlah); if (!j) return { ok: false, pesan: 'Isi jumlahnya.' }; catatBayar(req.id, j, req.lewat, req.jenis === 'DP' ? 'DP' : 'Pelunasan'); return { ok: true }; }
   if (op === 'mitraBayar') { sh.o.getRange(b2, 12).setValue(req.batal ? '' : tgl_(hari)); return { ok: true }; }
@@ -1286,7 +1296,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '2 Des 2026 (7) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
+var VERSI_SERVER = '2 Des 2026 (8) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';

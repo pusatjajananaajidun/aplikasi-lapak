@@ -32,6 +32,7 @@ Sheet.prototype.getDataRange = function () {
 };
 Sheet.prototype.appendRow = function (row) { const r = this.getDataRange().getValues().length + 1; row.forEach((v, j) => this.cell(r, j + 1).v = v); };
 Sheet.prototype.getLastRow = function () { return this.getDataRange().getValues().length; };
+Sheet.prototype.deleteRow = function (r) { const c = {}; Object.keys(this.c).forEach(k => { const [rr, cc] = k.split(',').map(Number); if (rr < r) c[k] = this.c[k]; else if (rr > r) c[(rr - 1) + ',' + cc] = this.c[k]; }); this.c = c; };
 function SS(id, name, sheets) { this.id = id; this.n = name; this.sh = sheets; }
 SS.prototype.getId = function () { return this.id; }; SS.prototype.getName = function () { return this.n; };
 SS.prototype.getSheetByName = function (n) { return this.sh.find(s => s.name === n) || null; };

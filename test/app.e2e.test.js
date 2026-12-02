@@ -198,6 +198,11 @@ const srv = http.createServer((req, res) => {
   assert.ok(portal.getSheetByName('Bayar Pesanan').getDataRange().getValues().some(r => r[2] === 125000 && r[4] === 'Pelunasan'), 'pelunasan tercatat');
   await p.click('[data-pf2="s"]'); await p.waitForTimeout(300);
   await p.screenshot({ path: path.join(__dirname, 'layar-pesanan.png'), fullPage: true });
+  // Pembayaran salah catat bisa dihapus (mis. DP otomatis padahal langsung lunas)
+  p.once('dialog', d => d.accept());
+  await p.locator('.ps-card').first().locator('[data-hb]').last().click();
+  await p.waitForFunction(() => document.querySelectorAll('.ps-card [data-hb]').length === 1, null, { timeout: 8000 });
+  assert.ok(!portal.getSheetByName('Bayar Pesanan').getDataRange().getValues().some(r => r[2] === 125000), 'pembayaran terhapus');
   // Stok kresek di tab Pack
   await buka(p, '#t-pkg');
   await p.waitForSelector('.kr-row', { timeout: 5000 });
