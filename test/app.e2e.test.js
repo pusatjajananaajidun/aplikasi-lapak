@@ -168,6 +168,9 @@ const srv = http.createServer((req, res) => {
   await p.fill('#pf2-cari', 'katsu');
   await p.waitForSelector('[data-ad="0"]', { timeout: 5000 });
   await p.click('[data-ad="0"]');
+  // Yang dipilih mitranya; nama produk diisi sendiri (bukan nama kategori)
+  const ip = p.locator('[data-ip="0"]');
+  if (!(await ip.inputValue())) { await ip.fill('Sandwich katsu'); await ip.dispatchEvent('change'); }
   await p.fill('[data-iq="0"]', '20'); await p.locator('[data-iq="0"]').dispatchEvent('change');
   await p.fill('[data-ih="0"]', '10000'); await p.locator('[data-ih="0"]').dispatchEvent('change');
   assert.strictEqual(await p.inputValue('#pf2-dp'), '', 'DP kosong kalau belum diisi');

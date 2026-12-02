@@ -405,3 +405,4 @@ h1,.mh b,.m > b,.pin h1,.tab,.pay,.tf-drop b,.lp-hero b,.lp-tiles b,.kr-row .n b
 .u-row span{display:flex;flex-direction:column;text-align:right}
 button.wa-btn{border:0;font-family:inherit;cursor:pointer}
 #kf-info{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%;resize:vertical}
+.ps-it input.kosong{border-color:#E81014}
