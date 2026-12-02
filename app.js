@@ -35,7 +35,9 @@
     if (op.jenis === "packaging" || op.jenis === "hapusPackaging" || op.jenis === "stokMasuk" || op.jenis === "opname") return terapkanPkg(data, op);
     var x = data.mitra.filter(function (m) { return m.row === op.row; })[0];
     if (!x) return;
-    if (op.jenis === "kirim") { x.kirim = op.nilai; if (x.sisa != null && x.sisa > x.kirim) x.sisa = x.kirim; }
+    if (op.jenis === "kirim" && op.nilai == null) { x.kirim = null; x.sisa = null; }
+    else if (op.jenis === "sisa" && op.nilai == null) x.sisa = null;
+    else if (op.jenis === "kirim") { x.kirim = op.nilai; if (x.sisa != null && x.sisa > x.kirim) x.sisa = x.kirim; }
     else if (op.jenis === "sisa") x.sisa = Math.min(op.nilai, x.kirim || 0);
     else if (op.jenis === "bayar") x.status = "Lunas Cash";
     else if (op.jenis === "tahan") x.status = "Belum Bayar";
@@ -348,12 +350,13 @@
     }).catch(function () { U.busy = false; U.pesan = "Tidak ada sinyal untuk memuat data."; render(); });
   }
   function ubahAngka(hr, x, jenis, n) {
-    if (jenis === "sisa" && n > (x.kirim || 0)) { toast("Sisa tidak boleh lebih dari masuk (" + (x.kirim || 0) + ")."); render(); return; }
+    if (jenis === "sisa" && n != null && n > (x.kirim || 0)) { toast("Sisa tidak boleh lebih dari masuk (" + (x.kirim || 0) + ")."); render(); return; }
     var op = { id: uid(), tanggal: hr.tanggal, row: x.row, nama: x.nama, jenis: jenis, nilai: n };
     S.antre = S.antre.filter(function (o) { return !(o.row === op.row && o.jenis === jenis && o.tanggal === op.tanggal && S.kirimId.indexOf(o.id) < 0); });
     S.antre.push(op); tulis(K_ANTRE, S.antre); terapkan(S.data, op); tulis(K_HARI, S.data);
-    if (jenis === "kirim") { x.kirim = n; if (x.sisa != null && x.sisa > n) x.sisa = n; } else x.sisa = n;
-    toast(x.nama + " " + tglPendek(hr.tanggal) + ": " + (jenis === "kirim" ? "masuk " : "sisa ") + n + (S.offline ? " · disimpan di HP" : ""));
+    if (n == null) { if (jenis === "kirim") x.kirim = null; x.sisa = null; }
+    else if (jenis === "kirim") { x.kirim = n; if (x.sisa != null && x.sisa > n) x.sisa = n; } else x.sisa = n;
+    toast(x.nama + " " + tglPendek(hr.tanggal) + ": " + (jenis === "kirim" ? "masuk " : "sisa ") + (n == null ? "dikosongkan" : n) + (S.offline ? " · disimpan di HP" : ""));
     render(); clearTimeout(tunda); tunda = setTimeout(kirim, 700);
   }
   function viewUbah(box) {
@@ -393,7 +396,7 @@
         h += '</div>';
       });
       h += '<div class="calc"><div class="r"><span>Total masuk</span><span>' + T.kirim + ' pcs</span></div><div class="r"><span>Total laku</span><span>' + T.laku + ' pcs</span></div><div class="r tot"><span>Total hak (sebelum potongan)</span><span>' + rp(T.hak) + '</span></div></div>' +
-        '<p class="hint">Angka langsung tersimpan setelah diketik. Potongan packaging dan kresek tetap dihitung di menu Sisa.</p>';
+        '<p class="hint">Angka langsung tersimpan setelah diketik. Salah input atau dobel? Hapus angkanya sampai kotaknya kosong, baris itu hilang dari laporan. Potongan packaging dan kresek tetap dihitung di menu Sisa.</p>';
     }
     box.innerHTML = h;
     box.querySelector("#u-ganti").onclick = function () { U.nama = ""; U.data = null; U.pesan = ""; render(); };
@@ -424,7 +427,8 @@
       inp.onkeydown = function (e) { if (e.key === "Enter") inp.blur(); };
       inp.onchange = function () {
         var hr = U.data.hari[+inp.dataset.uh], x = hr.rows[+inp.dataset.ux], n = parseInt(inp.value.replace(/\D/g, ""), 10);
-        if (isNaN(n)) { render(); return; }
+        if (!inp.value.trim()) n = null;   // dikosongkan: untuk baris dobel/salah input
+        else if (isNaN(n)) { render(); return; }
         ubahAngka(hr, x, inp.dataset.uj, n);
       };
     });
@@ -1242,6 +1246,12 @@
     }).catch(function () { K.busy = false; toast("Tidak ada sinyal. Coba lagi."); render(); });
   }
   function opsi(list, val) { return list.map(function (o) { return '<option' + (String(o) === String(val) ? " selected" : "") + '>' + esc(o) + '</option>'; }).join(""); }
+  // Nama mirip (tanpa sapaan): "Kue sus" vs "Ibu Kue Sus" → kemungkinan orang/jajanan yang sama
+  function kataInti(n) { return String(n).toLowerCase().replace(/[()]/g, " ").split(/[^a-z0-9]+/).filter(function (w) { return w.length > 1 && ["ibu", "bu", "pa", "pak", "teh", "aa", "om", "mang", "bi", "kang", "neng", "mbak", "mas", "a"].indexOf(w) < 0; }); }
+  function namaMirip(baru, daftar) {
+    var a = kataInti(baru); if (!a.length) return [];
+    return daftar.filter(function (n) { var b = kataInti(n), sama = a.filter(function (w) { return b.indexOf(w) >= 0; }).length; return sama && sama >= Math.min(2, a.length, b.length); });
+  }
   function orangDari(n) { return String(n).replace(/\s*\(.*\)\s*$/, "").trim(); }
   function produkKatalog(nama) {
     if (!PR.data) { if (!PR.busy) muatProduk(); return "memuat…"; }
@@ -1426,6 +1436,10 @@
       var g = K.form.g, baru = g === "baru", m0 = baru ? null : D.mitra[g], b = dasarOrang(D, Okel), gn = val("g-nm").trim(), uk = val("g-uk");
       if ((baru || uk !== m0.ukuran) && !el("g-sepakat").checked) { toast("Centang dulu: harga sudah disepakati dengan mitra."); return; }
       if (!gn && baru) { toast("Isi nama golongan dulu."); return; }
+      if (baru) {
+        var punya = Okel.rows.map(function (i) { return D.mitra[i].nama; }), mirip = namaMirip(gn, punya.map(function (n) { return golNama(n) || n; }));
+        if (mirip.length && !confirm(Okel.nama + " sudah punya \"" + mirip.join("\", \"") + "\".\n\nKalau \"" + gn + "\" jajanan yang sama, JANGAN tambah golongan (nanti dobel di laporan). Isi saja di baris yang sudah ada.\n\nTetap tambah golongan baru?")) return;
+      }
       var m = { lama: baru ? "" : m0.nama, sapaan: b.sapaan, panggilan: b.panggilan, produk: gn, ukuran: uk, kresek: +val("g-kr"), cara: b.cara, status: b.status, wa: b.wa, bank: b.bank, rek: b.rek, an: b.an };
       kirimKelola("kelolaMitra", { m: m }, baru ? "Golongan " + gn + " ditambahkan" : "Golongan disimpan", function () { K.form = null; });
     };
@@ -1451,6 +1465,8 @@
         cara: val("k-cb"), status: val("k-st"), wa: val("k-wa").trim(), bank: val("k-bk").trim(), rek: val("k-rk").trim(), an: val("k-an").trim() };
       if (!namaSusun(m.sapaan, m.panggilan, m.produk)) { toast("Isi nama panggilan atau golongan dulu."); return; }
       if (!el("k-sepakat").checked) { toast("Centang dulu: harga setor sudah disepakati dengan mitra."); return; }
+      var mirip2 = namaMirip(namaSusun(m.sapaan, m.panggilan, m.produk), D.mitra.map(function (x) { return x.nama; }));
+      if (mirip2.length && !confirm("Sudah ada mitra dengan nama mirip: " + mirip2.slice(0, 5).join(", ") + ".\n\nKalau orangnya sama, JANGAN tambah mitra baru (nanti dobel). Buka mitra itu di daftar, lalu tambah golongan di sana.\n\nTetap tambah sebagai mitra baru?")) return;
       kirimKelola("kelolaMitra", { m: m }, "Mitra baru ditambahkan", function (res) { K.form = null; K.orang = namaSusun(m.sapaan, m.panggilan, ""); if (res.link) K.link = res.link; });
     };
     var tabel = function (attr, n) { var rows = []; box.querySelectorAll("[" + attr + "]").forEach(function (i) { var r = +i.getAttribute(attr); rows[r] = rows[r] || []; rows[r][+i.dataset.k] = i.dataset.k === "0" ? i.value.trim() : +i.value.replace(/\D/g, ""); }); return rows.filter(Boolean); };

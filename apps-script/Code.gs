@@ -419,7 +419,11 @@ function simpan_(sesi, ops) {
       if (op.jenis === 'kirim' || op.jenis === 'sisa') {
         var cel = sh.getRange((op.jenis === 'kirim' ? 'F' : 'G') + r), val = Math.max(0, Math.floor(Number(op.nilai) || 0));
         if (op.jenis === 'sisa') { var k = Number(sh.getRange('F' + r).getValue()) || 0; if (val > k) val = k; }
-        sebelum = cel.getValue(); cel.setValue(val); sesudah = val;
+        sebelum = cel.getValue();
+        // Dikosongkan (salah input / dobel): masuk kosong berarti sisanya juga kosong, baris tidak muncul di laporan
+        if (op.nilai === null || op.nilai === '') { val = ''; cel.setValue(''); if (op.jenis === 'kirim') sh.getRange('G' + r).setValue(''); }
+        else cel.setValue(val);
+        sesudah = val;
         if (op.jenis === 'sisa' && kresekAktif_(tgl)) kresekPerlu[b.ss.getId() + '|' + tgl.nama] = b;
       } else if (op.jenis === 'bayar' || op.jenis === 'tahan' || op.jenis === 'batal' || op.jenis === 'transfer') {
         var n = sh.getRange('N' + r); sebelum = n.getValue();
@@ -1265,7 +1269,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '2 Des 2026 (5) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
+var VERSI_SERVER = '2 Des 2026 (6) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';

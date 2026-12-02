@@ -551,3 +551,13 @@ console.log('Uji menu Kelola lulus');
   assert.strictEqual(post({ aksi: 'kelolaTambahLama', token: O24.token, nama: 'Ibu Risma', tanggal: '2026-11-24' }).ok, false, 'tidak dobel');
   console.log('Uji tambah ke minggu lalu lulus');
 }
+
+// 25. Masuk dikosongkan (baris dobel): masuk dan sisa jadi kosong, tidak muncul di laporan
+{
+  const { lama } = require('./gas-mock');
+  const O25 = post({ aksi: 'login', pin: '123456' }), sel = lama.getSheetByName('Selasa (24 Nov)');
+  const r = post({ aksi: 'simpan', token: O25.token, ops: [{ id: 'x25', tanggal: '2026-11-24', row: 5, nama: sel.cell(5, 2).v, jenis: 'kirim', nilai: null }] });
+  assert.ok(r.ok && r.hasil[0].ok, JSON.stringify(r));
+  assert.strictEqual(sel.cell(5, 6).v, ''); assert.strictEqual(sel.cell(5, 7).v, '');
+  console.log('Uji kosongkan baris lulus');
+}
