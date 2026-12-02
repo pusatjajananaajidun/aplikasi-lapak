@@ -11,6 +11,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
+  var VERSI_APP = "44 (2 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek sama dengan Apps Script: < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -869,6 +870,32 @@
       (hak ? "\nDibayar " + rp(hak) + " setelah pesanan diambil." : "") + (o.catatan ? "\nCatatan: " + o.catatan : "") +
       "\n\nBisa? Mohon dibalas ya. Hatur nuhun 🙏";
   }
+  // Konfirmasi pesanan + minta DP (jumlah DP bebas, diisi petugas). Info rekening/QRIS disimpan di HP ini saja.
+  function infoBayar() { try { return localStorage.getItem("lapak.infoBayar") || ""; } catch (e) { return ""; } }
+  function pesanKonfirmasi(o, dp, sudah) {
+    var sisaBayar = Math.max(o.total - sudah, 0), minta = Math.min(dp || 0, sisaBayar), info = infoBayar().trim();
+    var sapa = /^(bu|ibu|pa|pak|bapak|teh|aa|a|mas|mbak|kak|om|tante|neng|kang)\b/i.test(o.nama.trim()) ? o.nama : "Kak " + o.nama;
+    return "Halo " + sapa + ", pesanannya bisa kami siapkan ya 🙏\n\n" +
+      o.items.map(function (x) { return "• " + x.produk + " × " + x.qty + " = " + rp(x.qty * x.harga); }).join("\n") +
+      "\n\n*Total " + rp(o.total) + "*" + (sudah ? "\nSudah dibayar " + rp(sudah) : "") +
+      "\nDiambil: " + tglPanjang(o.tgl) + (o.jam ? " jam " + o.jam : "") + " di Pusat Jajanan Aa Jidun, Pasir Koja" + (o.catatan ? "\nCatatan: " + o.catatan : "") + "\n\n" +
+      (minta >= sisaBayar && minta ? "Supaya pesanan kami proses, boleh dibayar lunas dulu *" + rp(minta) + "* ya." :
+       minta ? "Supaya pesanan kami proses, boleh DP dulu *" + rp(minta) + "* ya. Sisanya " + rp(sisaBayar - minta) + " dibayar waktu ambil." :
+       "Pembayaran " + rp(sisaBayar) + " dibayar waktu ambil ya.") +
+      (minta && info ? "\n" + info : "") +
+      (minta ? "\nKalau sudah transfer, kirim bukti transfernya di sini ya.\nDP tidak bisa dikembalikan kalau pesanan dibatalkan." : "") +
+      "\n\nTerima kasih 🙏";
+  }
+  function panelKonfirmasi(o, sudah) {
+    var sisaBayar = Math.max(o.total - sudah, 0), dp = PS.kDp == null ? 0 : PS.kDp, teks = pesanKonfirmasi(o, dp, sudah);
+    return '<div class="banner"><b>Konfirmasi pesanan + minta DP</b>' +
+      '<div class="step on1" style="margin-top:6px"><span>DP yang diminta<br><small class="hint">bebas, kosong = tanpa DP</small></span><input type="text" inputmode="numeric" id="kf-dp" placeholder="Rp" value="' + (dp ? dp.toLocaleString("id-ID") : "") + '" aria-label="DP yang diminta"></div>' +
+      '<div class="who-k">' + [[0, "Tanpa DP"], [Math.ceil(sisaBayar / 2 / 500) * 500, "50%"], [sisaBayar, "Lunas"]].map(function (x) { return '<button type="button" data-kq="' + x[0] + '" class="' + (dp === x[0] ? "on" : "") + '">' + x[1] + '</button>'; }).join("") + '</div>' +
+      '<label class="datepick" style="flex-direction:column;align-items:stretch;margin-top:6px">Info pembayaran (rekening / QRIS), tersimpan di HP ini<textarea id="kf-info" rows="2" placeholder="mis. Transfer BCA 123xxx a.n. … atau QRIS di lapak">' + esc(infoBayar()) + '</textarea></label>' +
+      '<p class="hint" style="white-space:pre-line;background:var(--card);border-radius:8px;padding:8px;margin-top:6px">' + esc(teks) + '</p>' +
+      '<div class="acts" style="margin-top:6px"><button type="button" class="pay" id="kf-salin" data-t="' + encodeURIComponent(teks) + '">Salin pesan</button><button type="button" class="hold" id="kf-tutup">Tutup</button></div>' +
+      '<p class="hint">Setelah DP diterima: pencet <b>+ Catat DP</b>, nota otomatis muncul untuk dikirim.</p></div>';
+  }
   // Pesan WA ke pemesan: rincian, pembayaran, jam ambil (dipakai tombol WA pemesan dan saat kirim nota)
   function pesanPesanan(o) {
     var dibayar = o.bayar.reduce(function (a, b) { return a + b.jumlah; }, 0), sisa = Math.max(o.total - dibayar, 0);
@@ -973,12 +1000,14 @@
           '<div class="who-k">' + ["Cash", "QRIS", "Transfer"].map(function (x) { return '<button type="button" data-lw="' + x + '" class="' + (PS.lewat === x ? "on" : "") + '">' + x + '</button>'; }).join("") + '</div>' +
           '<div class="acts" style="margin-top:6px"><button type="button" class="pay" data-lok="' + o.id + '">Simpan · Diambil</button><button type="button" class="hold" id="ps-lbatal">Batal</button></div></div>';
       }
+      if (PS.konf === o.id) h += panelKonfirmasi(o, dibayar);
       if (PS.dpId === o.id) {
         h += '<div class="banner">Catat DP / pembayaran<div class="step on1" style="margin-top:6px"><span>Jumlah</span><input type="text" inputmode="numeric" id="ps-dj" placeholder="Rp" aria-label="Jumlah DP"></div>' +
           '<div class="who-k">' + ["Cash", "QRIS", "Transfer"].map(function (x) { return '<button type="button" data-lw="' + x + '" class="' + (PS.lewat === x ? "on" : "") + '">' + x + '</button>'; }).join("") + '</div>' +
           '<div class="acts" style="margin-top:6px"><button type="button" class="pay" data-dok="' + o.id + '">Simpan DP</button><button type="button" class="hold" id="ps-dbatal">Batal</button></div></div>';
       }
       h += '<div class="ps-act"><button type="button" class="btn-s" data-nt="' + o.id + '">Nota</button>' + (waP ? '<a class="wa-btn" href="' + waP + '" target="_blank" rel="noopener">WA pemesan</a>' : '') +
+        (o.status !== "Diambil" && o.status !== "Batal" && sisa > 0 && PS.konf !== o.id ? '<button type="button" class="btn-s" data-kf="' + o.id + '">Konfirmasi + minta DP</button>' : '') +
         (o.status !== "Diambil" && o.status !== "Batal" && sisa > 0 && PS.dpId !== o.id && PS.lunas !== o.id ? '<button type="button" class="btn-s" data-dp="' + o.id + '">' + (dibayar ? "+ Bayar lagi" : "+ Catat DP") + '</button>' : '') +
         mitras.map(function (m) { var u = waTeks(waMitra(m), pesanMitra(o, m)); return u ? '<a class="wa-btn" href="' + u + '" target="_blank" rel="noopener">WA ' + esc(m) + '</a>' : ''; }).join("") +
         (NEXT_PS[o.status] && PS.lunas !== o.id ? '<button type="button" class="btn-s next-ps" data-nx="' + o.id + '">→ ' + (NEXT_PS[o.status] === "Siap" ? "Siap diambil" : NEXT_PS[o.status] === "Dikonfirmasi" ? "Dikonfirmasi mitra" : "Diambil") + '</button>' : '') +
@@ -1005,6 +1034,15 @@
     box.querySelectorAll("[data-nt]").forEach(function (b) { b.onclick = function () { bukaNota(byId(b.dataset.nt)); }; });
     box.querySelectorAll("[data-dp]").forEach(function (b) { b.onclick = function () { PS.dpId = b.dataset.dp; PS.lunas = null; PS.lewat = "Cash"; render(); }; });
     var dbt = box.querySelector("#ps-dbatal"); if (dbt) dbt.onclick = function () { PS.dpId = null; render(); };
+    box.querySelectorAll("[data-kf]").forEach(function (b) { b.onclick = function () { PS.konf = b.dataset.kf; PS.kDp = null; render(); }; });
+    var kb = box.querySelector("#kf-tutup"); if (kb) kb.onclick = function () { PS.konf = null; render(); };
+    var kj = box.querySelector("#kf-dp"); if (kj) kj.onchange = function () { PS.kDp = +kj.value.replace(/\D/g, "") || 0; render(); };
+    box.querySelectorAll("[data-kq]").forEach(function (b) { b.onclick = function () { PS.kDp = +b.dataset.kq; render(); }; });
+    var ki = box.querySelector("#kf-info"); if (ki) ki.onchange = function () { try { localStorage.setItem("lapak.infoBayar", ki.value); } catch (e) {} render(); };
+    var ks2 = box.querySelector("#kf-salin"); if (ks2) ks2.onclick = function () {
+      var t = decodeURIComponent(ks2.dataset.t);
+      if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast("Pesan konfirmasi tersalin. Tempel di chat WA pemesan."); }, function () { toast("Gagal menyalin."); }); else toast("Gagal menyalin.");
+    };
     box.querySelectorAll("[data-dok]").forEach(function (b) {
       b.onclick = function () {
         var o = byId(b.dataset.dok), j = +String(box.querySelector("#ps-dj").value).replace(/\D/g, "") || 0;
@@ -1437,7 +1475,7 @@
         D.kresek.concat([["", ""]]).map(function (z, i) { return '<tr><td><input inputmode="numeric" data-r="' + i + '" data-k="0" value="' + z[0] + '" placeholder="Ukuran baru"></td><td><input inputmode="numeric" data-r="' + i + '" data-k="1" value="' + z[1] + '"></td></tr>'; }).join("") +
         '</tbody></table><div class="banner">Ukuran kresek tiap mitra diatur di menu Mitra. Berlaku untuk hitungan Jumat ini.</div><button type="button" class="pay" id="k-sk"' + (K.busy ? " disabled" : "") + '>Simpan kresek</button></div>';
     }
-    h += '<p class="hint" style="text-align:center">Versi server: ' + esc(S.data.server || "lama (belum diperbarui)") + '</p>';
+    h += '<p class="hint" style="text-align:center">Versi aplikasi: ' + VERSI_APP + ' · versi server: ' + esc(S.data.server || "lama (belum diperbarui)") + '</p>';
     box.innerHTML = h; ikatKelola(box);
   }
   function ikatKelola(box) {

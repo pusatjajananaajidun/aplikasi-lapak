@@ -178,6 +178,13 @@ const srv = http.createServer((req, res) => {
   await p.locator('#nota').screenshot({ path: path.join(__dirname, 'layar-nota.png') });
   await p.click('#nota button.btn-s[data-tutup]');
   await p.waitForSelector('.ps-card', { timeout: 5000 });
+  // Konfirmasi + minta DP: jumlah bebas, pesan siap disalin
+  await p.click('[data-kf]');
+  await p.fill('#kf-dp', '60000'); await p.locator('#kf-dp').dispatchEvent('change');
+  const konf = decodeURIComponent(await p.getAttribute('#kf-salin', 'data-t'));
+  assert.ok(konf.includes('Halo Bu Ani,') && konf.includes('DP dulu *Rp 60.000*') && konf.includes('Sisanya Rp 65.000') && konf.includes('Sudah dibayar Rp 75.000'), konf);
+  await p.locator('.ps-card').first().screenshot({ path: path.join(__dirname, 'layar-konfirmasi.png') });
+  await p.click('#kf-tutup');
   const psSh = portal.getSheetByName('Pesanan').getDataRange().getValues().find(r => r[2] === 'Bu Ani');
   assert.ok(psSh && psSh[7] === 200000 && psSh[8] === 'Baru', 'pesanan tersimpan: ' + JSON.stringify(psSh));
   assert.ok(portal.getSheetByName('Bayar Pesanan').getDataRange().getValues().some(r => r[2] === 75000 && r[4] === 'DP'), 'DP tercatat');
