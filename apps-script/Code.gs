@@ -25,7 +25,7 @@ function doGet() { return json_({ ok: true, app: 'aplikasi-lapak' }); }
 function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents || '{}');
-    if (req.aksi === 'login') return json_(login_(String(req.pin || '')));
+    if (req.aksi === 'login') return json_(login_(String(req.pin || ''), req.perangkat));
     if (req.aksi === 'mitra') return json_(mitra_(String(req.k || '')));   // laporan mitra: pakai kode rahasia, tanpa PIN
     var sesi = sesi_(req.token);
     if (!sesi) return json_({ ok: false, err: 'sesi', pesan: 'Sesi habis, masuk lagi pakai PIN.' });
@@ -65,10 +65,12 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
 
 /* ---------- PIN & sesi ---------- */
 
-function login_(pin) {
-  var cache = CacheService.getScriptCache();
-  var gagal = Number(cache.get('gagal') || 0);
-  if (gagal >= 5) return { ok: false, pesan: 'Terlalu banyak PIN salah. Coba lagi 5 menit lagi.' };
+// PIN salah dikunci per HP (5x → 5 menit). Batas total semua HP lebih longgar, supaya PIN tetap susah ditebak orang iseng.
+function login_(pin, perangkat) {
+  var cache = CacheService.getScriptCache(), hp = /^[a-z0-9]{8,40}$/.test(String(perangkat || '')) ? perangkat : 'tanpa-id';
+  var gagal = Number(cache.get('gagal:' + hp) || 0), gagalSemua = Number(cache.get('gagalSemua') || 0);
+  if (gagal >= 5) return { ok: false, pesan: 'Terlalu banyak PIN salah di HP ini. Coba lagi 5 menit lagi.' };
+  if (gagalSemua >= 30) return { ok: false, pesan: 'Terlalu banyak PIN salah. Coba lagi beberapa menit lagi.' };
   var rows = SpreadsheetApp.openById(PORTAL_ID).getSheetByName('Petugas').getDataRange().getDisplayValues();
   for (var i = 1; i < rows.length; i++) {
     var nama = rows[i][0], p = String(rows[i][1]).trim(), peran = String(rows[i][2] || 'petugas').trim().toLowerCase();
@@ -79,11 +81,11 @@ function login_(pin) {
       if (peran === 'owner' && /^aa\b/i.test(String(nama).trim())) nama = 'Jidun';   // sapaan owner: "Halo, Jidun"
       var token = Utilities.getUuid();
       cache.put('t:' + token, JSON.stringify({ nama: nama, peran: peran, stok: stok }), 21600);
-      cache.remove('gagal');
+      cache.remove('gagal:' + hp);
       return { ok: true, token: token, nama: nama, peran: peran, stok: stok };
     }
   }
-  cache.put('gagal', String(gagal + 1), 300);
+  cache.put('gagal:' + hp, String(gagal + 1), 300); cache.put('gagalSemua', String(gagalSemua + 1), 300);
   return { ok: false, pesan: 'PIN salah, coba lagi.' };
 }
 
@@ -574,24 +576,67 @@ function semuaHari_(hariIni) {
   return hari;
 }
 
-function mitra_(k) {
+// Laporan mitra: diambil dari simpanan (disusun siapkanLaporanMitra tiap 10 menit) supaya tetap cepat walau banyak mitra
+// membuka bersamaan. Kalau simpanan belum ada, disusun langsung lalu disimpan 10 menit.
+function mitra_(k, pre) {
   if (!/^[a-z0-9]{6,16}$/.test(k)) return { ok: false, pesan: 'Link tidak dikenal. Minta link terbaru ke Aa.' };
-  var kode = SpreadsheetApp.openById(PORTAL_ID).getSheetByName('Mitra').getDataRange().getDisplayValues(), produk = [], punyaKode = {};
+  var hariIni0 = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'), cache = CacheService.getScriptCache();
+  if (!pre) {
+    var c = cache.get('mr:' + verMitra_() + ':' + k);
+    if (c) { try { var o = JSON.parse(c); if (o.hariIni === hariIni0) return o; } catch (e) {} }
+    var hasil = susunMitra_(k, null);
+    if (hasil.ok) { var js = JSON.stringify(hasil); if (js.length < 95000) try { cache.put('mr:' + verMitra_() + ':' + k, js, 600); } catch (e) {} }
+    return hasil;
+  }
+  return susunMitra_(k, pre);
+}
+// Versi simpanan laporan: naik tiap ada perubahan di Kelola (harga, mitra, kresek) supaya laporan lama tidak dipakai
+function verMitra_() { return CacheService.getScriptCache().get('mrVer') || '0'; }
+// pre = data yang sudah dibaca sekali untuk semua mitra (dipakai siapkanLaporanMitra)
+function siapPre_() {
+  var ps = SpreadsheetApp.openById(PORTAL_ID), rn = ps.getSheetByName('Riwayat Nama'), hariIni = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  return { kode: ps.getSheetByName('Mitra').getDataRange().getDisplayValues(), rnVal: rn ? rn.getDataRange().getValues() : null, rnDisp: rn ? rn.getDataRange().getDisplayValues() : null,
+    hariIni: hariIni, semua: semuaHari_(hariIni), uk: ukuranKresek_(), hk: hargaKresek_() };
+}
+function siapkanLaporanMitra() {
+  var tz = Session.getScriptTimeZone(), jam = Number(Utilities.formatDate(new Date(), tz, 'H')) * 60 + Number(Utilities.formatDate(new Date(), tz, 'm'));
+  if (jam < 270 || jam >= 1320) return 'malam, dilewati';   // 04.30–22.00 saja, hemat kuota
+  var props = PropertiesService.getScriptProperties(), cache = CacheService.getScriptCache();
+  // Sidik data: kapan file laporan & Portal terakhir berubah. Tidak berubah → tidak perlu disusun ulang.
+  var it = DriveApp.getFolderById(FOLDER_ID).searchFiles('title contains "Laporan" and mimeType = "application/vnd.google-apps.spreadsheet" and trashed = false'), sidik = [];
+  while (it.hasNext()) { var f = it.next(); sidik.push(f.getId() + ':' + f.getLastUpdated().getTime()); }
+  sidik.sort(); sidik.push('P:' + DriveApp.getFileById(PORTAL_ID).getLastUpdated().getTime(), Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'));
+  var fp = sidik.join('|');
+  fp += '|' + verMitra_();
+  if (props.getProperty('mrSidik') === fp && cache.get('mr:siap')) return 'tidak ada perubahan';
+  var pre = siapPre_(), kodeAda = {}, isi = {}, n = 0, ver = verMitra_();
+  pre.kode.slice(3).forEach(function (r) { var kd = String(r[1]).trim(); if (/^[a-z0-9]{6,16}$/.test(kd)) kodeAda[kd] = 1; });
+  Object.keys(kodeAda).forEach(function (kd) {
+    try { var h = susunMitra_(kd, pre); if (!h.ok) return; var js = JSON.stringify(h); if (js.length < 95000) { isi['mr:' + ver + ':' + kd] = js; n++; } } catch (e) {}
+  });
+  // putAll dibagi kecil-kecil (batas total per panggilan)
+  var kunci = Object.keys(isi), bag = {}, ukur = 0;
+  kunci.forEach(function (k2, i) { bag[k2] = isi[k2]; ukur += isi[k2].length; if (ukur > 800000 || i === kunci.length - 1) { cache.putAll(bag, 21600); bag = {}; ukur = 0; } });
+  cache.put('mr:siap', String(Date.now()), 21600); props.setProperty('mrSidik', fp);
+  return n + ' laporan mitra disiapkan';
+}
+function susunMitra_(k, pre) {
+  var kode = pre ? pre.kode : SpreadsheetApp.openById(PORTAL_ID).getSheetByName('Mitra').getDataRange().getDisplayValues(), produk = [], punyaKode = {};
   kode.forEach(function (r) { var n = String(r[0]).trim(); if (!n) return; punyaKode[n] = 1; if (String(r[1]).trim() === k) produk.push(n); });
-  var rnLama = SpreadsheetApp.openById(PORTAL_ID).getSheetByName('Riwayat Nama');
-  if (rnLama) rnLama.getDataRange().getValues().slice(1).forEach(function (r) { if (String(r[0]).trim()) punyaKode[String(r[0]).trim()] = 1; });
+  var rnLamaVal = pre ? pre.rnVal : (function () { var x = SpreadsheetApp.openById(PORTAL_ID).getSheetByName('Riwayat Nama'); return x ? x.getDataRange().getValues() : null; })();
+  if (rnLamaVal) rnLamaVal.slice(1).forEach(function (r) { if (String(r[0]).trim()) punyaKode[String(r[0]).trim()] = 1; });
   // Produk lain milik orang yang sama tapi terlanjur punya kode sendiri ikut tampil (link lama tetap jalan)
   var orangK = produk.map(orang_);
   if (produk.length) kode.forEach(function (r) { var n = String(r[0]).trim(); if (n && String(r[1]).trim() && produk.indexOf(n) < 0 && orangK.indexOf(orang_(n)) >= 0) produk.push(n); });
   // Nama lama dari menu Kelola (sheet Riwayat Nama) ikut dicocokkan, supaya riwayat sebelum ganti nama tetap tampil
-  var namaLama = [], rn = SpreadsheetApp.openById(PORTAL_ID).getSheetByName('Riwayat Nama');
-  if (rn) { var rv = rn.getDataRange().getDisplayValues().slice(1), ubah = true;
+  var namaLama = [], rnDisp = pre ? pre.rnDisp : (function () { var x = SpreadsheetApp.openById(PORTAL_ID).getSheetByName('Riwayat Nama'); return x ? x.getDataRange().getDisplayValues() : null; })();
+  if (rnDisp) { var rv = rnDisp.slice(1), ubah = true;
     while (ubah) { ubah = false; rv.forEach(function (x) { var l = String(x[0]).trim(), b2 = String(x[1]).trim(); if (l && (produk.indexOf(b2) >= 0 || namaLama.indexOf(b2) >= 0) && produk.indexOf(l) < 0 && namaLama.indexOf(l) < 0) { namaLama.push(l); ubah = true; } }); } }
   var dasar = function (n) { return n.replace(/\s*\(.*\)\s*$/, ''); }, basis = produk.map(dasar);
   // shortcut: dicocokkan dengan nama yang sekarang; kalau nama mitra diganti, riwayat dengan nama lama tidak ikut tampil
   if (!produk.length) return { ok: false, pesan: 'Link tidak dikenal. Minta link terbaru ke Aa.' };
-  var hariIni = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  var semua = semuaHari_(hariIni), uk = ukuranKresek_(), hk = hargaKresek_(), minggu = {}, tipe = 'cash';
+  var hariIni = pre ? pre.hariIni : Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  var semua = pre ? pre.semua : semuaHari_(hariIni), uk = pre ? pre.uk : ukuranKresek_(), hk = pre ? pre.hk : hargaKresek_(), minggu = {}, tipe = 'cash';
   Object.keys(semua).sort().forEach(function (iso) {
     var h = semua[iso], item = [];
     // Arsip lama kadang memakai varian nama (mis. "Ibu Bacang (Large)"); ikut dihitung kalau nama dasarnya sama dan nama itu bukan milik kode lain
@@ -660,6 +705,7 @@ function kodeBaru_(ada) {
 }
 
 function kelola_(sesi, req) {
+  if (req.aksi !== 'kelolaData' && req.aksi !== 'kelolaLaporan' && req.aksi !== 'kelolaAbsen') CacheService.getScriptCache().put('mrVer', String(Date.now()), 21600);
   var hariIni = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   var tgl = tanggal_(sesi, hariIni), b = bukaSheet_(tgl), ss = b.ss, ms = ss.getSheetByName('Master Supplier');
   var ps = SpreadsheetApp.openById(PORTAL_ID);
@@ -1302,7 +1348,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '2 Des 2026 (9) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
+var VERSI_SERVER = '3 Des 2026 (10) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';
@@ -1335,6 +1381,11 @@ function scopeManifest_(teks) { try { return (JSON.parse(teks).oauthScopes || []
 
 function updateDariGitHub(izinBaru) {
   var props = PropertiesService.getScriptProperties();
+  // Pasang sekali jadwal penyusun laporan mitra (tiap 10 menit) kalau belum ada
+  try {
+    if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'siapkanLaporanMitra'; }))
+      ScriptApp.newTrigger('siapkanLaporanMitra').timeBased().everyMinutes(10).create();
+  } catch (e) {}
   var ambil = function (f) { var r = UrlFetchApp.fetch(SUMBER_GITHUB + f, { muteHttpExceptions: true, headers: { 'Cache-Control': 'no-cache' } }); return r.getResponseCode() === 200 ? r.getContentText() : null; };
   var kode = ambil('Code.gs'), man = ambil('appsscript.json');
   if (!kode || !man || kode.indexOf('function doPost') < 0 || kode.indexOf('function updateDariGitHub') < 0 || scopeManifest_(man) === null) return 'GitHub tidak bisa dibaca, coba lagi nanti';

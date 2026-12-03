@@ -11,7 +11,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
-  var VERSI_APP = "48 (2 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "49 (3 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek sama dengan Apps Script: < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -148,7 +148,8 @@
     if (S.pin.length < 4) { S.err = "PIN minimal 4 angka."; render(); return; }
     if (!window.API_URL) { S.err = "Aplikasi belum disambungkan ke spreadsheet."; render(); return; }
     var pin = S.pin; S.pin = ""; S.err = "Mengecek PIN…"; render();
-    api("login", { pin: pin }).then(function (res) {
+    var hp; try { hp = localStorage.getItem("lapak.perangkat"); if (!hp) { hp = uid().replace(/[^a-z0-9]/g, "").slice(0, 20); localStorage.setItem("lapak.perangkat", hp); } } catch (e) { hp = ""; }
+    api("login", { pin: pin, perangkat: hp }).then(function (res) {
       if (!res.ok) { S.err = res.pesan; render(); return; }
       S.sesi = { token: res.token, nama: res.nama, peran: res.peran }; tulis(K_SESI, S.sesi);
       S.err = ""; S.tanggal = null; render(); muatHari();

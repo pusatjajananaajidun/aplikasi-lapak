@@ -97,6 +97,7 @@ assert.ok(baris.includes('Pa Yoga=18'), 'mitra yang belum diatur dapat 18');
 assert.ok(isi.some(r => r[3] === 26 && r[4] === 155), 'tabel harga terisi');
 // harga 26 dinaikkan jadi Rp160 di sheet -> hitungan kresek ikut
 isi.forEach((r, i) => { if (r[3] === 26) uks.cell(i + 1, 5).v = 160; });
+require('./gas-mock').lupaLaporan(); // sheet diubah langsung (bukan lewat aplikasi): simpanan laporan dibuang
 const MR2 = post({ aksi: 'mitra', k: 'dk7yf6cp' });
 assert.strictEqual(MR2.ukuran['Ibu Risma (Katsu)'].harga, 160);
 console.log('Uji sheet Ukuran Kresek lulus');
@@ -104,7 +105,7 @@ console.log('Uji sheet Ukuran Kresek lulus');
 // 10. Packaging: catat cash / potong setoran, batalkan, stok masuk, dan potongan ke setoran berikutnya
 const { lap: lap10, setNow: sn10 } = require('./gas-mock');
 sn10(new Date(2026, 11, 2, 9, 0)); // Rabu 2 Des pagi
-c9.CacheService.getScriptCache().remove('gagal'); // buka kunci dari uji 7
+c9.CacheService.getScriptCache().remove('gagal:tanpa-id'); c9.CacheService.getScriptCache().remove('gagalSemua'); // buka kunci dari uji 7
 const R = post({ aksi: 'login', pin: '2222' }), U = post({ aksi: 'login', pin: '4444' });
 assert.strictEqual(R.stok, true, 'semua boleh input stok'); assert.strictEqual(U.stok, false, 'kecuali kolom E diisi Tidak');
 const HP = post({ aksi: 'hari', token: R.token });
@@ -163,7 +164,7 @@ console.log('Uji riwayat arsip & hitung stok lulus');
 // 12. Menu Kelola (owner)
 const { database: db12, setNow: sn12, portal: portal12 } = require('./gas-mock');
 sn12(new Date(2026, 11, 2, 10, 0)); // Rabu 2 Des
-c9.CacheService.getScriptCache().remove('gagal');
+c9.CacheService.getScriptCache().remove('gagal:tanpa-id'); c9.CacheService.getScriptCache().remove('gagalSemua');
 const OW = post({ aksi: 'login', pin: '123456' }), PT = post({ aksi: 'login', pin: '2222' });
 assert.strictEqual(post({ aksi: 'kelolaData', token: PT.token }).ok, true, 'petugas juga boleh buka Kelola');
 assert.strictEqual(post({ aksi: 'kelolaLaporan', token: PT.token }).ok, false, 'laporan tetap khusus owner');
@@ -432,7 +433,7 @@ console.log('Uji menu Kelola lulus');
   } };
   const r1 = c20.pasangUpdateOtomatis();
   assert.strictEqual(r1, 'terpasang versi 11', r1);
-  assert.strictEqual(trig.length, 1, 'pemicu 15 menit terpasang');
+  assert.deepStrictEqual(trig.map(t => t.getHandlerFunction()).sort(), ['siapkanLaporanMitra', 'updateDariGitHub'], 'pemicu 15 menit + penyusun laporan mitra terpasang');
   const isi = JSON.parse(panggil.find(x => x[1].endsWith('/content'))[2]);
   assert.deepStrictEqual(isi.files.map(f => f.name), ['Code', 'appsscript']);
   const dep = JSON.parse(panggil.find(x => x[1].includes('/deployments/'))[2]);
@@ -584,4 +585,25 @@ console.log('Uji menu Kelola lulus');
   assert.ok(post({ aksi: 'pesananSet', token: O27.token, op: 'infoBayar', teks: 'Transfer BCA 123 a.n. Contoh' }).ok);
   assert.strictEqual(post({ aksi: 'pesanan', token: R27.token }).infoBayar, 'Transfer BCA 123 a.n. Contoh');
   console.log('Uji info pembayaran lulus');
+}
+
+// 28. Laporan mitra disiapkan sekaligus untuk semua mitra, lalu diambil dari simpanan
+{
+  const { ctx: c28, lupaLaporan } = require('./gas-mock');
+  lupaLaporan();
+  const r = c28.siapkanLaporanMitra();
+  assert.ok(/laporan mitra disiapkan/.test(r), r);
+  assert.strictEqual(c28.siapkanLaporanMitra(), 'tidak ada perubahan', 'tidak disusun ulang kalau data tidak berubah');
+  const M = post({ aksi: 'mitra', k: 'au9szb25' });
+  assert.ok(M.ok && M.nama === 'Pa Yoga', JSON.stringify(M).slice(0, 200));
+  console.log('Uji laporan mitra disiapkan lulus');
+}
+
+// 29. PIN salah dikunci per HP: HP lain tetap bisa masuk
+{
+  const { lupaLaporan } = require('./gas-mock');
+  for (let i = 0; i < 5; i++) post({ aksi: 'login', pin: '0000', perangkat: 'hpsalah123' });
+  assert.strictEqual(post({ aksi: 'login', pin: '2222', perangkat: 'hpsalah123' }).ok, false, 'HP yang salah 5x terkunci');
+  assert.ok(post({ aksi: 'login', pin: '123456', perangkat: 'hpowner999' }).ok, 'HP lain tetap bisa masuk');
+  console.log('Uji kunci PIN per HP lulus');
 }
