@@ -357,6 +357,14 @@ const srv = http.createServer((req, res) => {
   await p.waitForFunction(() => window.__lapak.S.antre.length === 0, null, { timeout: 5000 });
   assert.strictEqual(kam.cell(4, 7).v, 5, 'sisa Kamis tertulis');
   assert.ok((await p.textContent('.lp-sum')).includes('Rp'), 'ringkasan penjualan minggu ini');
+  assert.ok(/dipotong kresek/.test(await p.textContent('.lp-sum')), 'ada hitungan setelah dipotong kresek');
+  await p.locator('.lp-sum').screenshot({ path: path.join(__dirname, 'layar-laporan-kresek.png') });
+  // Pesanan: mitra pembuat dicari dengan mengetik, bukan menggulir daftar
+  await buka(p, '#t-psn'); await p.waitForSelector('#ps-baru', { timeout: 8000 }); await p.click('#ps-baru');
+  await p.fill('#pf2-cari', 'sandwich'); await p.click('#pf2-manual');
+  await p.fill('[data-ims="0"]', 'yoga'); await p.click('[data-imp^="0|"]');
+  assert.ok((await p.textContent('.ps-it')).includes('Pa Yoga'), 'mitra terpilih lewat pencarian');
+  await p.click('#pf2-kembali');
   await p.screenshot({ path: path.join(__dirname, 'layar-ubah.png'), fullPage: true });
   await p.click('#t-sisa');
 

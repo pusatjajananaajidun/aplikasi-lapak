@@ -387,7 +387,7 @@ function riwayatMitra_(sesi, req) {
   var o = orang_(String(req.nama || '')).toLowerCase(), dari = String(req.dari || ''), sampai = String(req.sampai || ''), re = /^\d{4}-\d{2}-\d{2}$/;
   if (!o || !re.test(dari) || !re.test(sampai) || dari > sampai) return { ok: false, pesan: 'Pilih mitra dan tanggalnya.' };
   if ((tgl_(sampai) - tgl_(dari)) / 86400000 > 31) return { ok: false, pesan: 'Maksimal 31 hari sekali buka.' };
-  var buka = [], hari = [], n = BARIS_AKHIR - BARIS_AWAL + 1;
+  var buka = [], hari = [], n = BARIS_AKHIR - BARIS_AWAL + 1, ukK = ukuranKresek_(), hgK = hargaKresek_();
   for (var d = tgl_(dari); iso_(d) <= sampai; d.setDate(d.getDate() + 1)) {
     var tgl = tanggal_(sesi, iso_(d)), sh = null;
     // File yang sudah terbuka dicek dulu, supaya tidak mencari di Drive tiap hari
@@ -397,11 +397,12 @@ function riwayatMitra_(sesi, req) {
     var v = sh.getRange(BARIS_AWAL, 2, n, 13).getValues(), rows = [];   // B..N
     for (var j = 0; j < n; j++) {
       if (!v[j][0] || orang_(String(v[j][0])).toLowerCase() !== o) continue;
-      rows.push({ row: BARIS_AWAL + j, nama: String(v[j][0]), harga: Number(v[j][2]) || 0, kirim: v[j][4] === '' ? null : Number(v[j][4]), sisa: v[j][5] === '' ? null : Number(v[j][5]), status: String(v[j][12] || '') });
+      rows.push({ row: BARIS_AWAL + j, nama: String(v[j][0]), harga: Number(v[j][2]) || 0, kirim: v[j][4] === '' ? null : Number(v[j][4]), sisa: v[j][5] === '' ? null : Number(v[j][5]), status: String(v[j][12] || ''),
+        kr: infoKresek_(String(v[j][0]), ukK, hgK) });
     }
     hari.push({ tanggal: tgl.iso, sheet: tgl.nama, rows: rows });
   }
-  return { ok: true, nama: req.nama, hari: hari };
+  return { ok: true, nama: req.nama, hari: hari, kresekMulai: KRESEK_MULAI };
 }
 
 // Mitra yang lupa dicatat di minggu lalu (namanya belum ada di file minggu itu): tambahkan semua produknya
@@ -1553,7 +1554,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '4 Des 2026 (16) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
+var VERSI_SERVER = '4 Des 2026 (17) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';

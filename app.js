@@ -11,7 +11,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
-  var VERSI_APP = "57 (4 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "58 (4 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek sama dengan Apps Script: < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -494,7 +494,14 @@
             (/^Lunas/.test(x.status) && x.kirim ? '<p class="hint lp-note">' + esc(x.status) + ': kalau diubah, selisih uangnya diselesaikan manual.</p>' : '');
         });
       });
-      h += '<div class="lp-sum"><small>Penjualan minggu ini (sebelum potongan)</small><b>' + rp(T.hak) + '</b><span>' + T.kirim + ' pcs masuk · ' + T.laku + ' pcs laku</span></div>' +
+      // Kresek seminggu per produk: laku seminggu × harga per lembar ukuran kresek mitra, dibulatkan seperti hitungan Jumat
+      var krP = {}; U.data.hari.forEach(function (hr) { hr.rows.forEach(function (x) { var laku = x.kirim != null && x.sisa != null ? Math.max(0, x.kirim - x.sisa) : 0, k = krP[x.nama] || (krP[x.nama] = { laku: 0, kr: x.kr }); k.laku += laku; if (x.kr) k.kr = x.kr; }); });
+      var krR = Object.keys(krP).filter(function (n) { return krP[n].laku && krP[n].kr; }).map(function (n) { var k = krP[n]; return { nama: n, laku: k.laku, uk: k.kr.uk, harga: k.kr.harga, rp: bulat(k.laku * k.kr.harga) }; });
+      var krTot = krR.reduce(function (a, k) { return a + k.rp; }, 0), jumat = geserHari(U.dari, 6), gambaran = jumat < (U.data.kresekMulai || "2026-12-04");
+      h += '<div class="lp-sum"><small>Penjualan minggu ini (sebelum potongan)</small><b>' + rp(T.hak) + '</b><span>' + T.kirim + ' pcs masuk · ' + T.laku + ' pcs laku</span>' +
+        (krR.length ? '<div class="calc" style="margin-top:8px">' + krR.map(function (k) { return '<div class="r minus"><span>Kresek' + (krR.length > 1 ? " " + esc((k.nama.match(/\(([^)]*)\)\s*$/) || [0, ""])[1]) : "") + ' <small class="hint">uk ' + k.uk + ' · ' + k.laku + ' pcs × Rp' + k.harga + '</small></span><span>' + rp(-k.rp) + '</span></div>'; }).join("") +
+          '<div class="r tot"><span>' + (gambaran ? "Kalau dipotong kresek" : "Setelah dipotong kresek") + '</span><span>' + rp(T.hak - krTot) + '</span></div></div>' +
+          '<span>' + (gambaran ? "Minggu ini belum ada iuran kresek, angka di atas cuma gambaran." : jumat > hi ? "Kresek dipotong Jumat " + tglPendek(jumat) + ". Angka bisa berubah sampai Jumat." : "Kresek sudah dipotong Jumat " + tglPendek(jumat) + ".") + '</span>' : '') + '</div>' +
         '<div class="m"><div class="lp-r lp-h"><span>Hari</span><span>Masuk</span><span>Sisa</span><span>Hasil</span></div>' + rows + '</div>' +
         '<p class="hint">Ketik angka, langsung tersimpan. Salah input atau dobel: kosongkan kotaknya. Potongan packaging dan kresek dihitung di menu Sisa.</p>' +
         (mInfo && K.data ? (function () { var kd = (K.data.mitra.filter(function (m) { return m.nama === mInfo.nama; })[0] || {}).kode; return kd ? '<a class="btn-s" style="text-align:center" target="_blank" rel="noopener" href="' + linkMitra(kd) + '">Lihat persis seperti yang dilihat mitra ›</a>' : ''; })() : '');
@@ -1259,7 +1266,11 @@
       '<b class="lbl-k">Isi pesanan</b>';
     F2.items.forEach(function (x, i) {
       h += '<div class="ps-it"><div class="mh"><span><b>' + (x.mitra ? esc(x.mitra) : "Mitra belum dipilih") + '</b></span><button type="button" class="btn-s" data-ix="' + i + '" aria-label="Hapus ' + esc(x.produk || x.mitra) + '">✕</button></div>' +
-        (x.mitra ? '' : '<div class="frm"><label class="w3">Mitra pembuat<select data-im="' + i + '"><option value="">Pilih mitra…</option>' + (S.data.mitra || []).map(function (m, j) { return '<option value="' + j + '">' + esc(m.nama) + ' · setor ' + rp(m.harga) + '</option>'; }).join("") + '</select></label></div>') +
+        (x.mitra ? '<button type="button" class="btn-s" data-img="' + i + '" style="align-self:flex-start">Ganti mitra</button>' : (function () {
+          var q = String((PS.cm || {})[i] || "").toLowerCase().trim(), hasil = q ? (S.data.mitra || []).map(function (m, j) { return [m, j]; }).filter(function (z) { return z[0].nama.toLowerCase().indexOf(q) >= 0; }).slice(0, 6) : [];
+          return '<input type="search" data-ims="' + i + '" placeholder="Cari mitra pembuat, mis. risma" value="' + esc((PS.cm || {})[i] || "") + '" autocomplete="off" aria-label="Cari mitra pembuat">' +
+            (q ? '<div class="pk-hasil">' + (hasil.length ? hasil.map(function (z) { return '<button type="button" data-imp="' + i + '|' + z[1] + '"><span>' + esc(z[0].nama) + '<br><small class="hint">setor ' + rp(z[0].harga) + '</small></span><span class="tag ok">Pilih</span></button>'; }).join("") : '<p class="hint" style="padding:8px">Tidak ada mitra dengan nama itu.</p>') + '</div>' : '');
+        })()) +
         '<div class="frm"><label class="w3">Nama produk yang dipesan<input data-ip="' + i + '" value="' + esc(x.produk) + '" placeholder="mis. Sandwich katsu"' + (x.produk ? '' : ' class="kosong"') + '></label><label>Jumlah<input inputmode="numeric" data-iq="' + i + '" value="' + x.qty + '"></label><label>Harga jual/pcs<input inputmode="numeric" data-ih="' + i + '" value="' + x.harga + '"></label><label>Setor ke mitra/pcs<input inputmode="numeric" data-is="' + i + '" value="' + x.setor + '"></label></div></div>';
     });
     h += '<input type="search" id="pf2-cari" placeholder="Cari mitra atau produk, mis. risma / risol" value="' + esc(PS.cari) + '" autocomplete="off">';
@@ -1275,7 +1286,11 @@
     var ambil = function () { F2.nama = box.querySelector("#pf2-nm").value; F2.wa = box.querySelector("#pf2-wa").value; F2.tgl = box.querySelector("#pf2-tg").value; F2.jam = box.querySelector("#pf2-jm").value; F2.catatan = box.querySelector("#pf2-ct").value; };
     var angka = function (v) { return +String(v).replace(/\D/g, "") || 0; };
     box.querySelector("#pf2-kembali").onclick = function () { PS.form = null; render(); };
-    box.querySelectorAll("[data-im]").forEach(function (sl) { sl.onchange = function () { if (sl.value === "") return; ambil(); var m = S.data.mitra[+sl.value], it = F2.items[+sl.dataset.im]; it.mitra = m.nama.replace(/\s*\(.*\)\s*$/, "").trim(); it.mitraNama = m.nama; it.setor = m.harga; render(); }; });
+    box.querySelectorAll("[data-ims]").forEach(function (inp) {
+      inp.oninput = function () { ambil(); PS.cm = PS.cm || {}; PS.cm[inp.dataset.ims] = inp.value; var pos = inp.selectionStart, k = inp.dataset.ims; render(); var n = document.querySelector('[data-ims="' + k + '"]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } };
+    });
+    box.querySelectorAll("[data-imp]").forEach(function (b) { b.onclick = function () { ambil(); var p2 = b.dataset.imp.split("|"), m = S.data.mitra[+p2[1]], it = F2.items[+p2[0]]; it.mitra = m.nama.replace(/\s*\(.*\)\s*$/, "").trim(); it.mitraNama = m.nama; it.setor = m.harga; if (PS.cm) delete PS.cm[p2[0]]; render(); }; });
+    box.querySelectorAll("[data-img]").forEach(function (b) { b.onclick = function () { ambil(); var it = F2.items[+b.dataset.img]; it.mitra = ""; it.mitraNama = ""; render(); }; });
     box.querySelectorAll("[data-ip]").forEach(function (inp) { inp.onchange = function () { ambil(); F2.items[+inp.dataset.ip].produk = inp.value.trim(); render(); }; });
     ["iq", "ih", "is"].forEach(function (k) { box.querySelectorAll("[data-" + k + "]").forEach(function (inp) { inp.onchange = function () { ambil(); var it = F2.items[+inp.getAttribute("data-" + k)]; it[{ iq: "qty", ih: "harga", is: "setor" }[k]] = angka(inp.value); render(); }; }); });
     box.querySelectorAll("[data-ix]").forEach(function (b) { b.onclick = function () { ambil(); F2.items.splice(+b.dataset.ix, 1); render(); }; });
