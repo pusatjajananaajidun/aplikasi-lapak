@@ -421,3 +421,18 @@ button.wa-btn{border:0;font-family:inherit;cursor:pointer}
 .mi .nb{position:static;display:inline-block;margin-left:4px;background:#E81014;color:#fff;font-size:10px;font-weight:700;border-radius:99px;padding:0 5px;line-height:16px}
 #tg-teks,#tg-ket{font:inherit;font-size:16px;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:8px}
 .rk-in{width:52px;font:inherit;font-weight:700;text-align:center;padding:6px 2px;border:1.5px solid #E81014;border-radius:8px;background:var(--card);color:var(--ink)}
+/* Laporan mitra (lihat & ubah per minggu) */
+.lp-band{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#E81014;color:#fff;border-radius:16px;padding:12px 14px}
+.lp-band b{display:block;font-size:18px}.lp-band small{opacity:.9;font-size:13px}
+.lp-band .btn-s{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.35);color:#fff}
+.lp-nav{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;gap:8px}
+.lp-nav .btn-s{height:40px;font-size:18px}.lp-nav b{display:block;font-size:16px}.lp-nav small{display:block}
+.lp-sum{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.lp-sum small{color:var(--muted);font-size:13px;display:block}.lp-sum b{font-size:26px;display:block}.lp-sum span{color:var(--muted);font-size:13px}
+.lp-r{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px minmax(0,1.1fr);gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.lp-r.lp-h{border-top:0;font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.03em;padding-top:0}
+.lp-r input{font:inherit;font-size:17px;font-weight:700;text-align:center;width:100%;border:1px solid var(--line);border-radius:9px;padding:7px 2px;background:var(--bg);color:var(--ink)}
+.lp-d b{display:block}.lp-d small{display:block}
+.lp-v{text-align:right}.lp-v b{display:block;font-size:14.5px}.lp-v small{display:block}
+.lp-full{grid-column:2/-1}
+.lp-note{margin:0 0 4px}

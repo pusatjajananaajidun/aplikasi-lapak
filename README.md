@@ -107,11 +107,11 @@ Halaman `semua-link.html` (https://pusatjajananaajidun.github.io/aplikasi-lapak/
 
 ## Laporan per mitra untuk owner
 
-`mitra.html` di HP yang sedang masuk aplikasi lapak dengan **PIN owner** menampilkan kotak **Mode owner** di atas laporan: cari nama mitra lain lalu pencet, laporan langsung berganti tanpa mencari linknya. Dibuka dari **Lainnya → Link → Laporan per mitra** (khusus owner). HP mitra tidak punya sesi owner, jadi mitra tetap hanya melihat laporannya sendiri.
+`mitra.html` di HP yang sedang masuk aplikasi lapak dengan **PIN owner** menampilkan kotak **Mode owner** di atas laporan: cari nama mitra lain lalu pencet, laporan langsung berganti tanpa mencari linknya. Dibuka dari tombol **Lihat persis seperti yang dilihat mitra** di Lainnya → Laporan mitra. HP mitra tidak punya sesi owner, jadi mitra tetap hanya melihat laporannya sendiri.
 
 ## Mitra lupa dicatat minggu lalu
 
-**Lainnya → Ubah data** → pilih mitra. Kalau di hari minggu lalu tertulis "belum ada di daftar minggu itu", pencet **+ Tambahkan … ke daftar minggu itu**: semua produk orang itu dimasukkan ke Master Supplier file minggu tersebut (ukuran dan cara bayar seperti minggu ini, harga dari tabel harga minggu itu), lalu masuk dan sisanya bisa diisi.
+**Lainnya → Laporan mitra** → pilih mitra (tampilan per minggu, angka masuk/sisa bisa langsung diubah). Kalau di hari minggu lalu tertulis "belum ada di daftar minggu itu", pencet **+ Tambahkan … ke daftar minggu itu**: semua produk orang itu dimasukkan ke Master Supplier file minggu tersebut (ukuran dan cara bayar seperti minggu ini, harga dari tabel harga minggu itu), lalu masuk dan sisanya bisa diisi.
 
 ## Mengubah aplikasi
 
