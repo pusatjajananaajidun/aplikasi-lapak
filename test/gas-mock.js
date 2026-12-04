@@ -81,7 +81,7 @@ const store = {};
 const ctx = {
   SpreadsheetApp: { newDataValidation: () => { const b = { requireValueInList: () => b, setAllowInvalid: () => b, build: () => ({}) }; return b; }, openById: id => id === 'LAP' ? lap : id === 'OLD' ? lama : id === '1D_fhS4M2AtS4Xg6l2HiJ_kdASU6liMFsSiVG5pTl4Qk' ? arsip : id === '123WM_ptvSpmihW_ozPfAXf02ZX22lencyYPx7cqprYM' ? database : portal, open: f => f.ss, flush() {} },
   DriveApp: { getFileById: () => ({ getLastUpdated: () => new Date(2026, 0, 1) }), getFolderById: () => ({ searchFiles: () => { let i = 0; return { hasNext: () => i < files.length, next: () => files[i++] }; } }) },
-  CacheService: { getScriptCache: () => ({ get: k => store[k] || null, put: (k, v) => store[k] = v, putAll: o => Object.assign(store, o), remove: k => delete store[k] }) },
+  CacheService: { getScriptCache: () => ({ get: k => store[k] || null, put: (k, v) => store[k] = v, putAll: o => Object.assign(store, o), removeAll: ks => ks.forEach(k => delete store[k]), remove: k => delete store[k] }) },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
   PropertiesService: (() => { const pr = {}; return { getScriptProperties: () => ({ getProperty: k => pr[k] == null ? null : pr[k], setProperty: (k, v) => { pr[k] = String(v); }, deleteProperty: k => { delete pr[k]; } }) }; })(),
   Utilities: { getUuid: () => 'tok-' + Math.random().toString(36).slice(2), formatDate: d => d.toISOString().slice(0, 10).replace(/(\d+)-(\d+)-(\d+)/, (_, y, m, dd) => y + '-' + m + '-' + dd) },
@@ -95,4 +95,4 @@ vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(__dirname + '/../apps-script/Code.gs', 'utf8'), ctx);
 const post = o => ctx.doPost({ postData: { contents: JSON.stringify(o) } });
 
-module.exports = { ctx, lap, lama, portal, post, Sheet, setNow, database, lupaLaporan: () => Object.keys(store).forEach(k => { if (k.startsWith('mr')) delete store[k]; }) };
+module.exports = { ctx, lap, lama, portal, post, Sheet, setNow, database, lupaMingguIni: () => Object.keys(store).forEach(k => { if (k.startsWith('wk2:')) delete store[k]; }), lupaLaporan: () => Object.keys(store).forEach(k => { if (k.startsWith('mr')) delete store[k]; }) };

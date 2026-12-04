@@ -657,3 +657,20 @@ console.log('Uji menu Kelola lulus');
   sn31(new Date(2026, 11, 4, 12, 0));
   console.log('Uji tugas karyawan lulus');
 }
+
+// 32. Masuk/sisa diubah lewat aplikasi: laporan mitra itu langsung memakai angka baru (simpanan dibuang)
+{
+  const { lap: l32, setNow: sn32 } = require('./gas-mock');
+  sn32(new Date(2026, 11, 4, 12, 0));
+  const O = post({ aksi: 'login', pin: '123456' });
+  const a = post({ aksi: 'mitra', k: 'au9szb25' });   // tersimpan di simpanan
+  const kam = l32.getSheetByName('Kamis (3 Des)'), lama = kam.cell(4, 6).v;
+  const r = post({ aksi: 'simpan', token: O.token, ops: [{ id: 'x32', tanggal: '2026-12-03', row: 4, nama: 'Pa Yoga', jenis: 'kirim', nilai: 77 }] });
+  assert.ok(r.ok && r.hasil[0].ok, JSON.stringify(r));
+  require('./gas-mock').lupaMingguIni();   // tiruan: di Google, tanggal ubah file ikut berubah sehingga data minggu ini dibaca ulang
+  const b = post({ aksi: 'mitra', k: 'au9szb25' });
+  const kirim = m => m.minggu.flatMap(w => w.hari).filter(h => h.iso === '2026-12-03').flatMap(h => h.item).map(x => x.kirim)[0];
+  assert.strictEqual(kirim(b), 77, 'laporan langsung memakai angka baru');
+  post({ aksi: 'simpan', token: O.token, ops: [{ id: 'x32b', tanggal: '2026-12-03', row: 4, nama: 'Pa Yoga', jenis: 'kirim', nilai: lama === '' ? null : lama }] });
+  console.log('Uji laporan mitra langsung terbarui lulus');
+}

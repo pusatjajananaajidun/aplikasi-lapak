@@ -483,6 +483,8 @@ function simpan_(sesi, ops) {
     });
     Object.keys(transferCek).forEach(function (k) { SpreadsheetApp.flush(); cekSemuaTransfer_(transferCek[k].ss, transferCek[k].sh); });
     Object.keys(kresekPerlu).forEach(function (k) { var b = kresekPerlu[k]; pasangKolomKresek_(b.sh); hitungKresek_(b.ss, b.sh); });
+    var diubah = {}; log.forEach(function (l) { if (l[3]) diubah[l[3]] = 1; });
+    if (Object.keys(diubah).length) lupaLaporanMitra_(Object.keys(diubah));
     if (log.length) {
       var ps = SpreadsheetApp.openById(PORTAL_ID), ls = ps.getSheetByName('Log Aplikasi');
       if (!ls) { ls = ps.insertSheet('Log Aplikasi'); ls.appendRow(['Waktu', 'Petugas', 'Tanggal', 'Mitra', 'Jenis', 'Sebelum', 'Sesudah']); }
@@ -618,6 +620,17 @@ function mitra_(k, pre) {
     return hasil;
   }
   return susunMitra_(k, pre);
+}
+// Data mitra diubah (masuk/sisa/bayar): buang simpanan laporan mitra itu, supaya langsung tampil angka baru
+function lupaLaporanMitra_(nama) {
+  try {
+    var o = nama.map(orang_), kode = {};
+    SpreadsheetApp.openById(PORTAL_ID).getSheetByName('Mitra').getDataRange().getDisplayValues().slice(3).forEach(function (r) {
+      var kd = String(r[1]).trim(); if (kd && o.indexOf(orang_(String(r[0]).trim())) >= 0) kode[kd] = 1;
+    });
+    var ver = verMitra_(), keys = Object.keys(kode).map(function (k) { return 'mr:' + ver + ':' + k; });
+    if (keys.length) CacheService.getScriptCache().removeAll(keys);
+  } catch (e) {}
 }
 // Versi simpanan laporan: naik tiap ada perubahan di Kelola (harga, mitra, kresek) supaya laporan lama tidak dipakai
 function verMitra_() { return CacheService.getScriptCache().get('mrVer') || '0'; }
@@ -1461,7 +1474,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '4 Des 2026 (13) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
+var VERSI_SERVER = '4 Des 2026 (14) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';
