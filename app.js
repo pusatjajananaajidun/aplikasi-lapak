@@ -11,7 +11,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
-  var VERSI_APP = "49 (3 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "50 (4 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek sama dengan Apps Script: < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -533,17 +533,25 @@
 
   /* ---------- Kas harian & pengeluaran (semua petugas) ---------- */
   var KS = { data: null, busy: false, pesan: "", dari: "Laci kasir", tgl: null, cek: null, cekBusy: false };
-  function muatKas() {
-    KS.busy = true; KS.pesan = ""; KS.tgl = S.data.tanggal; render();
-    api("kas", { tanggal: S.data.tanggal }).then(function (res) { KS.busy = false; if (sesiHabis(res)) return; if (!res.ok) KS.pesan = res.pesan; else KS.data = res; render(); })
-      .catch(function () { KS.busy = false; KS.pesan = "Tidak ada sinyal. Kas butuh internet."; render(); });
+  // Data menu langsung tampil dari simpanan HP (kunjungan terakhir), lalu diperbarui dari server di belakang
+  function muatCepat(X, kunci, aksi, isi, pesanGagal, sesudah) {
+    var k = "lapak.c." + kunci;
+    if (!X.data) { var c = baca(k); if (c) X.data = c; }
+    X.busy = true; X.pesan = ""; render();
+    api(aksi, isi).then(function (res) {
+      X.busy = false; if (sesiHabis(res)) return;
+      if (!res.ok) { if (!X.data) X.pesan = res.pesan; else toast(res.pesan || "Gagal memperbarui data."); }
+      else { X.data = res; tulis(k, res); if (sesudah) sesudah(res); }
+      render();
+    }).catch(function () { X.busy = false; if (!X.data) X.pesan = pesanGagal; else toast("Tidak ada sinyal. Data yang tampil dari kunjungan terakhir."); render(); });
   }
+  function muatKas() { KS.tgl = S.data.tanggal; muatCepat(KS, "kas." + S.data.tanggal, "kas", { tanggal: S.data.tanggal }, "Tidak ada sinyal. Kas butuh internet."); }
   function kirimKas(aksi, isi, pesan) {
     KS.busy = true; render(); isi.tanggal = S.data.tanggal;
     api(aksi, isi).then(function (res) {
       KS.busy = false; if (sesiHabis(res)) return;
       if (!res.ok) { toast(res.pesan); render(); return; }
-      toast(pesan); KS.data = null; muatKas();
+      toast(pesan); muatKas();
     }).catch(function () { KS.busy = false; toast("Tidak ada sinyal. Coba lagi."); render(); });
   }
   function uangInput(id, v, label) { return '<input type="text" inputmode="numeric" id="' + id + '" class="uang" placeholder="Rp" aria-label="' + label + '" value="' + (v == null ? "" : v.toLocaleString("id-ID")) + '">'; }
@@ -831,9 +839,7 @@
   var ST_PS = { "Baru": "baru", "Dikonfirmasi": "konf", "Siap": "siap", "Diambil": "ambil", "Batal": "ambil" };
   var NEXT_PS = { "Baru": "Dikonfirmasi", "Dikonfirmasi": "Siap", "Siap": "Diambil" };
   function muatPesanan() {
-    PS.busy = true; PS.pesan = ""; render();
-    api("pesanan").then(function (res) { PS.busy = false; if (sesiHabis(res)) return; if (!res.ok) PS.pesan = res.pesan; else PS.data = res; render(); })
-      .catch(function () { PS.busy = false; PS.pesan = "Tidak ada sinyal. Pesanan butuh internet."; render(); });
+    muatCepat(PS, "pesanan", "pesanan", {}, "Tidak ada sinyal. Pesanan butuh internet.");
     if (!PR.data && !PR.busy) muatProduk();
   }
   function kirimPesanan(isi, pesan, sesudah) {
@@ -841,7 +847,7 @@
     api("pesananSet", isi).then(function (res) {
       PS.busy = false; if (sesiHabis(res)) return;
       if (!res.ok) { toast(res.pesan); render(); return; }
-      toast(pesan); if (sesudah) sesudah(res); PS.data = null; muatPesanan();
+      toast(pesan); if (sesudah) sesudah(res); muatPesanan();
     }).catch(function () { PS.busy = false; toast("Tidak ada sinyal. Coba lagi."); render(); });
   }
   function tglPanjang(iso) { var d = dOf(iso); return ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][d.getDay()] + " " + d.getDate() + " " + ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"][d.getMonth()]; }
@@ -976,7 +982,7 @@
     if (PS.pesan) { box.innerHTML = '<div class="banner">' + esc(PS.pesan) + ' <button type="button" class="btn-s" id="ps-ulang">Coba lagi</button></div>'; box.querySelector("#ps-ulang").onclick = muatPesanan; return; }
     if (!PS.data) { box.innerHTML = kerangka(2); return; }
     if (PS.form) { formPesanan(box); return; }
-    if (PS.nota) { var on = PS.data.pesanan.filter(function (o) { return o.id === PS.nota; })[0]; PS.nota = null; if (on) setTimeout(function () { bukaNota(on); }, 0); }
+    if (PS.nota) { var on = PS.data.pesanan.filter(function (o) { return o.id === PS.nota; })[0]; if (on || !PS.busy) PS.nota = null; if (on) setTimeout(function () { bukaNota(on); }, 0); }
     var hi = PS.data.hariIni, besok = geserHari(hi, 1), f = PS.f;
     var L = PS.data.pesanan.filter(function (o) {
       var aktif = o.status !== "Diambil" && o.status !== "Batal";
@@ -1046,7 +1052,7 @@
         kirimPesanan({ op: "hapusBayar", id: o.id, baris: x.baris }, "Pembayaran " + rp(x.jumlah) + " dihapus");
       };
     });
-    if (PS.gulir) { var kp = box.querySelector("#kf-salin"); PS.gulir = null; if (kp) setTimeout(function () { kp.closest(".ps-card").scrollIntoView({ block: "start", behavior: "smooth" }); }, 50); }
+    if (PS.gulir) { var kp = box.querySelector("#kf-salin"); if (kp || !PS.busy) PS.gulir = null; if (kp) setTimeout(function () { kp.closest(".ps-card").scrollIntoView({ block: "start", behavior: "smooth" }); }, 50); }
     box.querySelectorAll("[data-kf]").forEach(function (b) { b.onclick = function () { PS.konf = b.dataset.kf; PS.kDp = null; render(); }; });
     var kb = box.querySelector("#kf-tutup"); if (kb) kb.onclick = function () { PS.konf = null; render(); };
     var kj = box.querySelector("#kf-dp"); if (kj) kj.onchange = function () { PS.kDp = +kj.value.replace(/\D/g, "") || 0; render(); };
@@ -1126,11 +1132,7 @@
   /* ---------- Katalog produk (semua petugas) ---------- */
   var PR = { data: null, busy: false, pesan: "", q: "", f: "", mitra: null, edit: null };
   var ST_PR = { "Produk utama": "ok", "Kadang-kadang": "wt", "Berhenti": "off" };
-  function muatProduk() {
-    PR.busy = true; PR.pesan = ""; render();
-    api("produk").then(function (res) { PR.busy = false; if (sesiHabis(res)) return; if (!res.ok) PR.pesan = res.pesan; else PR.data = res; render(); })
-      .catch(function () { PR.busy = false; PR.pesan = "Tidak ada sinyal. Katalog produk butuh internet."; render(); });
-  }
+  function muatProduk() { muatCepat(PR, "produk", "produk", {}, "Tidak ada sinyal. Katalog produk butuh internet."); }
   function tglPendek(iso) { var p = String(iso).split("-"); return p.length === 3 ? +p[2] + " " + ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"][+p[1] - 1] + " " + p[0] : esc(iso); }
   function normProduk(x) { return String(x).toLowerCase().replace(/risoles/g, "risol").replace(/[^a-z0-9]+/g, " ").trim(); }
   function linkWa(no) { no = String(no).replace(/[^\d]/g, ""); if (no.charAt(0) === "0") no = "62" + no.slice(1); return no ? "https://wa.me/" + no : ""; }
@@ -1231,7 +1233,7 @@
     api("produkSet", { p: p }).then(function (res) {
       PR.busy = false; if (sesiHabis(res)) return;
       if (!res.ok) { toast(res.pesan); render(); return; }
-      toast(pesan); PR.edit = null; PR.data = null; muatProduk();
+      toast(pesan); PR.edit = null; muatProduk();
     }).catch(function () { PR.busy = false; toast("Tidak ada sinyal. Coba lagi."); render(); });
   }
 
@@ -1323,11 +1325,7 @@
 
   /* ---------- Kelola (khusus owner) ---------- */
   var K = { data: null, sub: "mitra", q: "", edit: null, busy: false, pesan: "", link: "" };
-  function muatKelola() {
-    K.busy = true; K.pesan = ""; render();
-    api("kelolaData").then(function (res) { K.busy = false; if (sesiHabis(res)) return; if (!res.ok) K.pesan = res.pesan; else K.data = res; render(); })
-      .catch(function () { K.busy = false; K.pesan = "Tidak ada sinyal. Menu Kelola butuh internet."; render(); });
-  }
+  function muatKelola() { muatCepat(K, "kelola", "kelolaData", {}, "Tidak ada sinyal. Menu Kelola butuh internet."); }
   function kirimKelola(aksi, isi, pesan, sesudah) {
     K.busy = true; render();
     isi = isi || {};
@@ -1336,7 +1334,7 @@
       if (sesiHabis(res)) return;
       if (!res.ok) { toast(res.pesan || "Gagal menyimpan."); render(); return; }
       toast(pesan); if (sesudah) sesudah(res);
-      K.data = null; PR.data = null; muatKelola(); muatHari();
+      PR.data = null; muatKelola(); muatHari();
     }).catch(function () { K.busy = false; toast("Tidak ada sinyal. Coba lagi."); render(); });
   }
   function opsi(list, val) { return list.map(function (o) { return '<option' + (String(o) === String(val) ? " selected" : "") + '>' + esc(o) + '</option>'; }).join(""); }
@@ -1520,7 +1518,7 @@
     if (el("k-pok")) el("k-pok").onclick = function () {
       var nama = val("k-pn").trim(), m = D.mitra[+this.dataset.gp], hz = hargaUk(D, m.ukuran); if (!nama) { toast("Isi nama produknya dulu."); return; }
       api("produkSet", { p: { mitra: Okel.nama, produk: nama, golongan: m.nama, harga: hz[2], status: "Produk utama" } }).then(function (res) {
-        if (sesiHabis(res)) return; toast(res.ok ? nama + " ditambahkan" : res.pesan); if (res.ok) { K.tp = null; PR.data = null; muatProduk(); }
+        if (sesiHabis(res)) return; toast(res.ok ? nama + " ditambahkan" : res.pesan); if (res.ok) { K.tp = null; muatProduk(); }
       }).catch(function () { toast("Tidak ada sinyal. Coba lagi."); });
     };
     var ukLama = el("g-uk") && el("g-uk").value;
@@ -1574,7 +1572,9 @@
   function ikatAtas() {
     document.getElementById("keluar").onclick = function () {
       if (S.antre.length) { toast("Masih ada " + S.antre.length + " data belum terkirim. Tunggu sinyal dulu sebelum keluar."); return; }
-      S.sesi = null; S.data = null; LP.data = null; tulis(K_SESI, null); tulis(K_HARI, null); tulis("lapak-laporan", null); render();
+      S.sesi = null; S.data = null; LP.data = null; tulis(K_SESI, null); tulis(K_HARI, null); tulis("lapak-laporan", null);
+      try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf("lapak.c.") === 0) localStorage.removeItem(k); }); } catch (e) {}
+      KS.data = PS.data = PR.data = K.data = null; render();
     };
     document.getElementById("muat").onclick = function () { if (S.antre.length) kirim(); else muatHari(); };
     var t = document.getElementById("tgl");

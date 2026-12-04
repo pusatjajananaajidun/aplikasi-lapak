@@ -219,6 +219,7 @@ console.log('Uji menu Kelola lulus');
   assert.ok(rT && ms.cell(rT, 6).v === 'TRANSFER');
   d13.getSheetByName('Data Mitra').appendRow([3, 'Teh Dini (Bolen)', 'Extra Large', 'Aktif', '0812', '', 'Transfer', 'BCA', '1234567890', 'Dini R', '', '', 'Teh', 'Dini', 'Bolen', 'Teh Dini (Bolen)']);
   jm.cell(rT, 13).v = 850000; jm.cell(rT, 14).v = 'Siap Transfer'; jm.cell(151, 3).v = '';
+  c9.CacheService.getScriptCache().remove('dbRek'); // Database diubah langsung di sheet (bukan lewat Kelola)
   const O13 = post({ aksi: 'login', pin: '123456' }), P13 = post({ aksi: 'login', pin: '2222' });
   const H13 = post({ aksi: 'hari', token: O13.token });
   const td = H13.mitra.find(m => m.nama === 'Teh Dini (Bolen)');

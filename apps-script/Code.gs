@@ -125,7 +125,7 @@ function bukaSheet_(tgl) {
   // Kalau dua file punya sheet bernama sama (misalnya file peralihan 23-29 Nov juga punya "Sabtu (28 Nov)"),
   // pakai file yang minggunya mulai paling akhir
   cocok.sort(function (a, b) { return (b.mulai - a.mulai) || (b.t - a.t); });
-  cache.put(key, cocok[0].ss.getId(), 600); // 10 menit, supaya file minggu baru cepat terbaca
+  cache.put(key, cocok[0].ss.getId(), 3600); // 1 jam; tetap dicek ulang (sheet harus ada) tiap dipakai
   return cocok[0];
 }
 
@@ -180,6 +180,13 @@ function lakuMinggu_(ss) {
   return tot;
 }
 
+// Hasil disimpan 2 menit (per file & hari) supaya membuka data hari Jumat tidak menghitung & menulis ulang tiap kali.
+// simpan_ memanggil fungsi ini lagi setiap sisa berubah, jadi simpanannya ikut terbarui.
+function kresekCepat_(ss, sh) {
+  var cache = CacheService.getScriptCache(), key = 'kr:' + ss.getId() + ':' + sh.getName(), c = cache.get(key);
+  if (c) { try { return JSON.parse(c); } catch (e) {} }
+  return hitungKresek_(ss, sh);
+}
 function hitungKresek_(ss, sh, rowsIdx) {
   SpreadsheetApp.flush();
   var laku = lakuMinggu_(ss), ukuran = ukuranKresek_(), harga = hargaKresek_();
@@ -191,6 +198,7 @@ function hitungKresek_(ss, sh, rowsIdx) {
   }
   var vals = out.map(function (k) { return [k.nominal || '']; });
   sh.getRange('R' + BARIS_AWAL + ':R' + BARIS_AKHIR).setValues(vals);
+  try { CacheService.getScriptCache().put('kr:' + ss.getId() + ':' + sh.getName(), JSON.stringify(out), 120); } catch (e) {}
   return out;
 }
 
@@ -207,6 +215,8 @@ var LOG_AWAL = 25, LOG_AKHIR = 224;
 //  kolom S = packaging hari itu berstatus "Potong Setoran" (diambil sore) -> Sisa Saldo (P) = Tagihan - Dibayar - S, terpotong besok
 //  kolom T = packaging hari itu berstatus "Potong Hari Ini" (diambil pagi) -> Total Tagihan (M) dikurangi T, terpotong sore itu juga
 function pasangPackaging_(ss) {
+  var cache = CacheService.getScriptCache(), sudah = 'pkg:' + ss.getId() + ':' + PKG_HARI;
+  if (cache.get(sudah)) return;
   var sp = ss.getSheetByName('Stok Packaging');
   ss.getSheets().forEach(function (sh) {
     if (!/^(Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu) \(/.test(sh.getName())) return;
@@ -225,6 +235,7 @@ function pasangPackaging_(ss) {
   // Pilihan status di Tabel 2 ikut ditambah "Potong Hari Ini" (boleh diketik manual juga)
   if (sp) sp.getRange('H' + LOG_AWAL + ':H' + LOG_AKHIR).setDataValidation(
     SpreadsheetApp.newDataValidation().requireValueInList([PKG_STATUS.cash, PKG_STATUS.potong, PKG_STATUS.hari], true).setAllowInvalid(true).build());
+  cache.put(sudah, '1', 21600);
 }
 function rumusPkg_(r, status) {
   return '=IF(B' + r + '="","",SUMIFS(\'Stok Packaging\'!$F$' + LOG_AWAL + ':$F$' + LOG_AKHIR + ',\'Stok Packaging\'!$A$' + LOG_AWAL + ':$A$' + LOG_AKHIR +
@@ -262,7 +273,7 @@ function hari_(sesi, iso) {
   var tgl = tanggal_(sesi, iso), b = bukaSheet_(tgl), sh = b.sh;
   var kresek = kresekAktif_(tgl), kr = null;
   pasangPackaging_(b.ss);
-  if (kresek) { pasangKolomKresek_(sh); kr = hitungKresek_(b.ss, sh); SpreadsheetApp.flush(); }
+  if (kresek) { pasangKolomKresek_(sh); kr = kresekCepat_(b.ss, sh); }
   var n = BARIS_AKHIR - BARIS_AWAL + 1;
   var v = sh.getRange(BARIS_AWAL, 1, n, 18).getValues();          // A..R
   // Siapa yang kemarin setor (sheet kemarin di file yang sama), untuk urutan daftar Setoran pagi
@@ -300,9 +311,16 @@ function pasangGrup_(mitra) {
 
 // Owner: tempel bank + no rekening dari Database Mitra ke mitra transfer, untuk daftar transfer
 function pasangRekening_(mitra) {
-  var db; try { db = dbSheet_(); } catch (e) { return; }
-  if (!db || !mitra.some(function (m) { return m.tipe === 'transfer'; })) return;
-  var dv = db.getRange(DB_AWAL, 1, Math.max(1, db.getLastRow() - DB_AWAL + 1), 16).getDisplayValues();
+  if (!mitra.some(function (m) { return m.tipe === 'transfer'; })) return;
+  var cache = CacheService.getScriptCache(), dv = null;
+  try { dv = JSON.parse(cache.get('dbRek') || 'null'); } catch (e) {}
+  if (!dv) {
+    var db; try { db = dbSheet_(); } catch (e) { return; }
+    if (!db) return;
+    dv = db.getRange(DB_AWAL, 1, Math.max(1, db.getLastRow() - DB_AWAL + 1), 16).getDisplayValues().map(function (x) { return [x[1], x[7], x[8], x[9], x[15]]; });
+    try { cache.put('dbRek', JSON.stringify(dv), 300); } catch (e) {}
+  }
+  dv = dv.map(function (x) { var r = []; r[1] = x[0]; r[7] = x[1]; r[8] = x[2]; r[9] = x[3]; r[15] = x[4]; return r; });
   mitra.forEach(function (m) {
     if (m.tipe !== 'transfer') return;
     var d = dv.filter(function (x) { return String(x[1]).trim() === m.nama || String(x[15]).trim() === m.nama; })[0];
@@ -705,7 +723,7 @@ function kodeBaru_(ada) {
 }
 
 function kelola_(sesi, req) {
-  if (req.aksi !== 'kelolaData' && req.aksi !== 'kelolaLaporan' && req.aksi !== 'kelolaAbsen') CacheService.getScriptCache().put('mrVer', String(Date.now()), 21600);
+  if (req.aksi !== 'kelolaData' && req.aksi !== 'kelolaLaporan' && req.aksi !== 'kelolaAbsen') { var ck = CacheService.getScriptCache(); ck.put('mrVer', String(Date.now()), 21600); ck.remove('dbRek'); }
   var hariIni = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   var tgl = tanggal_(sesi, hariIni), b = bukaSheet_(tgl), ss = b.ss, ms = ss.getSheetByName('Master Supplier');
   var ps = SpreadsheetApp.openById(PORTAL_ID);
@@ -1348,7 +1366,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '3 Des 2026 (10) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
+var VERSI_SERVER = '4 Des 2026 (11) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';
