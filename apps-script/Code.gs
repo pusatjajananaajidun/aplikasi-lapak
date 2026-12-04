@@ -26,7 +26,13 @@ function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents || '{}');
     if (req.aksi === 'login') return json_(login_(String(req.pin || ''), req.perangkat));
-    if (req.aksi === 'mitra') return json_(mitra_(String(req.k || '')));   // laporan mitra: pakai kode rahasia, tanpa PIN
+    if (req.aksi === 'mitra') return json_(mitra_(String(req.k || '')));
+    // Form pesanan untuk pembeli (tanpa PIN): kirim pesanan, dan ambil info pembayaran untuk ditampilkan
+    if (req.aksi === 'formInfo') return json_({ ok: true, infoBayar: PropertiesService.getScriptProperties().getProperty('infoBayar') || '' });
+    if (req.aksi === 'pesanForm') {
+      var lf = LockService.getScriptLock(); lf.waitLock(20000);
+      try { return json_(pesanForm_(req)); } finally { lf.releaseLock(); }
+    }   // laporan mitra: pakai kode rahasia, tanpa PIN
     var sesi = sesi_(req.token);
     if (!sesi) return json_({ ok: false, err: 'sesi', pesan: 'Sesi habis, masuk lagi pakai PIN.' });
     if (req.aksi === 'hari') return json_(hari_(sesi, req.tanggal));
@@ -1064,6 +1070,31 @@ function pesananData_() {
   var hari = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'), batas = iso_(new Date(tgl_(hari).getTime() - 60 * 86400000));
   return { ok: true, hariIni: hari, status: PESANAN_STATUS, infoBayar: PropertiesService.getScriptProperties().getProperty('infoBayar') || '', pesanan: pesananBaca_(sheetPesanan_(SpreadsheetApp.openById(PORTAL_ID))).filter(function (x) { return x.tgl >= batas || x.status !== 'Diambil' && x.status !== 'Batal'; }) };
 }
+// Pesanan dari form web pembeli: nama jajanan diketik pembeli sendiri, harga Rp 10.000/pcs, mitra dipilih petugas nanti.
+// Pengaman: kotak jebakan (bot), maksimal 3 pesanan per nomor WA per hari, 40 pesanan form per jam.
+var HARGA_FORM = 10000;
+function pesanForm_(req) {
+  if (req.web) return { ok: true, id: 'OK' };   // kotak tersembunyi terisi = bot, pura-pura berhasil
+  var p = req.p || {}, tz = Session.getScriptTimeZone(), hari = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  var nama = String(p.nama || '').trim().slice(0, 60), wa = String(p.wa || '').replace(/\D/g, '').replace(/^0/, '62');
+  var besok = iso_(new Date(tgl_(hari).getTime() + 86400000)), batas = iso_(new Date(tgl_(hari).getTime() + 60 * 86400000));
+  var items = (p.items || []).slice(0, 15).map(function (x) { return { produk: String(x.produk || '').trim().slice(0, 60), mitra: '', qty: Math.floor(Number(x.qty) || 0), harga: HARGA_FORM, setor: 0 }; })
+    .filter(function (x) { return x.produk && x.qty >= 1 && x.qty <= 500; });
+  if (!nama) return { ok: false, pesan: 'Isi nama dulu ya.' };
+  if (wa.length < 10 || wa.length > 15) return { ok: false, pesan: 'Nomor WhatsApp belum benar.' };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(p.tgl)) || p.tgl < besok || p.tgl > batas) return { ok: false, pesan: 'Tanggal ambil paling cepat besok (pesan minimal H-1).' };
+  if (!items.length) return { ok: false, pesan: 'Isi minimal satu jajanan dan jumlahnya.' };
+  var cache = CacheService.getScriptCache(), kWa = 'pf:' + wa + ':' + hari, nWa = Number(cache.get(kWa) || 0), nJam = Number(cache.get('pfJam') || 0);
+  if (nWa >= 3) return { ok: false, pesan: 'Nomor ini sudah mengirim 3 pesanan hari ini. Lanjutkan lewat WhatsApp ya.' };
+  if (nJam >= 40) return { ok: false, pesan: 'Sedang banyak pesanan. Coba lagi sebentar, atau pesan lewat WhatsApp.' };
+  var antar = p.antar ? 'Diantar ke: ' + String(p.alamat || '').trim().slice(0, 200) : 'Ambil di lapak';
+  var catatan = ('[dari form] ' + antar + (String(p.catatan || '').trim() ? ' · ' + String(p.catatan).trim() : '')).slice(0, 200);
+  var r = pesananSet_({ nama: 'Form web', peran: 'form' }, { op: 'simpan', p: { nama: nama, wa: wa, tgl: p.tgl, jam: String(p.jam || '').slice(0, 5), items: items, catatan: catatan, dp: 0 } });
+  if (!r.ok) return r;
+  cache.put(kWa, String(nWa + 1), 86400); cache.put('pfJam', String(nJam + 1), 3600);
+  return { ok: true, id: r.id, total: items.reduce(function (a, x) { return a + x.qty * x.harga; }, 0) };
+}
+
 function pesananSet_(sesi, req) {
   var sh = sheetPesanan_(SpreadsheetApp.openById(PORTAL_ID)), hari = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   var uang = function (x) { var n = Math.floor(Number(x) || 0); return n < 0 || n > 100000000 ? 0 : n; }, LEWAT = ['Cash', 'QRIS', 'Transfer'];
@@ -1366,7 +1397,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '4 Des 2026 (11) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
+var VERSI_SERVER = '4 Des 2026 (12) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';

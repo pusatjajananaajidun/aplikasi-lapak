@@ -11,7 +11,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
-  var VERSI_APP = "50 (4 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "51 (4 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek sama dengan Apps Script: < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -990,19 +990,21 @@
     }).sort(function (a, b) { return f === "s" ? (a.tgl < b.tgl ? 1 : -1) : (a.tgl + a.jam < b.tgl + b.jam ? -1 : 1); });
     var hitungF = function (k) { return PS.data.pesanan.filter(function (o) { var aktif = o.status !== "Diambil" && o.status !== "Batal"; return aktif && (k === "a" || k === "h" && o.tgl <= hi || k === "b" && o.tgl === besok); }).length; };
     var h = '<div class="seg4">' + [["h", "Hari ini"], ["b", "Besok"], ["a", "Semua"], ["s", "Selesai"]].map(function (x) { var n = x[0] === "s" ? 0 : hitungF(x[0]); return '<button type="button" data-pf2="' + x[0] + '" class="' + (f === x[0] ? "on" : "") + '">' + x[1] + (n ? " (" + n + ")" : "") + '</button>'; }).join("") + '</div>' +
-      '<button type="button" class="pay" id="ps-baru">+ Pesanan baru</button>';
+      '<button type="button" class="pay" id="ps-baru">+ Pesanan baru</button>' +
+      '<button type="button" class="btn-s" id="ps-link" style="align-self:stretch">Salin pesan + link form pesanan (untuk pembeli)</button>';
     if (!L.length) h += '<p class="hint">Tidak ada pesanan' + (f === "h" ? " untuk hari ini" : f === "b" ? " untuk besok" : "") + '.</p>';
     L.forEach(function (o) {
       var dibayar = o.bayar.reduce(function (a, b) { return a + b.jumlah; }, 0), sisa = o.total - dibayar, hak = o.items.reduce(function (a, x) { return a + x.qty * x.setor; }, 0);
       var mitras = []; o.items.forEach(function (x) { if (x.mitra && mitras.indexOf(x.mitra) < 0) mitras.push(x.mitra); });
       var waP = waTeks(linkWa(o.wa), pesanPesanan(o));
       var telat = o.tgl < hi && f !== "s";
-      h += '<div class="m ps-card"><div class="mh"><span><b>' + esc(o.nama) + '</b><small class="hint uk">' + (telat ? "⚠ lewat · " : "") + 'Diambil ' + tglPanjang(o.tgl) + (o.jam ? " " + esc(o.jam) : "") + '</small></span><span class="st-ps ' + ST_PS[o.status] + '">' + esc(o.status === "Siap" ? "Siap diambil" : o.status === "Dikonfirmasi" ? "Dikonfirmasi mitra" : o.status) + '</span></div><div class="calc">' +
+      h += '<div class="m ps-card"><div class="mh"><span><b>' + esc(o.nama) + '</b><small class="hint uk">' + (telat ? "⚠ lewat · " : "") + 'Diambil ' + tglPanjang(o.tgl) + (o.jam ? " " + esc(o.jam) : "") + '</small>' + (o.oleh === "Form web" ? '<small class="hint uk"><b>dari form web</b></small>' : '') + '</span><span class="st-ps ' + ST_PS[o.status] + '">' + esc(o.status === "Siap" ? "Siap diambil" : o.status === "Dikonfirmasi" ? "Dikonfirmasi mitra" : o.status) + '</span></div><div class="calc">' +
         o.items.map(function (x) { return '<div class="r"><span>' + esc(x.produk) + ' × ' + x.qty + (x.mitra ? '<small class="hint"> · ' + esc(x.mitra) + '</small>' : '') + '</span><span>' + rp(x.qty * x.harga) + '</span></div>'; }).join("") +
         '<div class="r tot"><span>Total</span><span>' + rp(o.total) + '</span></div>' +
         o.bayar.map(function (b) { return '<div class="r"><span class="hint">' + esc(b.jenis || "Bayar") + ' · ' + esc(b.lewat) + ' · ' + tglPendek(b.tgl) + '</span><span>' + rp(b.jumlah) + (o.status !== "Batal" ? ' <button type="button" class="btn-s" data-hb="' + o.id + '|' + b.baris + '" aria-label="Hapus pembayaran ' + rp(b.jumlah) + '">✕</button>' : '') + '</span></div>'; }).join("") +
         '<div class="r"><span>' + (dibayar ? "Sudah dibayar " + rp(dibayar) : "Belum bayar") + '</span><span>' + (sisa > 0 ? "sisa " + rp(sisa) : "Lunas ✓") + '</span></div></div>' +
-        (o.catatan ? '<p class="hint">Catatan: ' + esc(o.catatan) + '</p>' : '');
+        (o.catatan ? '<p class="hint">Catatan: ' + esc(o.catatan) + '</p>' : '') +
+        (o.oleh === "Form web" && o.items.some(function (x) { return !x.mitra; }) ? '<p class="banner" style="margin:6px 0 0">Dari form web: pilih mitra pembuat dan harga setornya lewat <b>Ubah</b>, lalu WA mitra.</p>' : '');
       if (PS.lunas === o.id) {
         h += '<div class="banner">Pelunasan waktu diambil<div class="step on1" style="margin-top:6px"><span>Jumlah</span><input type="text" inputmode="numeric" id="ps-lj" value="' + Math.max(sisa, 0).toLocaleString("id-ID") + '" aria-label="Jumlah pelunasan"></div>' +
           '<div class="who-k">' + ["Cash", "QRIS", "Transfer"].map(function (x) { return '<button type="button" data-lw="' + x + '" class="' + (PS.lewat === x ? "on" : "") + '">' + x + '</button>'; }).join("") + '</div>' +
@@ -1028,6 +1030,10 @@
     box.innerHTML = h;
     var byId = function (id) { return PS.data.pesanan.filter(function (o) { return o.id === id; })[0]; };
     box.querySelectorAll("[data-pf2]").forEach(function (b) { b.onclick = function () { PS.f = b.dataset.pf2; render(); }; });
+    box.querySelector("#ps-link").onclick = function () {
+      var t = "Halo Kak, terima kasih sudah menghubungi Pusat Jajanan Aa Jidun 🙏\nUntuk pesan, boleh isi form ini ya, cuma 1 menit:\n" + location.origin + location.pathname.replace(/[^/]*$/, "") + "pesan.html\n\nSetelah form masuk, kami cek dulu ke pembuatnya, lalu kabari lewat WhatsApp.";
+      if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast("Pesan + link form tersalin. Tempel di chat pembeli."); }, function () { toast("Gagal menyalin."); }); else toast("Gagal menyalin.");
+    };
     box.querySelector("#ps-baru").onclick = function () { PS.form = { nama: "", wa: "", tgl: geserHari(hi, 1), jam: "", items: [], catatan: "", dp: null, lewat: "Cash" }; PS.cari = ""; render(); };
     box.querySelectorAll("[data-nx]").forEach(function (b) {
       b.onclick = function () {
@@ -1093,6 +1099,7 @@
       '<b class="lbl-k">Isi pesanan</b>';
     F2.items.forEach(function (x, i) {
       h += '<div class="ps-it"><div class="mh"><span><b>' + (x.mitra ? esc(x.mitra) : "Mitra belum dipilih") + '</b></span><button type="button" class="btn-s" data-ix="' + i + '" aria-label="Hapus ' + esc(x.produk || x.mitra) + '">✕</button></div>' +
+        (x.mitra ? '' : '<div class="frm"><label class="w3">Mitra pembuat<select data-im="' + i + '"><option value="">Pilih mitra…</option>' + (S.data.mitra || []).map(function (m, j) { return '<option value="' + j + '">' + esc(m.nama) + ' · setor ' + rp(m.harga) + '</option>'; }).join("") + '</select></label></div>') +
         '<div class="frm"><label class="w3">Nama produk yang dipesan<input data-ip="' + i + '" value="' + esc(x.produk) + '" placeholder="mis. Sandwich katsu"' + (x.produk ? '' : ' class="kosong"') + '></label><label>Jumlah<input inputmode="numeric" data-iq="' + i + '" value="' + x.qty + '"></label><label>Harga jual/pcs<input inputmode="numeric" data-ih="' + i + '" value="' + x.harga + '"></label><label>Setor ke mitra/pcs<input inputmode="numeric" data-is="' + i + '" value="' + x.setor + '"></label></div></div>';
     });
     h += '<input type="search" id="pf2-cari" placeholder="Cari mitra atau produk, mis. risma / risol" value="' + esc(PS.cari) + '" autocomplete="off">';
@@ -1108,6 +1115,7 @@
     var ambil = function () { F2.nama = box.querySelector("#pf2-nm").value; F2.wa = box.querySelector("#pf2-wa").value; F2.tgl = box.querySelector("#pf2-tg").value; F2.jam = box.querySelector("#pf2-jm").value; F2.catatan = box.querySelector("#pf2-ct").value; };
     var angka = function (v) { return +String(v).replace(/\D/g, "") || 0; };
     box.querySelector("#pf2-kembali").onclick = function () { PS.form = null; render(); };
+    box.querySelectorAll("[data-im]").forEach(function (sl) { sl.onchange = function () { if (sl.value === "") return; ambil(); var m = S.data.mitra[+sl.value], it = F2.items[+sl.dataset.im]; it.mitra = m.nama.replace(/\s*\(.*\)\s*$/, "").trim(); it.setor = m.harga; render(); }; });
     box.querySelectorAll("[data-ip]").forEach(function (inp) { inp.onchange = function () { ambil(); F2.items[+inp.dataset.ip].produk = inp.value.trim(); render(); }; });
     ["iq", "ih", "is"].forEach(function (k) { box.querySelectorAll("[data-" + k + "]").forEach(function (inp) { inp.onchange = function () { ambil(); var it = F2.items[+inp.getAttribute("data-" + k)]; it[{ iq: "qty", ih: "harga", is: "setor" }[k]] = angka(inp.value); render(); }; }); });
     box.querySelectorAll("[data-ix]").forEach(function (b) { b.onclick = function () { ambil(); F2.items.splice(+b.dataset.ix, 1); render(); }; });
