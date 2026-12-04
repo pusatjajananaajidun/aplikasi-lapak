@@ -11,7 +11,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
-  var VERSI_APP = "52 (4 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "53 (4 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek sama dengan Apps Script: < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -259,14 +259,16 @@
     if (S.pesan) h += '<div class="banner">' + esc(S.pesan) + '</div>';
     if (!D) { a.innerHTML = h + (S.offline ? '<p class="hint">Belum ada data tersimpan di HP ini. Sambungkan internet dulu.</p>' : '<div class="list">' + kerangka(4) + '</div>'); ikatAtas(); return; }
     var UTAMA = [["pagi", "Masuk", "sun"], ["sisa", "Sisa", "coins"], ["rekap", "Rekap", "table"], ["kas", "Kas", "wallet"]];
-    var LAIN = [["ubah", "Ubah data", "table", "mitra · beberapa hari"], ["pkg", "Packaging", "box", "stok · kresek"], ["produk", "Produk", "tag", "katalog · WA"], ["psn", "Pesanan", "clip", "pembeli"], ["absen", "Absen", "cal", "gaji"]]
+    var LAIN = [["tugas", "Tugas", "clip", "catatan · karyawan"], ["ubah", "Ubah data", "table", "mitra · beberapa hari"], ["pkg", "Packaging", "box", "stok · kresek"], ["produk", "Produk", "tag", "katalog · WA"], ["psn", "Pesanan", "clip", "pembeli"], ["absen", "Absen", "cal", "gaji"]]
       .concat(owner ? [["lap", "Laporan", "chart", "khusus owner"]] : []).concat([["kelola", "Kelola", "gear", "mitra · harga"], ["link", "Link", "link", "laporan mitra"]]);
+    if (!T.data && !T.busy && !T.pesan) setTimeout(muatTugas, 0);
     var diLain = !UTAMA.some(function (u) { return u[0] === S.tab; }), belum = S.data.mitra.filter(function (x) { return x.kirim && x.sisa == null; }).length;
     h += '<nav class="bnav" aria-label="Menu utama">' + UTAMA.map(function (u) { return '<button type="button" id="t-' + u[0] + '" class="' + (S.tab === u[0] ? "on" : "") + '"' + (S.tab === u[0] ? ' aria-current="page"' : '') + '>' + ic(u[2]) + u[1] + (u[0] === "rekap" && belum ? '<span class="nb">' + belum + '</span>' : '') + '</button>'; }).join("") +
-      '<button type="button" id="t-lain" class="' + (diLain || S.lainnya ? "on" : "") + '" aria-expanded="' + !!S.lainnya + '">' + ic("grid") + 'Lainnya</button></nav>' +
+      '<button type="button" id="t-lain" class="' + (diLain || S.lainnya ? "on" : "") + '" aria-expanded="' + !!S.lainnya + '">' + ic("grid") + 'Lainnya' + (tugasBelum() ? '<span class="nb">' + tugasBelum() + '</span>' : '') + '</button></nav>' +
       '<div class="lain' + (S.lainnya ? " buka" : "") + '"><div class="scrim" id="lain-tutup"></div><div class="sheet" role="dialog" aria-label="Menu lainnya"><div class="grab"></div><b>Menu lainnya</b><div class="mgrid">' +
-      LAIN.map(function (l) { return '<button type="button" id="t-' + l[0] + '" class="mi' + (S.tab === l[0] || l[0] === "link" && S.tab === "kelola" && K.sub === "link" ? " on" : "") + '">' + ic(l[2]) + l[1] + '<small>' + l[3] + '</small></button>'; }).join("") + '</div></div></div>';
+      LAIN.map(function (l) { return '<button type="button" id="t-' + l[0] + '" class="mi' + (S.tab === l[0] || l[0] === "link" && S.tab === "kelola" && K.sub === "link" ? " on" : "") + '">' + ic(l[2]) + l[1] + (l[0] === "tugas" && tugasBelum() ? ' <span class="nb">' + tugasBelum() + '</span>' : '') + '<small>' + l[3] + '</small></button>'; }).join("") + '</div></div></div>';
     if (S.tab === "pkg") { a.innerHTML = h + '<div id="pkg" class="list"></div>'; ikatTab(); ikatAtas(); viewPkg(document.getElementById("pkg")); return; }
+    if (S.tab === "tugas") { a.innerHTML = h + '<div id="tugas" class="list"></div>'; ikatTab(); ikatAtas(); viewTugas(document.getElementById("tugas")); return; }
     if (S.tab === "ubah") { a.innerHTML = h + '<div id="ubah" class="list"></div>'; ikatTab(); ikatAtas(); viewUbah(document.getElementById("ubah")); return; }
     if (S.tab === "rekap") { a.innerHTML = h + '<div id="rekap" class="list"></div>'; ikatTab(); ikatAtas(); viewRekap(document.getElementById("rekap")); return; }
     if (S.tab === "psn") { a.innerHTML = h + '<div id="psn" class="list"></div>'; ikatTab(); ikatAtas(); viewPesanan(document.getElementById("psn")); return; }
@@ -329,7 +331,7 @@
     return h;
   }
   function ikatTab() {
-    ["pagi", "sisa", "rekap", "ubah", "pkg", "produk", "psn", "kas", "absen", "lap", "kelola", "link"].forEach(function (t) {
+    ["pagi", "sisa", "rekap", "tugas", "ubah", "pkg", "produk", "psn", "kas", "absen", "lap", "kelola", "link"].forEach(function (t) {
       var b = document.getElementById("t-" + t);
       if (b) b.onclick = function () {
         S.lainnya = false;
@@ -340,6 +342,100 @@
     });
     var l = document.getElementById("t-lain"); if (l) l.onclick = function () { S.lainnya = !S.lainnya; render(); };
     var c = document.getElementById("lain-tutup"); if (c) c.onclick = function () { S.lainnya = false; render(); };
+  }
+
+  /* ---------- Tugas karyawan: dari owner atau catatan sesama petugas; belum beres terbawa ke besok ---------- */
+  var T = { data: null, busy: false, pesan: "", f: { untuk: "Semua", kapan: "hari", ulang: "Sekali" }, buka: false };
+  function tugasBelum() { return T.data ? T.data.tugas.filter(function (t) { return !t.beres; }).length : 0; }
+  function muatTugas() {
+    muatCepat(T, "tugas", "tugas", {}, "Tidak ada sinyal untuk memuat tugas.", function (res) {
+      // Pop-up sekali sehari waktu aplikasi pertama dibuka, kalau ada tugas yang belum beres
+      var pertama = !T.sudahCek; T.sudahCek = true;
+      if (pertama && baca("lapak.tugasPop") !== res.hariIni && res.tugas.some(function (t) { return !t.beres; })) { tulis("lapak.tugasPop", res.hariIni); setTimeout(popTugas, 300); }
+    });
+  }
+  function centangTugas(t, ya) {
+    var lama = [t.beres, t.beresOleh, t.beresJam], jam = new Date(); t.beres = ya; t.beresOleh = ya ? S.sesi.nama : ""; t.beresJam = ya ? ("0" + jam.getHours()).slice(-2) + ":" + ("0" + jam.getMinutes()).slice(-2) : "";
+    tulis("lapak.c.tugas", T.data); render(); var pp = document.getElementById("tugasPop"); if (pp) isiPop(pp);
+    api("tugasSet", { op: ya ? "centang" : "batal", id: t.id }).then(function (res) {
+      if (sesiHabis(res)) return;
+      if (!res.ok) { t.beres = lama[0]; t.beresOleh = lama[1]; t.beresJam = lama[2]; toast(res.pesan); render(); } else toast(ya ? "Beres: " + t.tugas : "Centang dibatalkan");
+    }).catch(function () { t.beres = lama[0]; t.beresOleh = lama[1]; t.beresJam = lama[2]; toast("Tidak ada sinyal, centang belum tersimpan."); render(); });
+  }
+  function barisTugas(t, kecil) {
+    var dulu = t.jatuh < T.data.hariIni;
+    return '<label class="tg' + (t.beres ? " done" : "") + '"><input type="checkbox" data-tc="' + t.id + '"' + (t.beres ? " checked" : "") + '><span><b>' + esc(t.tugas) + '</b>' +
+      (t.untuk !== "Semua" ? ' <span class="tag">khusus ' + esc(t.untuk) + '</span>' : '') + (dulu && !t.beres ? ' <span class="tag rk-bad">dari ' + tglPendek(t.jatuh) + '</span>' : '') +
+      '<small class="hint">' + (t.ket ? esc(t.ket) + " · " : "") + (t.ulang === "Harian" ? "setiap hari · " : t.ulang === "Mingguan" ? "setiap minggu · " : "") + 'dari ' + esc(t.oleh) +
+      (t.beres ? ' · beres oleh ' + esc(t.beresOleh) + (t.beresJam ? " " + esc(t.beresJam) : "") : '') + '</small></span>' +
+      (!kecil && t.bisaHapus ? '<button type="button" class="btn-s" data-th="' + t.id + '" aria-label="Hapus tugas ' + esc(t.tugas) + '">✕</button>' : '') + '</label>';
+  }
+  function ikatCentang(box) {
+    box.querySelectorAll("[data-tc]").forEach(function (c) { c.onchange = function () { var t = T.data.tugas.filter(function (x) { return x.id === c.dataset.tc; })[0]; if (t) centangTugas(t, c.checked); }; });
+  }
+  function isiPop(d) {
+    var L = T.data.tugas.filter(function (t) { return !t.beres || t.beresOleh === S.sesi.nama; });
+    d.querySelector(".tg-list").innerHTML = L.map(function (t) { return barisTugas(t, true); }).join("") || '<p class="hint">Semua tugas sudah beres 👍</p>';
+    ikatCentang(d);
+  }
+  function popTugas() {
+    if (!T.data || document.getElementById("tugasPop")) return;
+    var d = document.createElement("div"); d.id = "tugasPop"; d.className = "lain buka";
+    d.innerHTML = '<div class="scrim" data-tt></div><div class="sheet" role="dialog" aria-label="Tugas hari ini"><div class="grab"></div><b>Tugas hari ini</b><div class="tg-list"></div>' +
+      '<div class="acts"><button type="button" class="pay" id="tp-semua">Lihat semua tugas</button><button type="button" class="hold" data-tt>Tutup</button></div></div>';
+    document.body.appendChild(d); isiPop(d);
+    d.querySelectorAll("[data-tt]").forEach(function (b) { b.onclick = function () { d.remove(); }; });
+    d.querySelector("#tp-semua").onclick = function () { d.remove(); S.tab = "tugas"; S.lainnya = false; window.scrollTo(0, 0); render(); };
+  }
+  function viewTugas(box) {
+    if (!T.data && !T.busy && !T.pesan) muatTugas();
+    if (T.pesan) { box.innerHTML = '<div class="banner">' + esc(T.pesan) + ' <button type="button" class="btn-s" id="tg-ulang">Coba lagi</button></div>'; box.querySelector("#tg-ulang").onclick = muatTugas; return; }
+    if (!T.data) { box.innerHTML = kerangka(2); return; }
+    var D = T.data, L = D.tugas.slice().sort(function (a, b) { return (a.beres - b.beres) || (a.jatuh < b.jatuh ? -1 : 1); }), beres = L.filter(function (t) { return t.beres; }).length;
+    // Rutin harian dari isian aplikasi hari ini
+    var M = S.data && S.data.tanggal === D.hariIni ? S.data.mitra : [], setor = M.filter(function (x) { return x.kirim; }), belumSisa = setor.filter(function (x) { return x.sisa == null; });
+    var R = [["Modal pagi", D.kas.m, "Kas → 1"], ["Catat barang masuk", setor.length > 0, setor.length + " mitra sudah setor"], ["Batch 1", D.kas.c1, "Kas → 2"],
+      ["Isi sisa semua mitra", setor.length > 0 && !belumSisa.length, belumSisa.length ? "Belum: " + belumSisa.slice(0, 4).map(function (x) { return x.nama; }).join(", ") + (belumSisa.length > 4 ? " +" + (belumSisa.length - 4) : "") : "Sisa"],
+      ["Batch 2 + total QRIS", D.kas.c2, "Kas → 3"], ["Hitung isi tas + Cek kas", D.kas.tas, "Kas → 4"],
+      ["Pesanan besok dikonfirmasi mitra", !D.psnBaru, D.psnBaru ? D.psnBaru + " pesanan masih Baru" : "Pesanan"]];
+    var rb = R.filter(function (r) { return r[1]; }).length, tot = L.length + R.length, ok = beres + rb;
+    var h = '<div class="m"><div class="mh"><b class="big">Tugas hari ini</b><b>' + ok + '/' + tot + '</b></div><span class="tf-bar"><i style="width:' + (tot ? ok / tot * 100 : 0) + '%"></i></span></div>';
+    h += '<div class="m"><div class="mh"><b>Tugas & catatan</b><small class="hint">centang kalau beres</small></div>' + (L.length ? L.map(function (t) { return barisTugas(t); }).join("") : '<p class="hint">Belum ada tugas. Tambah di bawah.</p>') + '</div>';
+    h += '<div class="m"><div class="mh"><b>Rutin harian</b><small class="hint">tercentang sendiri dari isian aplikasi</small></div>' +
+      R.map(function (r) { return '<div class="tg auto' + (r[1] ? " done" : "") + '"><input type="checkbox" disabled' + (r[1] ? " checked" : "") + ' aria-label="' + esc(r[0]) + '"><span><b>' + esc(r[0]) + '</b><small class="hint">' + esc(r[2]) + '</small></span></div>'; }).join("") + '</div>';
+    var F = T.f, besok = geserHari(D.hariIni, 1);
+    h += '<div class="m"><b>Tambah tugas / catatan untuk besok</b>' +
+      '<input type="text" id="tg-teks" placeholder="mis. Belanja kresek ukuran 24, 2 pak" maxlength="120" aria-label="Tugas">' +
+      '<input type="text" id="tg-ket" placeholder="Keterangan (boleh kosong)" maxlength="160" aria-label="Keterangan">' +
+      '<div class="who-k"><span class="hint" style="align-self:center">Untuk</span>' + ["Semua"].concat(D.orang || []).map(function (n) { return '<button type="button" data-tu="' + esc(n) + '" class="' + (F.untuk === n ? "on" : "") + '">' + esc(n) + '</button>'; }).join("") + '</div>' +
+      '<div class="who-k"><span class="hint" style="align-self:center">Kapan</span>' + [["hari", "Hari ini"], ["besok", "Besok"], ["tgl", "Pilih tanggal"]].map(function (x) { return '<button type="button" data-tk="' + x[0] + '" class="' + (F.kapan === x[0] ? "on" : "") + '">' + x[1] + '</button>'; }).join("") + '</div>' +
+      (F.kapan === "tgl" ? '<label class="datepick">Tanggal<input type="date" id="tg-tgl" min="' + D.hariIni + '" value="' + (F.tgl || besok) + '"></label>' : '') +
+      '<div class="who-k"><span class="hint" style="align-self:center">Diulang</span>' + [["Sekali", "Sekali"], ["Harian", "Setiap hari"], ["Mingguan", "Setiap minggu"]].map(function (x) { return '<button type="button" data-tl="' + x[0] + '" class="' + (F.ulang === x[0] ? "on" : "") + '">' + x[1] + '</button>'; }).join("") + '</div>' +
+      '<button type="button" class="pay" id="tg-simpan"' + (T.simpan ? " disabled" : "") + '>Simpan tugas</button></div>';
+    box.innerHTML = h;
+    ikatCentang(box);
+    box.querySelectorAll("[data-tu]").forEach(function (b) { b.onclick = function () { F.untuk = b.dataset.tu; render(); }; });
+    box.querySelectorAll("[data-tk]").forEach(function (b) { b.onclick = function () { F.kapan = b.dataset.tk; render(); }; });
+    box.querySelectorAll("[data-tl]").forEach(function (b) { b.onclick = function () { F.ulang = b.dataset.tl; render(); }; });
+    var tt = box.querySelector("#tg-tgl"); if (tt) tt.onchange = function () { F.tgl = tt.value; };
+    ["tg-teks", "tg-ket"].forEach(function (id) { var e = box.querySelector("#" + id); e.value = F[id] || ""; e.oninput = function () { F[id] = e.value; }; });
+    box.querySelector("#tg-simpan").onclick = function () {
+      var teks = (F["tg-teks"] || "").trim(); if (!teks) { toast("Isi tugasnya dulu."); return; }
+      var mulai = F.kapan === "besok" ? besok : F.kapan === "tgl" ? (F.tgl || besok) : D.hariIni;
+      T.simpan = true; render();
+      api("tugasSet", { op: "tambah", tugas: teks, ket: (F["tg-ket"] || "").trim(), untuk: F.untuk, mulai: mulai, ulang: F.ulang }).then(function (res) {
+        T.simpan = false; if (sesiHabis(res)) return;
+        if (!res.ok) { toast(res.pesan); render(); return; }
+        toast(mulai > D.hariIni ? "Tugas disimpan, muncul mulai " + tglPendek(mulai) : "Tugas disimpan"); F["tg-teks"] = ""; F["tg-ket"] = ""; muatTugas();
+      }).catch(function () { T.simpan = false; toast("Tidak ada sinyal. Coba lagi."); render(); });
+    };
+    box.querySelectorAll("[data-th]").forEach(function (b) {
+      b.onclick = function (e) {
+        e.preventDefault(); var t = D.tugas.filter(function (x) { return x.id === b.dataset.th; })[0];
+        if (!t || !confirm("Hapus tugas \"" + t.tugas + "\"" + (t.ulang !== "Sekali" ? " (berulang, tidak akan muncul lagi)" : "") + "?")) return;
+        api("tugasSet", { op: "hapus", id: t.id }).then(function (res) { if (sesiHabis(res)) return; toast(res.ok ? "Tugas dihapus" : res.pesan); if (res.ok) muatTugas(); }).catch(function () { toast("Tidak ada sinyal. Coba lagi."); });
+      };
+    });
   }
 
   /* ---------- Ubah data satu mitra di beberapa hari ---------- */
@@ -1587,7 +1683,7 @@
       if (S.antre.length) { toast("Masih ada " + S.antre.length + " data belum terkirim. Tunggu sinyal dulu sebelum keluar."); return; }
       S.sesi = null; S.data = null; LP.data = null; tulis(K_SESI, null); tulis(K_HARI, null); tulis("lapak-laporan", null);
       try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf("lapak.c.") === 0) localStorage.removeItem(k); }); } catch (e) {}
-      KS.data = PS.data = PR.data = K.data = null; render();
+      KS.data = PS.data = PR.data = K.data = T.data = null; render();
     };
     document.getElementById("muat").onclick = function () { if (S.antre.length) kirim(); else muatHari(); };
     var t = document.getElementById("tgl");

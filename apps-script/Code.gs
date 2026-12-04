@@ -51,6 +51,11 @@ function doPost(e) {
       try { return json_(req.aksi === 'pesananSet' ? pesananSet_(sesi, req) : kresekSet_(sesi, req)); } finally { lo.releaseLock(); }
     }
     if (req.aksi === 'produk') return json_(produkData_());
+    if (req.aksi === 'tugas') return json_(tugasData_(sesi));
+    if (req.aksi === 'tugasSet') {
+      var lt = LockService.getScriptLock(); lt.waitLock(20000);
+      try { return json_(tugasSet_(sesi, req)); } finally { lt.releaseLock(); }
+    }
     if (req.aksi === 'produkSet') {
       var lp = LockService.getScriptLock(); lp.waitLock(20000);
       try { return json_(produkSet_(sesi, req.p || {})); } finally { lp.releaseLock(); }
@@ -919,6 +924,65 @@ function sheetKas_(ps) {
   if (!o) { o = ps.insertSheet('Kas Owner'); o.appendRow(['Tanggal', 'Jenis', 'Jumlah', 'Catatan', 'Dicatat oleh', 'Waktu']); }
   return { k: k, p: p, o: o };
 }
+/* ---------- Tugas karyawan (Portal Mitra: sheet Tugas, Tugas Selesai) ---------- */
+// Ulang: 'Sekali' (tetap muncul sampai dicentang), 'Harian' (tiap hari), 'Mingguan' (tiap hari yang sama dengan tanggal mulai,
+// tetap muncul sampai dicentang). Untuk: 'Semua' atau nama petugas. Semua petugas boleh menambah (catatan untuk besok).
+var ULANG_TUGAS = ['Sekali', 'Harian', 'Mingguan'];
+function sheetTugas_(ps) {
+  var t = ps.getSheetByName('Tugas');
+  if (!t) { t = ps.insertSheet('Tugas'); t.appendRow(['ID', 'Dibuat', 'Tugas', 'Keterangan', 'Untuk', 'Mulai', 'Ulang', 'Dibuat oleh', 'Aktif']); }
+  var d = ps.getSheetByName('Tugas Selesai');
+  if (!d) { d = ps.insertSheet('Tugas Selesai'); d.appendRow(['Tanggal', 'ID', 'Dicentang oleh', 'Waktu']); }
+  return { t: t, d: d };
+}
+function tugasData_(sesi) {
+  var ps = SpreadsheetApp.openById(PORTAL_ID), sh = sheetTugas_(ps), tz = Session.getScriptTimeZone(), hari = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  var selesai = {};
+  sh.d.getDataRange().getValues().forEach(function (r, i) { if (i && r[1]) (selesai[String(r[1])] = selesai[String(r[1])] || []).push({ tgl: isoSel_(r[0]), oleh: String(r[2]), jam: r[3] && typeof r[3].getTime === 'function' ? Utilities.formatDate(r[3], tz, 'HH:mm') : '' }); });
+  var hD = tgl_(hari).getDay(), tugas = [];
+  sh.t.getDataRange().getValues().forEach(function (r, i) {
+    if (!i || !r[0] || r[8] === false || String(r[8]).toUpperCase() === 'FALSE') return;
+    var id = String(r[0]), mulai = isoSel_(r[5]), ulang = ULANG_TUGAS.indexOf(String(r[6])) >= 0 ? String(r[6]) : 'Sekali', untuk = String(r[4] || 'Semua');
+    if (!mulai || mulai > hari) return;
+    if (sesi.peran !== 'owner' && untuk !== 'Semua' && untuk !== sesi.nama) return;
+    // Tanggal jatuh tempo terakhir: sekali = mulai, harian = hari ini, mingguan = hari yang sama minggu ini/lalu
+    var jatuh = ulang === 'Harian' ? hari : ulang === 'Mingguan' ? iso_(new Date(tgl_(hari).getTime() - ((hD - tgl_(mulai).getDay() + 7) % 7) * 86400000)) : mulai;
+    if (jatuh < mulai) return;
+    var s = (selesai[id] || []).filter(function (x) { return x.tgl >= jatuh; }).pop();
+    if (s && s.tgl < hari) return;   // sudah beres di hari sebelumnya: tidak ditampilkan lagi
+    tugas.push({ id: id, tugas: String(r[2]), ket: String(r[3] || ''), untuk: untuk, ulang: ulang, mulai: mulai, jatuh: jatuh, oleh: String(r[7] || ''),
+      beres: !!s, beresOleh: s ? s.oleh : '', beresJam: s ? s.jam : '', bisaHapus: sesi.peran === 'owner' || String(r[7]) === sesi.nama });
+  });
+  // Rutin harian yang bisa dibaca dari isian aplikasi (kas & pesanan); masuk/sisa dihitung di HP dari data hari ini
+  var kas = null; sheetKas_(ps).k.getDataRange().getValues().forEach(function (r, i) { if (i && r[0] && isoSel_(r[0]) === hari) kas = { m: r[6] !== '', c1: r[1] !== '', c2: r[2] !== '', tas: r[7] !== '' && r[7] != null }; });
+  var besok = iso_(new Date(tgl_(hari).getTime() + 86400000)), psnBaru = pesananBaca_(sheetPesanan_(ps)).filter(function (o) { return o.status === 'Baru' && o.tgl <= besok; }).length;
+  var orang = ps.getSheetByName('Petugas').getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[0] && String(r[2] || 'petugas').toLowerCase() !== 'owner' && String(r[3] || 'Aktif').toLowerCase() !== 'nonaktif'; }).map(function (r) { return String(r[0]).trim(); });
+  return { ok: true, hariIni: hari, tugas: tugas, kas: kas || { m: false, c1: false, c2: false, tas: false }, psnBaru: psnBaru, orang: orang };
+}
+function tugasSet_(sesi, req) {
+  var ps = SpreadsheetApp.openById(PORTAL_ID), sh = sheetTugas_(ps), hari = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  var cari = function (id) { var v = sh.t.getRange(1, 1, sh.t.getLastRow(), 9).getValues(); for (var i = 1; i < v.length; i++) if (String(v[i][0]) === String(id)) return { baris: i + 1, r: v[i] }; return null; };
+  if (req.op === 'tambah') {
+    var teks = String(req.tugas || '').trim().slice(0, 120), mulai = /^\d{4}-\d{2}-\d{2}$/.test(String(req.mulai)) && req.mulai >= hari ? req.mulai : hari;
+    if (!teks) return { ok: false, pesan: 'Isi tugasnya dulu.' };
+    var id = 'TG' + new Date().getTime().toString(36).toUpperCase() + Math.floor(Math.random() * 1296).toString(36).toUpperCase();
+    sh.t.appendRow([id, new Date(), teks, String(req.ket || '').trim().slice(0, 160), String(req.untuk || 'Semua').slice(0, 40), tgl_(mulai), ULANG_TUGAS.indexOf(req.ulang) >= 0 ? req.ulang : 'Sekali', sesi.nama, true]);
+    return { ok: true, id: id };
+  }
+  var t = cari(req.id); if (!t) return { ok: false, pesan: 'Tugas tidak ditemukan, muat ulang.' };
+  if (req.op === 'centang') { sh.d.appendRow([tgl_(hari), String(req.id), sesi.nama, new Date()]); return { ok: true }; }
+  if (req.op === 'batal') {
+    var v = sh.d.getDataRange().getValues();
+    for (var i = v.length - 1; i >= 1; i--) if (String(v[i][1]) === String(req.id) && isoSel_(v[i][0]) === hari) sh.d.deleteRow(i + 1);
+    return { ok: true };
+  }
+  if (req.op === 'hapus') {
+    if (sesi.peran !== 'owner' && String(t.r[7]) !== sesi.nama) return { ok: false, pesan: 'Hanya owner atau yang membuat tugas yang bisa menghapus.' };
+    sh.t.getRange(t.baris, 9).setValue(false); return { ok: true };
+  }
+  return { ok: false, pesan: 'Aksi tidak dikenal.' };
+}
+
 // Uang dari: 'Laci kasir' (dari laci), 'Uang kas' (dari tas), 'Packaging' (dari tas, untuk beli stok packaging: mengurangi jatah packaging)
 var DARI_KELUAR = ['Laci kasir', 'Uang kas', 'Packaging'];
 function kasData_(sesi, iso) {
@@ -1397,7 +1461,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '4 Des 2026 (12) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
+var VERSI_SERVER = '4 Des 2026 (13) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';

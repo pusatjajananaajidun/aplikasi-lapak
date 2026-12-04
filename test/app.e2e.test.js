@@ -354,6 +354,19 @@ const srv = http.createServer((req, res) => {
   await p.screenshot({ path: path.join(__dirname, 'layar-ubah.png'), fullPage: true });
   await p.click('#t-sisa');
 
+  // Tugas karyawan: tambah catatan, centang, angka di tombol Lainnya
+  await buka(p, '#t-tugas');
+  await p.waitForSelector('#tg-teks', { timeout: 8000 });
+  await p.fill('#tg-teks', 'Lap etalase depan'); await p.click('#tg-simpan');
+  await p.waitForSelector('.tg:has-text("Lap etalase depan")', { timeout: 8000 });
+  assert.ok(/1/.test(await p.textContent('#t-lain')), 'angka tugas belum beres di tombol Lainnya');
+  await p.locator('.tg:has-text("Lap etalase depan") input').check();
+  await p.waitForSelector('.tg.done:has-text("Lap etalase depan")', { timeout: 5000 });
+  await p.waitForTimeout(400);
+  assert.ok(portal.getSheetByName('Tugas Selesai').getDataRange().getValues().length >= 2, 'centang tersimpan');
+  await p.screenshot({ path: path.join(__dirname, 'layar-tugas.png'), fullPage: true });
+  await p.click('#t-sisa');
+
   // Lebar halaman pas di HP
   assert.strictEqual(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   await p.screenshot({ path: path.join(__dirname, 'layar-sisa.png'), fullPage: false });

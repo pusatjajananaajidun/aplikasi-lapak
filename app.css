@@ -407,3 +407,16 @@ button.wa-btn{border:0;font-family:inherit;cursor:pointer}
 #kf-info{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%;resize:vertical}
 .ps-it input.kosong{border-color:#E81014}
 .seg4.s5{grid-template-columns:repeat(5,1fr)}.seg4.s5 button{font-size:12px;padding:8px 1px}
+/* Tugas karyawan */
+.tg{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.m > .tg:first-of-type,.mh + .tg,.tg-list > .tg:first-child{border-top:0}
+.tg input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:#1f7a43}
+.tg > span{flex:1;min-width:0}
+.tg small{display:block;margin-top:1px}
+.tg.done > span > b{text-decoration:line-through;color:var(--muted)}
+.tg.auto{cursor:default}
+.tg .btn-s{flex:none}
+#tugasPop{z-index:40}
+#tugasPop .sheet{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));max-height:85vh;overflow:auto}
+.mi .nb{position:static;display:inline-block;margin-left:4px;background:#E81014;color:#fff;font-size:10px;font-weight:700;border-radius:99px;padding:0 5px;line-height:16px}
+#tg-teks,#tg-ket{font:inherit;font-size:16px;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:8px}

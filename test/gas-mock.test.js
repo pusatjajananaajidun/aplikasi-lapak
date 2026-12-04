@@ -626,3 +626,34 @@ console.log('Uji menu Kelola lulus');
   assert.strictEqual(post({ aksi: 'formInfo' }).ok, true);
   console.log('Uji form pesanan pembeli lulus');
 }
+
+// 31. Tugas karyawan: tambah, untuk siapa, centang, terbawa ke besok kalau belum beres, catatan untuk besok
+{
+  const { setNow: sn31 } = require('./gas-mock');
+  sn31(new Date(2026, 11, 4, 8, 0));
+  const O = post({ aksi: 'login', pin: '123456' }), R = post({ aksi: 'login', pin: '2222', perangkat: 'hprama1234' });
+  assert.ok(post({ aksi: 'tugasSet', token: O.token, op: 'tambah', tugas: 'Belanja kresek 24', untuk: 'Semua' }).ok);
+  assert.ok(post({ aksi: 'tugasSet', token: O.token, op: 'tambah', tugas: 'Khusus Ujang', untuk: 'Ujang' }).ok);
+  assert.ok(post({ aksi: 'tugasSet', token: O.token, op: 'tambah', tugas: 'Lap etalase', ulang: 'Harian' }).ok);
+  assert.ok(post({ aksi: 'tugasSet', token: R.token, op: 'tambah', tugas: 'Catatan untuk besok', mulai: '2026-12-05' }).ok, 'petugas boleh menambah');
+  let T = post({ aksi: 'tugas', token: R.token });
+  assert.deepStrictEqual(T.tugas.map(t => t.tugas).sort(), ['Belanja kresek 24', 'Lap etalase'], 'Rama: tanpa tugas orang lain & belum termasuk catatan besok');
+  assert.ok(T.orang.includes('Rama') && !T.orang.includes('Aa (Owner)'));
+  const kresek = T.tugas.find(t => t.tugas === 'Belanja kresek 24'), lap = T.tugas.find(t => t.tugas === 'Lap etalase');
+  assert.ok(post({ aksi: 'tugasSet', token: R.token, op: 'centang', id: lap.id }).ok);
+  T = post({ aksi: 'tugas', token: R.token });
+  assert.ok(T.tugas.find(t => t.id === lap.id).beres && T.tugas.find(t => t.id === lap.id).beresOleh === 'Rama');
+  // Besok: tugas sekali yang belum beres terbawa; harian muncul lagi belum beres; catatan besok muncul
+  sn31(new Date(2026, 11, 5, 8, 0));
+  T = post({ aksi: 'tugas', token: R.token });
+  assert.ok(T.tugas.some(t => t.id === kresek.id && !t.beres && t.jatuh === '2026-12-04'), 'belum beres terbawa ke besok');
+  assert.ok(T.tugas.some(t => t.id === lap.id && !t.beres), 'tugas harian muncul lagi');
+  assert.ok(T.tugas.some(t => t.tugas === 'Catatan untuk besok'));
+  assert.ok(post({ aksi: 'tugasSet', token: R.token, op: 'centang', id: kresek.id }).ok);
+  sn31(new Date(2026, 11, 6, 8, 0));
+  assert.ok(!post({ aksi: 'tugas', token: R.token }).tugas.some(t => t.id === kresek.id), 'sudah beres kemarin: hilang');
+  assert.strictEqual(post({ aksi: 'tugasSet', token: R.token, op: 'hapus', id: lap.id }).ok, false, 'petugas tidak bisa hapus tugas owner');
+  assert.ok(post({ aksi: 'tugasSet', token: O.token, op: 'hapus', id: lap.id }).ok);
+  sn31(new Date(2026, 11, 4, 12, 0));
+  console.log('Uji tugas karyawan lulus');
+}
