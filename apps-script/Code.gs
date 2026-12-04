@@ -255,12 +255,27 @@ function rumusPkg_(r, status) {
 
 function pkgBarang_(ss) {
   var sh = ss.getSheetByName('Stok Packaging'); if (!sh) return [];
-  var out = [];
+  var out = [], info = pkgInfo_();
   sh.getRange(3, 1, 8, 10).getValues().forEach(function (r, i) {
     if (!String(r[0]).trim()) return;
-    var sisa = Number(r[7]) || 0, batas = Number(r[8]) || 0;
-    out.push({ baris: 3 + i, nama: String(r[0]).trim(), harga: Number(r[4]) || 0, sisa: sisa, batas: batas, restock: batas > 0 && sisa <= batas });
+    var sisa = Number(r[7]) || 0, batas = Number(r[8]) || 0, nama = String(r[0]).trim(), f = info[nama] || {};
+    out.push({ baris: 3 + i, nama: nama, harga: Number(r[4]) || 0, modal: Number(r[3]) || 0, isi: Number(r[1]) || 0, sisa: sisa, batas: batas, restock: batas > 0 && sisa <= batas,
+      packDus: f.packDus || 0, jualDus: f.jualDus || 0 });
   });
+  return out;
+}
+// Isi per dus & harga jual per dus (untuk price list dan stok datang per dus): Portal Mitra, sheet "Packaging Info"
+function sheetPkgInfo_(ps) {
+  var sh = ps.getSheetByName('Packaging Info');
+  if (!sh) { sh = ps.insertSheet('Packaging Info'); sh.appendRow(['Nama barang', 'Pack per dus', 'Harga jual per dus']); }
+  return sh;
+}
+function pkgInfo_() {
+  var cache = CacheService.getScriptCache(), c = cache.get('pkgInfo');
+  if (c) { try { return JSON.parse(c); } catch (e) {} }
+  var out = {};
+  try { sheetPkgInfo_(SpreadsheetApp.openById(PORTAL_ID)).getDataRange().getValues().slice(1).forEach(function (r) { if (String(r[0]).trim()) out[String(r[0]).trim()] = { packDus: Number(r[1]) || 0, jualDus: Number(r[2]) || 0 }; }); } catch (e) {}
+  try { cache.put('pkgInfo', JSON.stringify(out), 600); } catch (e) {}
   return out;
 }
 
@@ -872,7 +887,9 @@ function kelolaHarga_(sesi, rows, ss, ms, ps, hariIni) {
   return { ok: true };
 }
 
+// rows: [nama, modal/pack, jual/pack, batas restock, isi/pack (pcs), pack per dus, jual per dus]; hanya owner (harga barang)
 function kelolaPkg_(sesi, rows, ss, ps) {
+  if (sesi.peran !== 'owner') return { ok: false, pesan: 'Barang dan harga packaging hanya bisa diubah owner.' };
   var sp = ss.getSheetByName('Stok Packaging'); if (!sp) return { ok: false, pesan: 'Sheet Stok Packaging tidak ada.' };
   var hariIni = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   // Kunci harga di catatan yang sudah ada (kolom E-G Tabel 2), supaya harga baru hanya berlaku ke depan
@@ -885,7 +902,15 @@ function kelolaPkg_(sesi, rows, ss, ps) {
     if (i < 0) { for (k = 0; k < t.length; k++) if (!String(t[k][0]).trim()) { i = k; break; } if (i < 0) return; sp.getRange(3 + i, 1).setValue(n); sp.getRange(3 + i, 3).setValue(0); t[i][0] = n; }
     sp.getRange(3 + i, 4, 1, 2).setValues([[Math.round(Number(x[1]) || 0), Math.round(Number(x[2]) || 0)]]);
     sp.getRange(3 + i, 9).setValue(Math.round(Number(x[3]) || 0));
+    if (x.length > 4) {
+      if (Number(x[4]) > 0) sp.getRange(3 + i, 2).setValue(Math.round(Number(x[4])));
+      var info = sheetPkgInfo_(ps), iv = info.getDataRange().getValues(), bi = 0;
+      for (var q = 1; q < iv.length; q++) if (String(iv[q][0]).trim() === n) { bi = q + 1; break; }
+      var baru = [n, Math.round(Number(x[5]) || 0), Math.round(Number(x[6]) || 0)];
+      if (bi) info.getRange(bi, 1, 1, 3).setValues([baru]); else info.appendRow(baru);
+    }
   });
+  CacheService.getScriptCache().remove('pkgInfo');
   catatLog_(sesi, hariIni, '-', 'ubah harga packaging', '', rows.map(function (x) { return x[0] + ' ' + x[2]; }).join(', '));
   return { ok: true };
 }
@@ -1474,7 +1499,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '4 Des 2026 (14) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
+var VERSI_SERVER = '4 Des 2026 (15) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';

@@ -674,3 +674,13 @@ console.log('Uji menu Kelola lulus');
   post({ aksi: 'simpan', token: O.token, ops: [{ id: 'x32b', tanggal: '2026-12-03', row: 4, nama: 'Pa Yoga', jenis: 'kirim', nilai: lama === '' ? null : lama }] });
   console.log('Uji laporan mitra langsung terbarui lulus');
 }
+
+// 33. Packaging: barang baru dengan isi per dus & harga per dus (khusus owner)
+{
+  const O = post({ aksi: 'login', pin: '123456' }), R = post({ aksi: 'login', pin: '2222', perangkat: 'hprama1234' });
+  assert.strictEqual(post({ aksi: 'kelolaPkg', token: R.token, rows: [['X', 1, 2, 0]] }).ok, false, 'petugas tidak bisa ubah harga packaging');
+  assert.ok(post({ aksi: 'kelolaPkg', token: O.token, rows: [['Sumo Rectangle 650 ml', 25500, 27000, 5, 25, 20, 0]] }).ok);
+  const b = post({ aksi: 'hari', token: O.token }).pkg.barang.find(x => x.nama === 'Sumo Rectangle 650 ml');
+  assert.ok(b && b.harga === 27000 && b.modal === 25500 && b.isi === 25 && b.packDus === 20, JSON.stringify(b));
+  console.log('Uji packaging per dus lulus');
+}

@@ -11,7 +11,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
-  var VERSI_APP = "54 (4 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "55 (4 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek sama dengan Apps Script: < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -561,14 +561,19 @@
     if (S.data.stok) {
       h += '<div class="m"><div class="mh"><b>Barang datang (stok masuk)</b></div><label class="datepick" style="flex-direction:column;align-items:stretch">Barang<select id="st-barang"><option value="">Pilih barang…</option>' +
         P.barang.map(function (b) { return '<option' + (b.nama === F.stokBarang ? " selected" : "") + '>' + esc(b.nama) + '</option>'; }).join("") + '</select></label>' +
-        '<div class="step" id="st-step"><span>Jumlah pack datang</span><button type="button" aria-label="Kurangi">−</button>' + kotak(F.stokPack, "Jumlah pack datang") + '<button type="button" aria-label="Tambah">+</button></div>' +
-        '<button type="button" class="pay" id="st-simpan"' + (F.stokBarang && F.stokPack > 0 ? "" : " disabled") + '>Tambah stok</button></div>';
+        (function () { var sb = P.barang.filter(function (b) { return b.nama === F.stokBarang; })[0], pd = sb && sb.packDus;
+          var dus = F.stokUnit === "dus" && pd, jml = dus ? F.stokPack * pd : F.stokPack;
+          return (pd ? '<div class="who-k"><span class="hint" style="align-self:center">Hitungan</span><button type="button" data-su="pack" class="' + (dus ? "" : "on") + '">Per pack</button><button type="button" data-su="dus" class="' + (dus ? "on" : "") + '">Per dus (' + pd + ' pack)</button></div>' : '') +
+            '<div class="step" id="st-step"><span>Jumlah ' + (dus ? "dus" : "pack") + ' datang' + (dus ? '<br><small class="hint">= ' + jml + ' pack</small>' : '') + '</span><button type="button" aria-label="Kurangi">−</button>' + kotak(F.stokPack, "Jumlah datang") + '<button type="button" aria-label="Tambah">+</button></div>' +
+            '<button type="button" class="pay" id="st-simpan"' + (F.stokBarang && F.stokPack > 0 ? "" : " disabled") + '>Tambah stok</button></div>'; })();
       h += '<div class="m" id="opname"><div class="mh"><b>Hitung stok (sisa fisik)</b></div><p class="hint">Isi jumlah pack yang benar-benar ada di rak. Barang yang dikosongkan tidak berubah. Barang yang sudah habis isi 0.</p>' +
         P.barang.map(function (b) { return '<div class="step on1"><span>' + esc(b.nama) + '<br><small>tercatat ' + b.sisa + ' pack</small></span><input type="text" inputmode="numeric" pattern="[0-9]*" placeholder="–" data-op="' + esc(b.nama) + '" aria-label="Sisa fisik ' + esc(b.nama) + '"></div>'; }).join("") +
         '<button type="button" class="pay" id="op-simpan">Simpan hitungan</button></div>';
     }
+    if (S.sesi.peran === "owner") h += kartuBarangPkg(P);
     h += '<div id="kr-box"></div>';
     box.innerHTML = h;
+    ikatBarangPkg(box, P);
     viewKresek(box.querySelector("#kr-box"));
     var cq = box.querySelector("#pk-q");
     if (cq) cq.oninput = function () { F.q = cq.value; var pos = cq.selectionStart; render(); var n = document.getElementById("pk-q"); if (n) { n.focus(); n.setSelectionRange(pos, pos); } };
@@ -607,11 +612,57 @@
         });
         toast(n ? "Hitungan " + n + " barang disimpan" : "Isi dulu sisa fisiknya");
       };
+      box.querySelectorAll("[data-su]").forEach(function (b) { b.onclick = function () { F.stokUnit = b.dataset.su; render(); }; });
       box.querySelector("#st-simpan").onclick = function () {
-        catatOp({ jenis: "stokMasuk", barang: F.stokBarang, pack: F.stokPack }, F.stokBarang + " +" + F.stokPack + " pack");
-        F.stokBarang = ""; F.stokPack = 1; render();
+        var sb = P.barang.filter(function (b) { return b.nama === F.stokBarang; })[0], pd = sb && sb.packDus, dus = F.stokUnit === "dus" && pd, pack = dus ? F.stokPack * pd : F.stokPack;
+        catatOp({ jenis: "stokMasuk", barang: F.stokBarang, pack: pack }, F.stokBarang + " +" + (dus ? F.stokPack + " dus (" + pack + " pack)" : pack + " pack"));
+        F.stokBarang = ""; F.stokPack = 1; F.stokUnit = "pack"; render();
       };
     }
+  }
+  // Barang & harga packaging (khusus owner): tambah/ubah barang, harga per pack & per dus, price list untuk WA
+  var PB = { edit: null, busy: false };
+  function jualDus(b) { return b.jualDus || (b.packDus ? b.harga * b.packDus : 0); }
+  function kartuBarangPkg(P) {
+    var h = '<div class="m"><div class="mh"><b>Barang & harga packaging</b><small class="hint">khusus owner</small></div>';
+    P.barang.forEach(function (b) {
+      if (PB.edit === b.nama) { h += formBarangPkg(b); return; }
+      h += '<div class="pr-row"><span><b>' + esc(b.nama) + '</b><small class="hint">' + (b.isi ? b.isi + " pcs/pack · " : "") + rp(b.harga) + '/pack' + (b.packDus ? ' · ' + rp(jualDus(b)) + '/dus (' + b.packDus + ' pack)' : ' · isi per dus belum diisi') + ' · modal ' + rp(b.modal) + '</small></span><span class="pr-act"><button type="button" class="btn-s" data-pe2="' + esc(b.nama) + '">Ubah</button></span></div>';
+    });
+    h += PB.edit === "baru" ? formBarangPkg({ nama: "", isi: "", packDus: "", modal: "", harga: "", jualDus: "", batas: 5 }) : '<button type="button" class="pay" id="pb-baru">+ Barang baru</button>';
+    return h + '<button type="button" class="btn-s" id="pb-salin" style="align-self:stretch">Salin price list (untuk WA)</button></div>';
+  }
+  function formBarangPkg(b) {
+    var baru = !b.nama, f = function (id, label, v, ph) { return '<label class="w15">' + label + '<input inputmode="numeric" id="' + id + '" value="' + (v || "") + '" placeholder="' + (ph || "") + '"></label>'; };
+    return '<div class="banner"><b>' + (baru ? "Barang baru" : "Ubah " + esc(b.nama)) + '</b><div class="frm">' +
+      (baru ? '<label class="w3">Nama barang<input id="pb-nm" placeholder="mis. Sumo Rectangle 650 ml"></label>' : '') +
+      f("pb-isi", "Isi per pack (pcs)", b.isi, "25") + f("pb-pd", "Pack per dus", b.packDus, "20") +
+      f("pb-md", "Modal per pack", b.modal, "Rp") + f("pb-jl", "Jual per pack", b.harga, "Rp") +
+      f("pb-jd", "Jual per dus", b.jualDus, "otomatis") + f("pb-bt", "Batas restock (pack)", b.batas, "5") +
+      '</div><p class="hint">Jual per dus kosong = jual per pack × pack per dus. Harga baru berlaku untuk catatan mulai sekarang.</p>' +
+      '<div class="acts"><button type="button" class="pay" id="pb-simpan"' + (PB.busy ? " disabled" : "") + '>Simpan barang</button><button type="button" class="hold" id="pb-batal">Batal</button></div></div>';
+  }
+  function ikatBarangPkg(box, P) {
+    var el = function (id) { return box.querySelector("#" + id); }, n = function (id) { var e = el(id); return e ? +String(e.value).replace(/\D/g, "") || 0 : 0; };
+    box.querySelectorAll("[data-pe2]").forEach(function (b) { b.onclick = function () { PB.edit = b.dataset.pe2; render(); }; });
+    if (el("pb-baru")) el("pb-baru").onclick = function () { PB.edit = "baru"; render(); };
+    if (el("pb-batal")) el("pb-batal").onclick = function () { PB.edit = null; render(); };
+    if (el("pb-salin")) el("pb-salin").onclick = function () {
+      var t = "*Price List Packaging · Pusat Jajanan Aa Jidun*\n\n" + P.barang.map(function (b) { return "• " + b.nama + ": " + rp(b.harga) + "/pack" + (b.packDus ? " · " + rp(jualDus(b)) + "/dus (" + b.packDus + " pack)" : ""); }).join("\n") +
+        "\n\nBisa diambil bareng setoran pagi. Bayar cash, QRIS, atau potong setoran.";
+      if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast("Price list tersalin. Tempel di WA."); }, function () { toast("Gagal menyalin."); }); else toast("Gagal menyalin.");
+    };
+    if (el("pb-simpan")) el("pb-simpan").onclick = function () {
+      var nama = PB.edit === "baru" ? (el("pb-nm").value || "").trim() : PB.edit;
+      if (!nama) { toast("Isi nama barangnya dulu."); return; }
+      if (!n("pb-md") || !n("pb-jl")) { toast("Isi modal dan harga jual per pack."); return; }
+      if (n("pb-jl") < n("pb-md")) { toast("Harga jual lebih kecil dari modal. Cek lagi."); return; }
+      PB.busy = true; render();
+      api("kelolaPkg", { rows: [[nama, n("pb-md"), n("pb-jl"), n("pb-bt"), n("pb-isi"), n("pb-pd"), n("pb-jd")]] }).then(function (res) {
+        PB.busy = false; if (sesiHabis(res)) return;
+        toast(res.ok ? nama + " disimpan" : res.pesan); if (res.ok) { PB.edit = null; muatHari(); } else render();
+      }).catch(function () { PB.busy = false; toast("Tidak ada sinyal. Coba lagi."); render(); });
+    };
   }
   // Cari mitra: ketik sebagian nama, mitra yang setor hari ini tampil paling atas
   function pilihMitra() {
