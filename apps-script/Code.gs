@@ -1096,7 +1096,12 @@ function laporan_(sesi, hariIni) {
   pesananBaca_(sheetPesanan_(ps)).forEach(function (o) {
     if (o.status === 'Batal') return;
     o.bayar.forEach(function (b) { if (b.tgl < mulai || b.tgl > hariIni) return; var d = isi(b.tgl); d.psn += b.jumlah; if (b.lewat !== 'Transfer') d.psnKas += b.jumlah; });
-    if (o.mitraBayar && o.mitraBayar >= mulai && o.mitraBayar <= hariIni) {
+    if (o.masuk) o.masuk.forEach(function (m) {
+      if (m.tgl < mulai || m.tgl > hariIni) return;
+      var it = o.items.filter(function (x) { return x.mitraNama === m.nama || orang_(x.mitra) === orang_(m.nama); }), harga = it.length ? it[0].harga : 0;
+      isi(m.tgl).psnMasuk = (isi(m.tgl).psnMasuk || 0) + m.qty * harga;
+    });
+    else if (o.mitraBayar && o.mitraBayar >= mulai && o.mitraBayar <= hariIni) {
       var d2 = isi(o.mitraBayar), hk = o.items.reduce(function (a, x) { return a + x.qty * x.setor; }, 0);
       d2.hak += hk; d2.bayarCash += hk;
     }
@@ -1121,7 +1126,7 @@ function kasCek_(sesi, iso) {
     else if (r[9] < 0 && r[4] === 'Belum Bayar') potong.push([n, -r[9]]);             // mitra kurang bayar, dipotong setoran besok
   });
   return { ok: true, tanggal: iso, kas: k ? { b1: k.b1, b2: k.b2, m: k.m, q: k.q, tas: k.tas } : null,
-    harus: d ? d.jual + (d.psnKas || 0) : 0, masuk: k ? k.b1 + k.b2 - k.m + d.keluarLaci + k.q : null,
+    harus: d ? d.jual - (d.psnMasuk || 0) + (d.psnKas || 0) : 0, masuk: k ? k.b1 + k.b2 - k.m + d.keluarLaci + k.q : null,
     tasHarus: d && d.tasHarus != null ? d.tasHarus : null, tasHitung: d && d.tasHitung != null ? d.tasHitung : null, jatah: d && d.jatah != null ? d.jatah : null,
     besok: besok, potong: potong };
 }
@@ -1152,7 +1157,7 @@ function bukuTas_(hari, mulai, hariIni) {
 var PESANAN_STATUS = ['Baru', 'Dikonfirmasi', 'Siap', 'Diambil', 'Batal'];
 function sheetPesanan_(ps) {
   var o = ps.getSheetByName('Pesanan');
-  if (!o) { o = ps.insertSheet('Pesanan'); o.appendRow(['ID', 'Dibuat', 'Pemesan', 'No WA', 'Tanggal ambil', 'Jam', 'Isi (JSON)', 'Total', 'Status', 'Catatan', 'Dicatat oleh', 'Mitra dibayar']); }
+  if (!o) { o = ps.insertSheet('Pesanan'); o.appendRow(['ID', 'Dibuat', 'Pemesan', 'No WA', 'Tanggal ambil', 'Jam', 'Isi (JSON)', 'Total', 'Status', 'Catatan', 'Dicatat oleh', 'Mitra dibayar', 'Masuk setoran (JSON)']); }
   var b = ps.getSheetByName('Bayar Pesanan');
   if (!b) { b = ps.insertSheet('Bayar Pesanan'); b.appendRow(['Tanggal', 'ID Pesanan', 'Jumlah', 'Lewat', 'Jenis', 'Dicatat oleh', 'Waktu']); }
   return { o: o, b: b };
@@ -1164,7 +1169,7 @@ function pesananBaca_(sh) {
     if (!i || !r[0]) return;
     var items = []; try { items = JSON.parse(String(r[6] || '[]')); } catch (e) {}
     list.push({ baris: i + 1, id: String(r[0]), dibuat: r[1] ? isoSel_(r[1]) : '', nama: String(r[2]), wa: String(r[3] || ''), tgl: r[4] ? isoSel_(r[4]) : '', jam: r[5] && typeof r[5].getTime === 'function' ? Utilities.formatDate(r[5], Session.getScriptTimeZone(), 'HH:mm') : String(r[5] || ''),
-      items: items, total: Number(r[7]) || 0, status: String(r[8] || 'Baru'), catatan: String(r[9] || ''), oleh: String(r[10] || ''), mitraBayar: r[11] ? isoSel_(r[11]) : '', bayar: bayar[String(r[0])] || [] });
+      items: items, total: Number(r[7]) || 0, status: String(r[8] || 'Baru'), catatan: String(r[9] || ''), oleh: String(r[10] || ''), mitraBayar: r[11] ? isoSel_(r[11]) : '', masuk: (function () { try { return JSON.parse(String(r[12] || 'null')); } catch (e) { return null; } })(), bayar: bayar[String(r[0])] || [] });
   });
   return list;
 }
@@ -1197,6 +1202,47 @@ function pesanForm_(req) {
   return { ok: true, id: r.id, total: items.reduce(function (a, x) { return a + x.qty * x.harga; }, 0) };
 }
 
+// Pesanan masuk ke setoran harian: jumlah tiap jajanan ditambahkan ke "Masuk" mitra pembuatnya di sheet hari ini.
+// Barang pesanan pasti laku (tidak ada di sisa), jadi hak mitra ikut terbayar bersama setoran harian di menu Sisa.
+function barisMitraHari_(v, x) {
+  var cocok = [];
+  for (var i = 0; i < v.length; i++) {
+    var n = String(v[i][0]).trim(); if (!n) continue;
+    if (x.mitraNama && n === x.mitraNama) return i;
+    if (orang_(n) === orang_(x.mitra)) cocok.push(i);
+  }
+  var sama = cocok.filter(function (i) { return Number(v[i][2]) === Number(x.setor); });
+  return sama.length ? sama[0] : cocok.length ? cocok[0] : -1;
+}
+function masukkanPesanan_(sesi, o, hari) {
+  var b = bukaSheet_(tanggal_(sesi, hari)), sh = b.sh, n = BARIS_AKHIR - BARIS_AWAL + 1, v = sh.getRange(BARIS_AWAL, 2, n, 5).getValues(), tambah = {}, masuk = [];   // B..F
+  for (var k = 0; k < o.items.length; k++) {
+    var x = o.items[k], i = barisMitraHari_(v, x);
+    if (i < 0) return { ok: false, pesan: 'Mitra "' + (x.mitraNama || x.mitra || '?') + '" tidak ada di daftar hari ini. Pilih mitra lewat Ubah, atau tambahkan mitranya di Kelola.' };
+    tambah[i] = (tambah[i] || 0) + x.qty;
+  }
+  Object.keys(tambah).forEach(function (i) {
+    var r = BARIS_AWAL + Number(i), cel = sh.getRange('F' + r), lama = Number(cel.getValue()) || 0;
+    cel.setValue(lama + tambah[i]);
+    masuk.push({ tgl: hari, row: r, nama: String(v[i][0]).trim(), qty: tambah[i] });
+    catatLog_(sesi, hari, String(v[i][0]).trim(), 'kirim (pesanan ' + o.id + ')', lama, lama + tambah[i]);
+  });
+  lupaLaporanMitra_(masuk.map(function (m) { return m.nama; }));
+  return { ok: true, masuk: masuk };
+}
+function tarikPesanan_(sesi, o) {
+  (o.masuk || []).forEach(function (m) {
+    try {
+      var sh = bukaSheet_(tanggal_(sesi, m.tgl)).sh, cel = sh.getRange('F' + m.row);
+      if (String(sh.getRange('B' + m.row).getDisplayValue()).trim() !== m.nama) return;
+      var lama = Number(cel.getValue()) || 0, baru = Math.max(0, lama - m.qty), sisa = sh.getRange('G' + m.row), sv = sisa.getValue();
+      cel.setValue(baru); if (sv !== '' && Number(sv) > baru) sisa.setValue(baru);
+      catatLog_(sesi, m.tgl, m.nama, 'kirim (pesanan ' + o.id + ' batal)', lama, baru);
+    } catch (e) {}
+  });
+  lupaLaporanMitra_((o.masuk || []).map(function (m) { return m.nama; }));
+}
+
 function pesananSet_(sesi, req) {
   var sh = sheetPesanan_(SpreadsheetApp.openById(PORTAL_ID)), hari = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   var uang = function (x) { var n = Math.floor(Number(x) || 0); return n < 0 || n > 100000000 ? 0 : n; }, LEWAT = ['Cash', 'QRIS', 'Transfer'];
@@ -1212,7 +1258,7 @@ function pesananSet_(sesi, req) {
     return { ok: true };
   }
   if (op === 'simpan') {
-    var items = (p.items || []).map(function (x) { return { produk: String(x.produk || '').trim().slice(0, 60), mitra: String(x.mitra || '').trim().slice(0, 60), qty: uang(x.qty), harga: uang(x.harga), setor: uang(x.setor) }; })
+    var items = (p.items || []).map(function (x) { return { produk: String(x.produk || '').trim().slice(0, 60), mitra: String(x.mitra || '').trim().slice(0, 60), mitraNama: String(x.mitraNama || '').trim().slice(0, 80), qty: uang(x.qty), harga: uang(x.harga), setor: uang(x.setor) }; })
       .filter(function (x) { return x.produk && x.qty; });
     var nama = String(p.nama || '').trim().slice(0, 80);
     if (!nama || !items.length || !/^\d{4}-\d{2}-\d{2}$/.test(String(p.tgl))) return { ok: false, pesan: 'Isi nama pemesan, tanggal ambil, dan minimal satu produk.' };
@@ -1232,6 +1278,14 @@ function pesananSet_(sesi, req) {
   var b2 = cari(req.id); if (!b2) return { ok: false, pesan: 'Pesanan tidak ditemukan, muat ulang.' };
   if (op === 'status') {
     if (PESANAN_STATUS.indexOf(req.status) < 0) return { ok: false, pesan: 'Status tidak dikenal.' };
+    var o2 = pesananBaca_(sh).filter(function (x) { return x.id === String(req.id); })[0];
+    if (req.status === 'Dikonfirmasi' && o2.items.some(function (x) { return !x.mitra; })) return { ok: false, pesan: 'Pilih dulu mitra pembuat setiap jajanan (tombol Ubah).' };
+    if ((req.status === 'Siap' || req.status === 'Diambil') && !o2.masuk) {
+      var hm = masukkanPesanan_(sesi, o2, hari);
+      if (!hm.ok) return hm;
+      sh.o.getRange(b2, 13).setValue(JSON.stringify(hm.masuk));
+    }
+    if (req.status === 'Batal' && o2.masuk) { tarikPesanan_(sesi, o2); sh.o.getRange(b2, 13).setValue(''); }
     catatBayar(req.id, uang(req.bayar), req.lewat, 'Pelunasan');
     sh.o.getRange(b2, 9).setValue(req.status); return { ok: true };
   }
@@ -1499,7 +1553,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '4 Des 2026 (15) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
+var VERSI_SERVER = '4 Des 2026 (16) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';

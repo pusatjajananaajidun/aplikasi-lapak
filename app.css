@@ -436,3 +436,4 @@ button.wa-btn{border:0;font-family:inherit;cursor:pointer}
 .lp-v{text-align:right}.lp-v b{display:block;font-size:14.5px}.lp-v small{display:block}
 .lp-full{grid-column:2/-1}
 .lp-note{margin:0 0 4px}
+#ki-teks{font:inherit;font-size:15px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical}

@@ -684,3 +684,27 @@ console.log('Uji menu Kelola lulus');
   assert.ok(b && b.harga === 27000 && b.modal === 25500 && b.isi === 25 && b.packDus === 20, JSON.stringify(b));
   console.log('Uji packaging per dus lulus');
 }
+
+// 34. Pesanan masuk ke setoran harian: mitra wajib dipilih saat konfirmasi; Siap -> Masuk mitra bertambah; Batal -> ditarik lagi
+{
+  const { lap: l34, setNow: sn34 } = require('./gas-mock');
+  sn34(new Date(2026, 11, 4, 9, 0));
+  const O = post({ aksi: 'login', pin: '123456' }), jm = l34.getSheetByName('Jumat (4 Des)');
+  const tanpa = post({ aksi: 'pesananSet', token: O.token, op: 'simpan', p: { nama: 'Bu Sari', tgl: '2026-12-04', items: [{ produk: 'Nasi bakar', mitra: '', qty: 5, harga: 10000, setor: 0 }] } });
+  assert.strictEqual(post({ aksi: 'pesananSet', token: O.token, op: 'status', id: tanpa.id, status: 'Dikonfirmasi' }).ok, false, 'tanpa mitra tidak bisa dikonfirmasi');
+  const sv = post({ aksi: 'pesananSet', token: O.token, op: 'simpan', p: { nama: 'Bu Sari', tgl: '2026-12-04', items: [{ produk: 'Nasi bakar', mitra: 'Pa Yoga', mitraNama: 'Pa Yoga', qty: 5, harga: 10000, setor: 9000 }] } });
+  const lama = Number(jm.cell(4, 6).v) || 0;
+  assert.ok(post({ aksi: 'pesananSet', token: O.token, op: 'status', id: sv.id, status: 'Dikonfirmasi' }).ok);
+  assert.strictEqual(Number(jm.cell(4, 6).v) || 0, lama, 'konfirmasi belum mengubah Masuk');
+  const r = post({ aksi: 'pesananSet', token: O.token, op: 'status', id: sv.id, status: 'Siap' });
+  assert.ok(r.ok, r.pesan);
+  assert.strictEqual(jm.cell(4, 6).v, lama + 5, 'Masuk Pa Yoga bertambah 5');
+  const o = post({ aksi: 'pesanan', token: O.token }).pesanan.find(x => x.id === sv.id);
+  assert.ok(o.masuk && o.masuk[0].qty === 5 && o.masuk[0].nama === 'Pa Yoga', JSON.stringify(o.masuk));
+  assert.ok(post({ aksi: 'pesananSet', token: O.token, op: 'status', id: sv.id, status: 'Diambil' }).ok);
+  assert.strictEqual(jm.cell(4, 6).v, lama + 5, 'Diambil tidak menambah dua kali');
+  assert.ok(post({ aksi: 'pesananSet', token: O.token, op: 'status', id: sv.id, status: 'Batal' }).ok);
+  assert.strictEqual(jm.cell(4, 6).v, lama, 'batal: Masuk ditarik lagi');
+  sn34(new Date(2026, 11, 4, 12, 0));
+  console.log('Uji pesanan masuk setoran harian lulus');
+}
