@@ -307,7 +307,7 @@ const srv = http.createServer((req, res) => {
   assert.ok(portal.getSheetByName('Kas Owner').getDataRange().getValues().some(r => r[1] === 'Transfer ke lapak' && r[2] === 500000), 'transfer owner tercatat');
   await p.waitForSelector('.lp-hero', { timeout: 10000 });
   await p.click('[data-lp="b"]');
-  assert.ok((await p.innerText('#lap')).includes('Gaji karyawan'), 'gaji dikurangi di laporan bulanan');
+  assert.ok((await p.innerText('#lap')).includes('Gaji'), 'gaji dikurangi di laporan bulanan');
   await p.click('[data-lp="h"]'); await p.waitForTimeout(800);
   await p.screenshot({ path: path.join(__dirname, 'layar-laporan.png'), fullPage: true });
 
@@ -319,6 +319,11 @@ const srv = http.createServer((req, res) => {
   const rk = await p.innerText('.rk-tab');
   assert.ok(rk.includes('Pa Yoga') && !rk.includes('Ibu Risma (Nasi)'), 'filter belum isi sisa: ' + rk);
   await p.screenshot({ path: path.join(__dirname, 'layar-rekap.png'), fullPage: true });
+  // Sisa bisa diketik langsung di tabel Rekap
+  await p.fill('[data-rs="Pa Yoga"]', '5'); await p.press('[data-rs="Pa Yoga"]', 'Enter');
+  await p.waitForFunction(() => window.__lapak.S.antre.length === 0, null, { timeout: 5000 });
+  assert.strictEqual(jum.cell(4, 7).v, 5, 'sisa dari Rekap tersimpan');
+  jum.cell(4, 7).v = ''; await p.click('#muat'); await p.waitForTimeout(500); await p.click('[data-rf="bad"]');
   await p.click('[data-rn="Pa Yoga"]');
   assert.strictEqual(await p.inputValue('#q'), 'Pa Yoga', 'langsung ke Sisa dengan pencarian nama');
   await p.locator('#list .m').filter({ hasText: 'Pa Yoga' }).first().locator('.habis').click();

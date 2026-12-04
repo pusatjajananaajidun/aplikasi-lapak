@@ -1390,7 +1390,7 @@ function absenSet_(sesi, req, ps, hariIni) {
   var sh = sheetAbsen_(ps), nama = String(req.nama || '').trim(), iso = String(req.tanggal || ''), st = req.status;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso > hariIni) return { ok: false, pesan: 'Tanggal tidak valid.' };
   var kar = absenData_(ps).karyawan.filter(function (k) { return k.nama === nama; })[0];
-  if (!kar) return { ok: false, pesan: 'Karyawan tidak dikenal.' };
+  if (!kar) return { ok: false, pesan: 'Nama tidak dikenal.' };
   var v = sh.a.getDataRange().getValues(), baris = 0;
   for (var i = 1; i < v.length; i++) if (String(v[i][1]).trim() === nama && isoSel_(v[i][0]) === iso) { baris = i + 1; break; }
   if (!st) { if (baris) sh.a.getRange(baris, 1, 1, 6).setValues([['', '', '', '', '', '']]); return { ok: true }; }
@@ -1401,7 +1401,7 @@ function absenSet_(sesi, req, ps, hariIni) {
 }
 function ambilGaji_(sesi, req, ps, hariIni) {
   var sh = sheetAbsen_(ps), nama = String(req.nama || '').trim(), j = Math.floor(Number(req.jumlah) || 0);
-  if (!absenData_(ps).karyawan.some(function (k) { return k.nama === nama; })) return { ok: false, pesan: 'Karyawan tidak dikenal.' };
+  if (!absenData_(ps).karyawan.some(function (k) { return k.nama === nama; })) return { ok: false, pesan: 'Nama tidak dikenal.' };
   if (!j || Math.abs(j) > 50000000) return { ok: false, pesan: 'Jumlah tidak valid.' };
   sh.g.appendRow([tgl_(hariIni), nama, j, sesi.nama, new Date()]);
   catatLog_(sesi, hariIni, nama, 'ambil gaji', '', j);
@@ -1410,7 +1410,7 @@ function ambilGaji_(sesi, req, ps, hariIni) {
 function karyawanSimpan_(sesi, rows, ps) {
   var sh = sheetAbsen_(ps), bersih = [];
   rows.forEach(function (r) { var n = String(r[0] || '').trim(), g = Math.floor(Number(r[1]) || 0); if (n) bersih.push([n, g, r[2] === 'Nonaktif' ? 'Nonaktif' : 'Aktif']); });
-  if (!bersih.length) return { ok: false, pesan: 'Isi minimal satu karyawan.' };
+  if (!bersih.length) return { ok: false, pesan: 'Isi minimal satu nama.' };
   var lama = sh.k.getLastRow(); if (lama > 1) sh.k.getRange(2, 1, lama - 1, 3).setValues(Array.from({ length: lama - 1 }, function () { return ['', '', '']; }));
   sh.k.getRange(2, 1, bersih.length, 3).setValues(bersih);
   catatLog_(sesi, '', '-', 'ubah karyawan', '', bersih.map(function (x) { return x[0] + ' ' + x[1]; }).join(', '));
