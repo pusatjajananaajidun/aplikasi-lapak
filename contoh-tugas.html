@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Contoh Tugas Karyawan</title>
+<meta name="theme-color" content="#FAFAF9">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+<style>
+:root{--bg:#FAFAF9;--card:#fff;--soft:#F5F5F4;--ink:#1C1917;--muted:#57534E;--line:#E7E5E4;--brand:#E81014;--ok:#166534;--ok-soft:#F0FDF4;--warn:#92400E;--warn-soft:#FFFBEB}
+@media (prefers-color-scheme:dark){:root{--bg:#1C1917;--card:#262220;--soft:#2E2A27;--ink:#F5F5F4;--muted:#A8A29E;--line:#3F3A36;--ok:#86EFAC;--ok-soft:#142A1D;--warn:#FCD34D;--warn-soft:#2F2614}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+.note{background:var(--warn-soft);color:var(--ink);font-size:13.5px;padding:10px 16px;text-align:center}
+.tabs{display:flex;gap:6px;max-width:480px;margin:12px auto 0;padding:0 16px}
+.tabs button{flex:1;font:inherit;font-size:13.5px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:10px;padding:10px 4px;cursor:pointer}
+.tabs button.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
+main{max-width:480px;margin:0 auto;padding:12px 16px 50px}
+.hdr{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--brand);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+.hdr b{font-size:17px}.hdr small{color:var(--muted);display:block;font-size:13px}
+.prog{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:10px}.prog i{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .25s}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+.card > b{display:flex;justify-content:space-between;align-items:center;font-size:15.5px;margin-bottom:6px}
+.card > b small{font-weight:600;color:var(--muted);font-size:12.5px}
+.t{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.t:first-of-type{border-top:0}
+.t input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:var(--ok)}
+.t span{flex:1}
+.t span small{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
+.t.done span{color:var(--muted)}
+.t.done span b{text-decoration:line-through}
+.auto{display:inline-block;font-size:11px;font-weight:700;color:var(--ok);background:var(--ok-soft);border-radius:99px;padding:1px 7px;margin-left:4px}
+.who{display:inline-block;font-size:11px;font-weight:700;color:var(--warn);background:var(--warn-soft);border-radius:99px;padding:1px 7px;margin-left:4px}
+.frm label{display:flex;flex-direction:column;gap:4px;font-size:13.5px;font-weight:600;margin-top:10px}
+.frm input,.frm select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.seg button{font:inherit;font-size:13.5px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:7px 12px;cursor:pointer}
+.seg button.on{border-color:var(--ink);background:var(--soft);font-weight:700}
+.btn{display:block;width:100%;font:inherit;font-weight:800;font-size:15.5px;border:0;border-radius:12px;padding:13px;background:var(--brand);color:#fff;cursor:pointer;margin-top:12px}
+.r{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.r:first-of-type{border-top:0}
+.r small{display:block;color:var(--muted);font-size:12.5px}
+.st{font-size:12px;font-weight:700;border-radius:99px;padding:2px 8px;white-space:nowrap;align-self:flex-start}
+.st.ok{background:var(--ok-soft);color:var(--ok)}.st.no{background:var(--warn-soft);color:var(--warn)}
+.q{background:var(--soft);border-radius:12px;padding:12px;font-size:14px;margin-top:12px}
+.q b{display:block}
+</style>
+</head>
+<body>
+<div class="note"><b>Contoh tampilan</b>, belum tersambung ke aplikasi. Centang dan tombol di sini cuma contoh.</div>
+<div class="tabs"><button type="button" data-t="k" class="on">HP karyawan</button><button type="button" data-t="o">HP owner</button></div>
+<main>
+<section id="v-k">
+  <div class="hdr"><div><b>Tugas hari ini</b><small>Rama · Jumat 4 Des</small></div><b id="pct">0/0</b></div>
+  <div class="prog"><i id="bar" style="width:0"></i></div>
+
+  <div class="card"><b>Dari Aa Jidun <small>dikerjakan sendiri, centang kalau beres</small></b>
+    <label class="t"><input type="checkbox"><span><b>Belanja kresek ukuran 24, 2 pak</b><small>Pakai uang tas · catat di Kas → Pengeluaran</small></span></label>
+    <label class="t"><input type="checkbox"><span><b>Minta nota Bu Hana minggu lalu</b><span class="who">khusus Rama</span><small>Lalu isi lewat Lainnya → Ubah data</small></span></label>
+    <label class="t"><input type="checkbox"><span><b>Lap etalase & rapikan meja depan</b><small>Setiap Jumat</small></span></label>
+  </div>
+
+  <div class="card"><b>Rutin harian <small>tercentang sendiri kalau sudah diisi di aplikasi</small></b>
+    <label class="t done"><input type="checkbox" checked disabled><span><b>Modal pagi</b><span class="auto">otomatis</span><small>Kas → 1</small></span></label>
+    <label class="t done"><input type="checkbox" checked disabled><span><b>Catat barang masuk semua mitra</b><span class="auto">otomatis</span><small>24 mitra sudah setor</small></span></label>
+    <label class="t done"><input type="checkbox" checked disabled><span><b>Batch 1</b><span class="auto">otomatis</span><small>Kas → 2</small></span></label>
+    <label class="t"><input type="checkbox" disabled><span><b>Isi sisa semua mitra</b><span class="auto">otomatis</span><small>Masih 3 belum: Bu Tuti, Pa Yoga, Teh Dini</small></span></label>
+    <label class="t"><input type="checkbox" disabled><span><b>Batch 2 + total QRIS</b><span class="auto">otomatis</span><small>Kas → 3</small></span></label>
+    <label class="t"><input type="checkbox" disabled><span><b>Hitung isi tas + Cek kas</b><span class="auto">otomatis</span><small>Kas → 4</small></span></label>
+    <label class="t"><input type="checkbox" disabled><span><b>Pesanan besok sudah dikonfirmasi mitra</b><span class="auto">otomatis</span><small>1 pesanan masih Baru</small></span></label>
+  </div>
+</section>
+
+<section id="v-o" hidden>
+  <div class="card"><b>Tambah tugas</b>
+    <div class="frm">
+      <label>Tugasnya apa?<input placeholder="mis. Belanja kresek ukuran 24, 2 pak"></label>
+      <label>Keterangan (boleh kosong)<input placeholder="mis. Pakai uang tas, catat di pengeluaran"></label>
+      <label>Untuk siapa</label><div class="seg"><button type="button" class="on">Semua</button><button type="button">Teh Indah</button><button type="button">Rama</button></div>
+      <label>Kapan</label><div class="seg"><button type="button" class="on">Hari ini</button><button type="button">Besok</button><button type="button">Pilih tanggal</button></div>
+      <label>Diulang</label><div class="seg"><button type="button" class="on">Sekali</button><button type="button">Setiap hari</button><button type="button">Setiap minggu (hari ini)</button></div>
+    </div>
+    <button type="button" class="btn">Simpan tugas</button>
+  </div>
+  <div class="card"><b>Tugas hari ini <small>2 dari 3 beres</small></b>
+    <div class="r"><span><b>Belanja kresek ukuran 24, 2 pak</b><small>Semua · dicentang Teh Indah 09.12</small></span><span class="st ok">Beres</span></div>
+    <div class="r"><span><b>Minta nota Bu Hana minggu lalu</b><small>Rama · belum</small></span><span class="st no">Belum</span></div>
+    <div class="r"><span><b>Lap etalase & rapikan meja depan</b><small>Semua · setiap Jumat · dicentang Rama 13.40</small></span><span class="st ok">Beres</span></div>
+  </div>
+  <div class="card"><b>Rutin harian <small>dari isian aplikasi</small></b>
+    <div class="r"><span><b>Isi sisa semua mitra</b><small>3 belum</small></span><span class="st no">Belum</span></div>
+    <div class="r"><span><b>Batch 2, hitung tas, cek kas</b><small>belum diisi</small></span><span class="st no">Belum</span></div>
+    <div class="r"><span><b>Modal pagi, masuk, batch 1</b><small>sudah</small></span><span class="st ok">Beres</span></div>
+  </div>
+  <div class="q"><b>Perlu keputusanmu</b>
+    1. Tugas yang belum dicentang sampai tutup: <b>pindah ke besok</b> otomatis, atau hilang?<br>
+    2. Boleh karyawan menambah tugas sendiri (misalnya catatan untuk shift berikutnya), atau hanya owner?<br>
+    3. Menu tugas ditaruh di <b>menu bawah</b> (selalu kelihatan, dengan angka tugas yang belum), atau di <b>Lainnya</b>?
+  </div>
+</section>
+</main>
+<script>
+(function () {
+  function hitung() {
+    var all = document.querySelectorAll("#v-k .t input"), done = 0;
+    all.forEach(function (c) { if (c.checked) done++; c.closest(".t").classList.toggle("done", c.checked); });
+    document.getElementById("pct").textContent = done + "/" + all.length;
+    document.getElementById("bar").style.width = (done / all.length * 100) + "%";
+  }
+  document.querySelectorAll("#v-k .t input").forEach(function (c) { c.onchange = hitung; });
+  document.querySelectorAll("[data-t]").forEach(function (b) { b.onclick = function () {
+    document.querySelectorAll("[data-t]").forEach(function (x) { x.classList.toggle("on", x === b); });
+    document.getElementById("v-k").hidden = b.dataset.t !== "k"; document.getElementById("v-o").hidden = b.dataset.t !== "o"; }; });
+  document.querySelectorAll(".seg").forEach(function (g) { g.querySelectorAll("button").forEach(function (b) { b.onclick = function () { g.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); }; }); });
+  hitung();
+})();
+</script>
+</body>
+</html>
