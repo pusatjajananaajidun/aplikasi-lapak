@@ -11,7 +11,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
-  var VERSI_APP = "51 (4 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "52 (4 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek sama dengan Apps Script: < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -983,16 +983,21 @@
     if (!PS.data) { box.innerHTML = kerangka(2); return; }
     if (PS.form) { formPesanan(box); return; }
     if (PS.nota) { var on = PS.data.pesanan.filter(function (o) { return o.id === PS.nota; })[0]; if (on || !PS.busy) PS.nota = null; if (on) setTimeout(function () { bukaNota(on); }, 0); }
-    var hi = PS.data.hariIni, besok = geserHari(hi, 1), f = PS.f;
+    var hi = PS.data.hariIni, besok = geserHari(hi, 1);
+    // Ada pesanan Baru (mis. dari form web, tanggalnya besok/lusa)? Waktu pertama buka, langsung tampilkan tab Baru
+    var nBaru = PS.data.pesanan.filter(function (o) { return o.status === "Baru"; }).length;
+    if (!PS.fPilih) PS.f = nBaru ? "n" : PS.f === "n" ? "a" : PS.f;
+    else if (PS.f === "n" && !nBaru) PS.f = "a";
+    var f = PS.f;
     var L = PS.data.pesanan.filter(function (o) {
       var aktif = o.status !== "Diambil" && o.status !== "Batal";
-      return f === "s" ? !aktif : aktif && (f === "a" || f === "h" && o.tgl <= hi || f === "b" && o.tgl === besok);
+      return f === "s" ? !aktif : f === "n" ? o.status === "Baru" : aktif && (f === "a" || f === "h" && o.tgl <= hi || f === "b" && o.tgl === besok);
     }).sort(function (a, b) { return f === "s" ? (a.tgl < b.tgl ? 1 : -1) : (a.tgl + a.jam < b.tgl + b.jam ? -1 : 1); });
     var hitungF = function (k) { return PS.data.pesanan.filter(function (o) { var aktif = o.status !== "Diambil" && o.status !== "Batal"; return aktif && (k === "a" || k === "h" && o.tgl <= hi || k === "b" && o.tgl === besok); }).length; };
-    var h = '<div class="seg4">' + [["h", "Hari ini"], ["b", "Besok"], ["a", "Semua"], ["s", "Selesai"]].map(function (x) { var n = x[0] === "s" ? 0 : hitungF(x[0]); return '<button type="button" data-pf2="' + x[0] + '" class="' + (f === x[0] ? "on" : "") + '">' + x[1] + (n ? " (" + n + ")" : "") + '</button>'; }).join("") + '</div>' +
+    var h = '<div class="seg4 s5">' + [["n", "Baru"], ["h", "Hari ini"], ["b", "Besok"], ["a", "Semua"], ["s", "Selesai"]].map(function (x) { var n = x[0] === "s" ? 0 : x[0] === "n" ? nBaru : hitungF(x[0]); return '<button type="button" data-pf2="' + x[0] + '" class="' + (f === x[0] ? "on" : "") + '">' + x[1] + (n ? " (" + n + ")" : "") + '</button>'; }).join("") + '</div>' +
       '<button type="button" class="pay" id="ps-baru">+ Pesanan baru</button>' +
       '<button type="button" class="btn-s" id="ps-link" style="align-self:stretch">Salin pesan + link form pesanan (untuk pembeli)</button>';
-    if (!L.length) h += '<p class="hint">Tidak ada pesanan' + (f === "h" ? " untuk hari ini" : f === "b" ? " untuk besok" : "") + '.</p>';
+    if (!L.length) h += '<p class="hint">Tidak ada pesanan' + (f === "n" ? " baru yang belum dicek" : f === "h" ? " untuk hari ini" : f === "b" ? " untuk besok" : "") + '.</p>';
     L.forEach(function (o) {
       var dibayar = o.bayar.reduce(function (a, b) { return a + b.jumlah; }, 0), sisa = o.total - dibayar, hak = o.items.reduce(function (a, x) { return a + x.qty * x.setor; }, 0);
       var mitras = []; o.items.forEach(function (x) { if (x.mitra && mitras.indexOf(x.mitra) < 0) mitras.push(x.mitra); });
@@ -1029,7 +1034,7 @@
     });
     box.innerHTML = h;
     var byId = function (id) { return PS.data.pesanan.filter(function (o) { return o.id === id; })[0]; };
-    box.querySelectorAll("[data-pf2]").forEach(function (b) { b.onclick = function () { PS.f = b.dataset.pf2; render(); }; });
+    box.querySelectorAll("[data-pf2]").forEach(function (b) { b.onclick = function () { PS.f = b.dataset.pf2; PS.fPilih = true; render(); }; });
     box.querySelector("#ps-link").onclick = function () {
       var t = "Halo Kak, terima kasih sudah menghubungi Pusat Jajanan Aa Jidun 🙏\nUntuk pesan, boleh isi form ini ya, cuma 1 menit:\n" + location.origin + location.pathname.replace(/[^/]*$/, "") + "pesan.html\n\nSetelah form masuk, kami cek dulu ke pembuatnya, lalu kabari lewat WhatsApp.";
       if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast("Pesan + link form tersalin. Tempel di chat pembeli."); }, function () { toast("Gagal menyalin."); }); else toast("Gagal menyalin.");
