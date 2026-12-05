@@ -11,7 +11,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
-  var VERSI_APP = "59 (5 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "60 (5 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek sama dengan Apps Script: < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -821,7 +821,7 @@
       if (d.kas) { r.kasHari++; var cash = d.kas.b1 + d.kas.b2 - d.kas.m; r.c += cash; r.q += d.kas.q; r.masuk += cash + d.keluarLaci + d.kas.q; r.harus += d.jual - (d.psnMasuk || 0) + (d.psnKas || 0); }
       Object.keys(d.top).forEach(function (n) { var t = r.top[n] || (r.top[n] = [0, 0]); t[0] += d.top[n][0]; t[1] += d.top[n][1]; });
     });
-    r.psnMasuk = r.psnMasuk || 0; r.psnLain = r.psnLain || 0; r.omset = r.jual + r.pkgJual + r.psnLain; return r;
+    r.psnMasuk = r.psnMasuk || 0; r.psnLain = r.psnLain || 0; r.omset = r.jual + r.psnLain; return r;   // packaging dihitung terpisah
   }
   // Buku isi tas: hari yang dipilih (atau ringkasan terakhir) + jatah packaging + peringatan + catatan uang owner
   function kotakTas(iso) {
@@ -851,11 +851,11 @@
     var judul = p === "h" ? HR[d0.getDay()] + ", " + d0.getDate() + " " + BL3[d0.getMonth()] + " " + d0.getFullYear() : p === "m" ? d0.getDate() + " " + BL3[d0.getMonth()] + " – " + d1.getDate() + " " + BL3[d1.getMonth()] : BLN[d0.getMonth()] + " " + d0.getFullYear();
     // Laba usaha = jualan (sebelum operasional). Belanja stok packaging tidak dikurangkan lagi: sudah masuk lewat modal packaging terjual.
     var gaji = p === "b" ? r.gaji : 0, keluarPkg = r.keluarPkg || 0, operasional = r.keluar - keluarPkg;
-    var labaUsaha = (r.jual + r.psnLain - r.hak) + (r.pkgJual - r.pkgModal), profit = labaUsaha - operasional - gaji;
+    var labaUsaha = r.jual + r.psnLain - r.hak, profit = labaUsaha - operasional - gaji, untungPkg = r.pkgJual - r.pkgModal;   // packaging terpisah, tidak masuk laba jajanan
     var maju = days[days.length - 1] >= hi, mundur = days[0] <= Object.keys(LP.data.hari).sort()[0];
     var h = (LP.busy ? '<p class="sync wait lp-upd"><i></i><span>Memperbarui angka terbaru…</span></p>' : '') + '<div class="seg3">' + [["h", "Hari"], ["m", "Minggu"], ["b", "Bulan"]].map(function (x) { return '<button type="button" data-lp="' + x[0] + '" class="' + (p === x[0] ? "on" : "") + '">' + x[1] + '</button>'; }).join("") + '</div>' +
       '<div class="nav-k"><button type="button" class="btn-s" id="lp-prev" aria-label="Sebelumnya"' + (mundur ? " disabled" : "") + '>‹</button><b>' + judul + '</b><button type="button" class="btn-s" id="lp-next" aria-label="Berikutnya"' + (maju ? " disabled" : "") + '>›</button></div>' +
-      '<div class="lp-hero"><small>Omset</small><b>' + rp(r.omset) + '</b><span>' + r.laku.toLocaleString("id-ID") + ' pcs jajanan laku' + (r.pkgJual ? " · packaging " + rp(r.pkgJual) : "") + (r.psn ? " · pesanan " + rp(r.psn) : "") + '</span></div>' +
+      '<div class="lp-hero"><small>Omset</small><b>' + rp(r.omset) + '</b><span>' + r.laku.toLocaleString("id-ID") + ' pcs jajanan laku' + (r.psn ? " · uang pesanan " + rp(r.psn) : "") + '</span></div>' +
       '<div class="lp-tiles"><div><small>Laba usaha</small><b class="' + (labaUsaha < 0 ? "neg" : "") + '">' + rp(labaUsaha) + '</b>' + (r.omset ? '<em>margin ' + Math.round(labaUsaha / r.omset * 100) + '%</em>' : '') + '</div>' +
       '<div><small>Hak mitra</small><b>' + rp(r.hak) + '</b></div><div><small>Cash penjualan</small><b>' + rp(r.c) + '</b></div><div><small>QRIS</small><b>' + rp(r.q) + '</b></div></div>';
     // Grafik: hari -> 7 hari terakhir; minggu -> per hari; bulan -> per minggu (Sabtu-Jumat)
@@ -873,16 +873,22 @@
     h += '<div class="m"><b class="lbl-k">' + (p === "b" ? "Omset per minggu" : p === "m" ? "Omset per hari" : "Omset 7 hari terakhir") + '</b><svg viewBox="0 0 340 132" width="100%" role="img" aria-label="Grafik omset">' + svg + '</svg></div>';
     h += '<div class="m"><b class="lbl-k">Rincian laba usaha</b><div class="calc">' +
       '<div class="r"><span>Penjualan jajanan</span><span>' + rp(r.jual) + '</span></div>' + (r.psnLain ? '<div class="r"><span>Pesanan (di luar setoran harian)</span><span>' + rp(r.psnLain) + '</span></div>' : '') + '<div class="r minus"><span>Hak mitra</span><span>' + rp(-r.hak) + '</span></div>' +
-      (r.pkgJual ? '<div class="r"><span>Penjualan packaging</span><span>' + rp(r.pkgJual) + '</span></div><div class="r minus"><span>Modal packaging</span><span>' + rp(-r.pkgModal) + '</span></div>' : '') +
+
       '<div class="r tot"><span>Laba usaha</span><span>' + rp(labaUsaha) + '</span></div></div></div>';
+    // Keuangan packaging: terpisah dari laba jajanan
+    var belanjaPkg = (r.item || []).filter(function (x) { return x[3] === "Packaging"; });
+    h += '<div class="m"><b class="lbl-k">Keuangan packaging (terpisah)</b><div class="calc"><div class="r"><span>Penjualan packaging</span><span>' + rp(r.pkgJual) + '</span></div><div class="r minus"><span>Modal yang terjual</span><span>' + rp(-r.pkgModal) + '</span></div>' +
+      '<div class="r tot"><span>Untung packaging</span><span>' + rp(untungPkg) + '</span></div>' +
+      (belanjaPkg.length ? belanjaPkg.map(function (x) { return '<div class="r"><span class="hint">Belanja stok: ' + esc(x[1]) + (p !== "h" ? " · " + tglPendek(x[0]) : "") + '</span><span class="hint">' + rp(x[2]) + '</span></div>'; }).join("") : '') + '</div>' +
+      '<p class="hint">Tidak dihitung di laba jajanan. Belanja stok cuma catatan uang keluar (dibayar dari jatah packaging).</p></div>';
     var items = (r.item || []).filter(function (x) { return x[3] !== "Packaging"; }), nama = { "Laci kasir": "laci", "Uang kas": "tas" };
     h += '<div class="m"><b class="lbl-k">Pengeluaran operasional</b>' + (items.length ? '<div class="calc">' + items.map(function (x) { return '<div class="r"><span>' + esc(x[1]) + '<small class="hint"> · ' + (p !== "h" ? tglPendek(x[0]) + " · " : "") + (nama[x[3]] || esc(x[3])) + '</small></span><span>' + rp(x[2]) + '</span></div>'; }).join("") +
       '<div class="r tot"><span>Total operasional</span><span>' + rp(operasional) + '</span></div></div>' : '<p class="hint">Tidak ada pengeluaran operasional.</p>') +
-      (keluarPkg ? '<p class="hint">Belanja stok packaging ' + rp(keluarPkg) + ' tidak dihitung di sini: sudah masuk lewat modal packaging yang terjual.</p>' : '') + '</div>';
+ '</div>';
     h += '<div class="m"><b class="lbl-k">Laba bersih</b><div class="calc"><div class="r"><span>Laba usaha</span><span>' + rp(labaUsaha) + '</span></div><div class="r minus"><span>Operasional</span><span>' + rp(-operasional) + '</span></div>' +
       (p === "b" ? '<div class="r minus"><span>Gaji</span><span>' + rp(-gaji) + '</span></div>' : '') +
       '<div class="r tot"><span>Laba bersih</span><span class="' + (profit < 0 ? "neg" : "") + '">' + rp(profit) + '</span></div></div>' +
-      '<p class="hint">' + (p === "h" ? "Harian bisa minus kalau hari itu ada belanja besar. Lihat mingguan/bulanan untuk gambaran sebenarnya." : "") + (p !== "b" ? " Gaji dikurangi di laporan bulanan." : "") + '</p></div>';
+      '<p class="hint">Laba jajanan saja, packaging terpisah di atas. ' + (p === "h" ? "Harian bisa minus kalau hari itu ada belanja operasional besar. " : "") + (p !== "b" ? "Gaji dikurangi di laporan bulanan." : "") + '</p></div>';
     var chip = function (sel) { return '<span class="chip ' + (Math.abs(sel) <= 5000 ? "ok" : "bad") + '">' + (Math.abs(sel) <= 5000 ? "Cocok ✓" + (sel ? " (" + rp(sel) + ")" : "") : (sel > 0 ? "Lebih " : "Kurang ") + rp(Math.abs(sel))) + '</span>'; };
     if (r.kasHari) {
       h += '<div class="m"><b class="lbl-k">Cek penjualan' + (p !== "h" ? " · " + r.kasHari + " hari yang diisi" : "") + '</b><div class="calc">' +

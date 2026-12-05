@@ -300,7 +300,7 @@ const srv = http.createServer((req, res) => {
   await buka(p, '#t-lap');
   await p.waitForSelector('.lp-hero', { timeout: 10000 });
   const lap1 = (await p.innerText('#lap')).toLowerCase();
-  assert.ok(lap1.includes('omset') && lap1.includes('cek penjualan') && lap1.includes('isi tas') && lap1.includes('rincian laba usaha') && lap1.includes('laba bersih') && lap1.includes('pengeluaran operasional'), lap1);
+  assert.ok(lap1.includes('omset') && lap1.includes('cek penjualan') && lap1.includes('isi tas') && lap1.includes('rincian laba usaha') && lap1.includes('keuangan packaging') && lap1.includes('laba bersih') && lap1.includes('pengeluaran operasional'), lap1);
   // Owner catat transfer ke lapak
   await p.click('[data-oj="Transfer ke lapak"]'); await p.fill('#lp-oj', '500000'); await p.click('#lp-ook');
   await p.waitForFunction(() => document.querySelector('#lap') && !document.querySelector('#lp-oj'), null, { timeout: 8000 });
