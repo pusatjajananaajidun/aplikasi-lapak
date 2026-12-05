@@ -11,7 +11,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
-  var VERSI_APP = "58 (4 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "59 (5 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek sama dengan Apps Script: < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -474,7 +474,9 @@
     var mInfo = (S.data.mitra || []).filter(function (m) { return m.nama.replace(/\s*\(.*\)\s*$/, "") === U.nama; })[0], awalIni = geserHari(hi, -((dOf(hi).getDay() + 1) % 7));
     var d0 = dOf(U.dari), d1 = dOf(geserHari(U.dari, 6)), BLs = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
     h += '<div class="lp-band"><div><b>' + esc(U.nama) + '</b><small>' + (mInfo && mInfo.tipe === "transfer" ? "dibayar transfer tiap Jumat" : "dibayar cash tiap hari") + '</small></div><button type="button" class="btn-s" id="u-ganti">Ganti mitra</button></div>' +
-      '<div class="lp-nav"><button type="button" class="btn-s" data-uw="-7" aria-label="Minggu sebelumnya">‹</button><span><b>' + d0.getDate() + (d0.getMonth() !== d1.getMonth() ? " " + BLs[d0.getMonth()] : "") + '–' + d1.getDate() + ' ' + BLs[d1.getMonth()] + '</b><small class="hint">' + (U.dari === awalIni ? "Minggu ini" : U.dari === geserHari(awalIni, -7) ? "Minggu lalu" : "") + '</small></span><button type="button" class="btn-s" data-uw="7" aria-label="Minggu berikutnya"' + (U.dari >= awalIni ? " disabled" : "") + '>›</button></div>';
+      '<div class="who-k"><button type="button" data-um="minggu" class="' + (U.mode !== "bebas" ? "on" : "") + '">Per minggu</button><button type="button" data-um="bebas" class="' + (U.mode === "bebas" ? "on" : "") + '">Pilih tanggal</button></div>' +
+      (U.mode === "bebas" ? '<div class="frm"><label class="w15">Dari<input type="date" id="u-dari" value="' + U.dari + '" max="' + hi + '"></label><label class="w15">Sampai<input type="date" id="u-sampai" value="' + U.sampai + '" max="' + hi + '"></label></div>' :
+      '<div class="lp-nav"><button type="button" class="btn-s" data-uw="-7" aria-label="Minggu sebelumnya">‹</button><span><b>' + d0.getDate() + (d0.getMonth() !== d1.getMonth() ? " " + BLs[d0.getMonth()] : "") + '–' + d1.getDate() + ' ' + BLs[d1.getMonth()] + '</b><small class="hint">' + (U.dari === awalIni ? "Minggu ini" : U.dari === geserHari(awalIni, -7) ? "Minggu lalu" : "") + '</small></span><button type="button" class="btn-s" data-uw="7" aria-label="Minggu berikutnya"' + (U.dari >= awalIni ? " disabled" : "") + '>›</button></div>');
     if (U.pesan) h += '<div class="banner">' + esc(U.pesan) + ' <button type="button" class="btn-s" id="u-ulang">Coba lagi</button></div>';
     else if (!U.data) h += kerangka(3);
     else {
@@ -495,13 +497,16 @@
         });
       });
       // Kresek seminggu per produk: laku seminggu × harga per lembar ukuran kresek mitra, dibulatkan seperti hitungan Jumat
-      var krP = {}; U.data.hari.forEach(function (hr) { hr.rows.forEach(function (x) { var laku = x.kirim != null && x.sisa != null ? Math.max(0, x.kirim - x.sisa) : 0, k = krP[x.nama] || (krP[x.nama] = { laku: 0, kr: x.kr }); k.laku += laku; if (x.kr) k.kr = x.kr; }); });
-      var krR = Object.keys(krP).filter(function (n) { return krP[n].laku && krP[n].kr; }).map(function (n) { var k = krP[n]; return { nama: n, laku: k.laku, uk: k.kr.uk, harga: k.kr.harga, rp: bulat(k.laku * k.kr.harga) }; });
-      var krTot = krR.reduce(function (a, k) { return a + k.rp; }, 0), jumat = geserHari(U.dari, 6), gambaran = jumat < (U.data.kresekMulai || "2026-12-04");
-      h += '<div class="lp-sum"><small>Penjualan minggu ini (sebelum potongan)</small><b>' + rp(T.hak) + '</b><span>' + T.kirim + ' pcs masuk · ' + T.laku + ' pcs laku</span>' +
-        (krR.length ? '<div class="calc" style="margin-top:8px">' + krR.map(function (k) { return '<div class="r minus"><span>Kresek' + (krR.length > 1 ? " " + esc((k.nama.match(/\(([^)]*)\)\s*$/) || [0, ""])[1]) : "") + ' <small class="hint">uk ' + k.uk + ' · ' + k.laku + ' pcs × Rp' + k.harga + '</small></span><span>' + rp(-k.rp) + '</span></div>'; }).join("") +
+      // Per minggu buku (Sabtu–Jumat) yang ada di rentang: kresek tiap produk dihitung sendiri-sendiri, lalu dijumlah
+      var krP = {}; U.data.hari.forEach(function (hr) { var dj = dOf(hr.tanggal), jm = geserHari(hr.tanggal, (5 - dj.getDay() + 7) % 7); hr.rows.forEach(function (x) { var laku = x.kirim != null && x.sisa != null ? Math.max(0, x.kirim - x.sisa) : 0, kk = jm + "|" + x.nama, k = krP[kk] || (krP[kk] = { laku: 0, kr: x.kr, jm: jm, nama: x.nama }); k.laku += laku; if (x.kr) k.kr = x.kr; }); });
+      var krR = Object.keys(krP).filter(function (n) { return krP[n].laku && krP[n].kr; }).sort().map(function (n) { var k = krP[n]; return { nama: k.nama, jm: k.jm, laku: k.laku, uk: k.kr.uk, harga: k.kr.harga, rp: bulat(k.laku * k.kr.harga) }; });
+      var nMg = {}; krR.forEach(function (k) { nMg[k.jm] = 1; }); var banyakMg = Object.keys(nMg).length > 1;
+      var krTot = krR.reduce(function (a, k) { return a + k.rp; }, 0), jumat = krR.length ? krR[krR.length - 1].jm : geserHari(U.dari, 6), gambaran = jumat < (U.data.kresekMulai || "2026-12-04");
+      var sebagian = U.mode === "bebas" && krR.some(function (k) { var sab = geserHari(k.jm, -6); return sab < U.dari || k.jm > U.sampai; });
+      h += '<div class="lp-sum"><small>' + (U.mode === "bebas" ? "Penjualan " + tglPendek(U.dari) + " – " + tglPendek(U.sampai) : "Penjualan minggu ini") + ' (sebelum potongan)</small><b>' + rp(T.hak) + '</b><span>' + T.kirim + ' pcs masuk · ' + T.laku + ' pcs laku</span>' +
+        (krR.length ? '<div class="calc" style="margin-top:8px">' + krR.map(function (k) { return '<div class="r minus"><span>Kresek' + (banyakMg ? " Jumat " + tglPendek(k.jm) : "") + (Object.keys(krP).length > 1 && (k.nama.match(/\(([^)]*)\)\s*$/) || [])[1] ? " " + esc(k.nama.match(/\(([^)]*)\)\s*$/)[1]) : "") + ' <small class="hint">uk ' + k.uk + ' · ' + k.laku + ' pcs × Rp' + k.harga + '</small></span><span>' + rp(-k.rp) + '</span></div>'; }).join("") +
           '<div class="r tot"><span>' + (gambaran ? "Kalau dipotong kresek" : "Setelah dipotong kresek") + '</span><span>' + rp(T.hak - krTot) + '</span></div></div>' +
-          '<span>' + (gambaran ? "Minggu ini belum ada iuran kresek, angka di atas cuma gambaran." : jumat > hi ? "Kresek dipotong Jumat " + tglPendek(jumat) + ". Angka bisa berubah sampai Jumat." : "Kresek sudah dipotong Jumat " + tglPendek(jumat) + ".") + '</span>' : '') + '</div>' +
+          '<span>' + (sebagian ? "Rentang tanggal tidak penuh satu minggu (Sabtu–Jumat), jadi kresek di atas cuma perkiraan dari hari yang dipilih. " : "") + (gambaran ? "Belum ada iuran kresek di minggu itu, angka di atas cuma gambaran." : jumat > hi ? "Kresek dipotong Jumat " + tglPendek(jumat) + ". Angka bisa berubah sampai Jumat." : "Kresek sudah dipotong Jumat " + tglPendek(jumat) + ".") + '</span>' : '') + '</div>' +
         '<div class="m"><div class="lp-r lp-h"><span>Hari</span><span>Masuk</span><span>Sisa</span><span>Hasil</span></div>' + rows + '</div>' +
         '<p class="hint">Ketik angka, langsung tersimpan. Salah input atau dobel: kosongkan kotaknya. Potongan packaging dan kresek dihitung di menu Sisa.</p>' +
         (mInfo && K.data ? (function () { var kd = (K.data.mitra.filter(function (m) { return m.nama === mInfo.nama; })[0] || {}).kode; return kd ? '<a class="btn-s" style="text-align:center" target="_blank" rel="noopener" href="' + linkMitra(kd) + '">Lihat persis seperti yang dilihat mitra ›</a>' : ''; })() : '');
@@ -509,6 +514,9 @@
     box.innerHTML = h;
     box.querySelector("#u-ganti").onclick = function () { U.nama = ""; U.data = null; U.pesan = ""; render(); };
     var ul = box.querySelector("#u-ulang"); if (ul) ul.onclick = muatUbah;
+    box.querySelectorAll("[data-um]").forEach(function (b) { b.onclick = function () { U.mode = b.dataset.um; if (U.mode === "minggu") { U.dari = geserHari(hi, -((dOf(hi).getDay() + 1) % 7)); U.sampai = hi; muatUbah(); } else render(); }; });
+    var ud = box.querySelector("#u-dari"), us = box.querySelector("#u-sampai");
+    if (ud) ud.onchange = us.onchange = function () { if (!ud.value || !us.value) return; if (ud.value > us.value) { toast("Tanggal 'dari' harus sebelum 'sampai'."); return; } U.dari = ud.value; U.sampai = us.value; muatUbah(); };
     box.querySelectorAll("[data-uw]").forEach(function (b) {
       b.onclick = function () { U.dari = geserHari(U.dari, +b.dataset.uw); var akhir = geserHari(U.dari, 6); U.sampai = akhir > hi ? hi : akhir; muatUbah(); };
     });
@@ -807,12 +815,13 @@
     var H = LP.data.hari, r = { psn: 0, jual: 0, hak: 0, laku: 0, pkgJual: 0, pkgModal: 0, pkgCash: 0, bayarCash: 0, keluar: 0, keluarLaci: 0, gaji: 0, c: 0, q: 0, kasHari: 0, harus: 0, masuk: 0, top: {} };
     days.forEach(function (iso) {
       var d = H[iso]; if (!d) return;
-      ["jual", "hak", "laku", "pkgJual", "pkgModal", "pkgCash", "bayarCash", "keluar", "keluarLaci", "gaji", "psn", "psnMasuk"].forEach(function (k) { r[k] = (r[k] || 0) + (d[k] || 0); });
+      ["jual", "hak", "laku", "pkgJual", "pkgModal", "pkgCash", "bayarCash", "keluar", "keluarLaci", "keluarPkg", "gaji", "psn", "psnMasuk", "psnLain"].forEach(function (k) { r[k] = (r[k] || 0) + (d[k] || 0); });
+      (d.keluarItem || []).forEach(function (x) { (r.item = r.item || []).push([iso].concat(x)); });
       // Cek penjualan: uang yang lewat laci (batch 1 + 2 − modal + belanja dari laci) + QRIS vs penjualan jajanan + uang pesanan
       if (d.kas) { r.kasHari++; var cash = d.kas.b1 + d.kas.b2 - d.kas.m; r.c += cash; r.q += d.kas.q; r.masuk += cash + d.keluarLaci + d.kas.q; r.harus += d.jual - (d.psnMasuk || 0) + (d.psnKas || 0); }
       Object.keys(d.top).forEach(function (n) { var t = r.top[n] || (r.top[n] = [0, 0]); t[0] += d.top[n][0]; t[1] += d.top[n][1]; });
     });
-    r.psnMasuk = r.psnMasuk || 0; r.omset = r.jual - r.psnMasuk + r.pkgJual + r.psn; return r;
+    r.psnMasuk = r.psnMasuk || 0; r.psnLain = r.psnLain || 0; r.omset = r.jual + r.pkgJual + r.psnLain; return r;
   }
   // Buku isi tas: hari yang dipilih (atau ringkasan terakhir) + jatah packaging + peringatan + catatan uang owner
   function kotakTas(iso) {
@@ -840,12 +849,14 @@
     var d0 = dOf(days[0]), d1 = dOf(days[days.length - 1]), BL3 = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
     var HR = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
     var judul = p === "h" ? HR[d0.getDay()] + ", " + d0.getDate() + " " + BL3[d0.getMonth()] + " " + d0.getFullYear() : p === "m" ? d0.getDate() + " " + BL3[d0.getMonth()] + " – " + d1.getDate() + " " + BL3[d1.getMonth()] : BLN[d0.getMonth()] + " " + d0.getFullYear();
-    var gaji = p === "b" ? r.gaji : 0, profit = (r.jual - r.psnMasuk + r.psn - r.hak) + (r.pkgJual - r.pkgModal) - r.keluar - gaji;
+    // Laba usaha = jualan (sebelum operasional). Belanja stok packaging tidak dikurangkan lagi: sudah masuk lewat modal packaging terjual.
+    var gaji = p === "b" ? r.gaji : 0, keluarPkg = r.keluarPkg || 0, operasional = r.keluar - keluarPkg;
+    var labaUsaha = (r.jual + r.psnLain - r.hak) + (r.pkgJual - r.pkgModal), profit = labaUsaha - operasional - gaji;
     var maju = days[days.length - 1] >= hi, mundur = days[0] <= Object.keys(LP.data.hari).sort()[0];
     var h = (LP.busy ? '<p class="sync wait lp-upd"><i></i><span>Memperbarui angka terbaru…</span></p>' : '') + '<div class="seg3">' + [["h", "Hari"], ["m", "Minggu"], ["b", "Bulan"]].map(function (x) { return '<button type="button" data-lp="' + x[0] + '" class="' + (p === x[0] ? "on" : "") + '">' + x[1] + '</button>'; }).join("") + '</div>' +
       '<div class="nav-k"><button type="button" class="btn-s" id="lp-prev" aria-label="Sebelumnya"' + (mundur ? " disabled" : "") + '>‹</button><b>' + judul + '</b><button type="button" class="btn-s" id="lp-next" aria-label="Berikutnya"' + (maju ? " disabled" : "") + '>›</button></div>' +
       '<div class="lp-hero"><small>Omset</small><b>' + rp(r.omset) + '</b><span>' + r.laku.toLocaleString("id-ID") + ' pcs jajanan laku' + (r.pkgJual ? " · packaging " + rp(r.pkgJual) : "") + (r.psn ? " · pesanan " + rp(r.psn) : "") + '</span></div>' +
-      '<div class="lp-tiles"><div><small>Profit</small><b class="' + (profit < 0 ? "neg" : "") + '">' + rp(profit) + '</b>' + (r.omset ? '<em>margin ' + Math.round(profit / r.omset * 100) + '%</em>' : '') + '</div>' +
+      '<div class="lp-tiles"><div><small>Laba usaha</small><b class="' + (labaUsaha < 0 ? "neg" : "") + '">' + rp(labaUsaha) + '</b>' + (r.omset ? '<em>margin ' + Math.round(labaUsaha / r.omset * 100) + '%</em>' : '') + '</div>' +
       '<div><small>Hak mitra</small><b>' + rp(r.hak) + '</b></div><div><small>Cash penjualan</small><b>' + rp(r.c) + '</b></div><div><small>QRIS</small><b>' + rp(r.q) + '</b></div></div>';
     // Grafik: hari -> 7 hari terakhir; minggu -> per hari; bulan -> per minggu (Sabtu-Jumat)
     var bars = [];
@@ -860,12 +871,18 @@
       svg += '<text x="' + (x + bw / 2) + '" y="124" text-anchor="middle">' + b[0] + '</text>';
     });
     h += '<div class="m"><b class="lbl-k">' + (p === "b" ? "Omset per minggu" : p === "m" ? "Omset per hari" : "Omset 7 hari terakhir") + '</b><svg viewBox="0 0 340 132" width="100%" role="img" aria-label="Grafik omset">' + svg + '</svg></div>';
-    h += '<div class="m"><b class="lbl-k">Rincian profit</b><div class="calc">' +
-      '<div class="r"><span>Penjualan jajanan</span><span>' + rp(r.jual) + '</span></div>' + (r.psn ? '<div class="r"><span>Uang pesanan masuk</span><span>' + rp(r.psn) + '</span></div>' : '') + '<div class="r minus"><span>Hak mitra</span><span>' + rp(-r.hak) + '</span></div>' +
+    h += '<div class="m"><b class="lbl-k">Rincian laba usaha</b><div class="calc">' +
+      '<div class="r"><span>Penjualan jajanan</span><span>' + rp(r.jual) + '</span></div>' + (r.psnLain ? '<div class="r"><span>Pesanan (di luar setoran harian)</span><span>' + rp(r.psnLain) + '</span></div>' : '') + '<div class="r minus"><span>Hak mitra</span><span>' + rp(-r.hak) + '</span></div>' +
       (r.pkgJual ? '<div class="r"><span>Penjualan packaging</span><span>' + rp(r.pkgJual) + '</span></div><div class="r minus"><span>Modal packaging</span><span>' + rp(-r.pkgModal) + '</span></div>' : '') +
-      '<div class="r minus"><span>Pengeluaran operasional</span><span>' + rp(-r.keluar) + '</span></div>' +
+      '<div class="r tot"><span>Laba usaha</span><span>' + rp(labaUsaha) + '</span></div></div></div>';
+    var items = (r.item || []).filter(function (x) { return x[3] !== "Packaging"; }), nama = { "Laci kasir": "laci", "Uang kas": "tas" };
+    h += '<div class="m"><b class="lbl-k">Pengeluaran operasional</b>' + (items.length ? '<div class="calc">' + items.map(function (x) { return '<div class="r"><span>' + esc(x[1]) + '<small class="hint"> · ' + (p !== "h" ? tglPendek(x[0]) + " · " : "") + (nama[x[3]] || esc(x[3])) + '</small></span><span>' + rp(x[2]) + '</span></div>'; }).join("") +
+      '<div class="r tot"><span>Total operasional</span><span>' + rp(operasional) + '</span></div></div>' : '<p class="hint">Tidak ada pengeluaran operasional.</p>') +
+      (keluarPkg ? '<p class="hint">Belanja stok packaging ' + rp(keluarPkg) + ' tidak dihitung di sini: sudah masuk lewat modal packaging yang terjual.</p>' : '') + '</div>';
+    h += '<div class="m"><b class="lbl-k">Laba bersih</b><div class="calc"><div class="r"><span>Laba usaha</span><span>' + rp(labaUsaha) + '</span></div><div class="r minus"><span>Operasional</span><span>' + rp(-operasional) + '</span></div>' +
       (p === "b" ? '<div class="r minus"><span>Gaji</span><span>' + rp(-gaji) + '</span></div>' : '') +
-      '<div class="r tot"><span>Profit</span><span>' + rp(profit) + '</span></div></div>' + (p !== "b" ? '<p class="hint">Gaji dikurangi di laporan bulanan.</p>' : '') + '</div>';
+      '<div class="r tot"><span>Laba bersih</span><span class="' + (profit < 0 ? "neg" : "") + '">' + rp(profit) + '</span></div></div>' +
+      '<p class="hint">' + (p === "h" ? "Harian bisa minus kalau hari itu ada belanja besar. Lihat mingguan/bulanan untuk gambaran sebenarnya." : "") + (p !== "b" ? " Gaji dikurangi di laporan bulanan." : "") + '</p></div>';
     var chip = function (sel) { return '<span class="chip ' + (Math.abs(sel) <= 5000 ? "ok" : "bad") + '">' + (Math.abs(sel) <= 5000 ? "Cocok ✓" + (sel ? " (" + rp(sel) + ")" : "") : (sel > 0 ? "Lebih " : "Kurang ") + rp(Math.abs(sel))) + '</span>'; };
     if (r.kasHari) {
       h += '<div class="m"><b class="lbl-k">Cek penjualan' + (p !== "h" ? " · " + r.kasHari + " hari yang diisi" : "") + '</b><div class="calc">' +

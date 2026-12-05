@@ -300,7 +300,7 @@ const srv = http.createServer((req, res) => {
   await buka(p, '#t-lap');
   await p.waitForSelector('.lp-hero', { timeout: 10000 });
   const lap1 = (await p.innerText('#lap')).toLowerCase();
-  assert.ok(lap1.includes('omset') && lap1.includes('cek penjualan') && lap1.includes('isi tas') && lap1.includes('rincian profit'), lap1);
+  assert.ok(lap1.includes('omset') && lap1.includes('cek penjualan') && lap1.includes('isi tas') && lap1.includes('rincian laba usaha') && lap1.includes('laba bersih') && lap1.includes('pengeluaran operasional'), lap1);
   // Owner catat transfer ke lapak
   await p.click('[data-oj="Transfer ke lapak"]'); await p.fill('#lp-oj', '500000'); await p.click('#lp-ook');
   await p.waitForFunction(() => document.querySelector('#lap') && !document.querySelector('#lp-oj'), null, { timeout: 8000 });
@@ -358,6 +358,12 @@ const srv = http.createServer((req, res) => {
   assert.strictEqual(kam.cell(4, 7).v, 5, 'sisa Kamis tertulis');
   assert.ok((await p.textContent('.lp-sum')).includes('Rp'), 'ringkasan penjualan minggu ini');
   assert.ok(/dipotong kresek/.test(await p.textContent('.lp-sum')), 'ada hitungan setelah dipotong kresek');
+  // Pilih tanggal sendiri: rentang bebas dengan total
+  await p.click('[data-um="bebas"]');
+  await p.fill('#u-dari', '2026-11-30'); await p.fill('#u-sampai', '2026-12-03'); await p.locator('#u-sampai').dispatchEvent('change');
+  await p.waitForFunction(() => document.querySelectorAll('.lp-r:not(.lp-h)').length === 4, null, { timeout: 8000 });
+  assert.ok((await p.textContent('.lp-sum')).includes('30 Nov'), 'judul rentang tanggal');
+  await p.click('[data-um="minggu"]'); await p.waitForFunction(() => document.querySelectorAll('.lp-r:not(.lp-h)').length === 7, null, { timeout: 8000 });
   await p.locator('.lp-sum').screenshot({ path: path.join(__dirname, 'layar-laporan-kresek.png') });
   // Pesanan: mitra pembuat dicari dengan mengetik, bukan menggulir daftar
   await buka(p, '#t-psn'); await p.waitForSelector('#ps-baru', { timeout: 8000 }); await p.click('#ps-baru');

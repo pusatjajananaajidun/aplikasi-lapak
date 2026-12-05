@@ -386,7 +386,7 @@ function formulaStatus_(r) {
 function riwayatMitra_(sesi, req) {
   var o = orang_(String(req.nama || '')).toLowerCase(), dari = String(req.dari || ''), sampai = String(req.sampai || ''), re = /^\d{4}-\d{2}-\d{2}$/;
   if (!o || !re.test(dari) || !re.test(sampai) || dari > sampai) return { ok: false, pesan: 'Pilih mitra dan tanggalnya.' };
-  if ((tgl_(sampai) - tgl_(dari)) / 86400000 > 31) return { ok: false, pesan: 'Maksimal 31 hari sekali buka.' };
+  if ((tgl_(sampai) - tgl_(dari)) / 86400000 > 62) return { ok: false, pesan: 'Maksimal 2 bulan sekali buka.' };
   var buka = [], hari = [], n = BARIS_AKHIR - BARIS_AWAL + 1, ukK = ukuranKresek_(), hgK = hargaKresek_();
   for (var d = tgl_(dari); iso_(d) <= sampai; d.setDate(d.getDate() + 1)) {
     var tgl = tanggal_(sesi, iso_(d)), sh = null;
@@ -1089,14 +1089,16 @@ function laporan_(sesi, hariIni) {
   });
   var ks = sheetKas_(ps);
   ks.k.getDataRange().getValues().forEach(function (r, i) { if (!i || !r[0]) return; var iso = isoSel_(r[0]); if (iso >= mulai && iso <= hariIni) isi(iso).kas = { b1: Number(r[1]) || 0, b2: Number(r[2]) || 0, q: Number(r[3]) || 0, m: Number(r[6]) || 0, tas: r[7] == null || r[7] === '' ? null : Number(r[7]) }; });
-  ks.p.getDataRange().getValues().forEach(function (r, i) { if (!i || !r[0] || !Number(r[2])) return; var iso = isoSel_(r[0]); if (iso < mulai || iso > hariIni) return; var d = isi(iso), j = Number(r[2]), dr = String(r[3]); d.keluar += j; if (dr === 'Uang kas') d.keluarTas += j; else if (dr === 'Packaging') d.keluarPkg += j; else d.keluarLaci += j; });
+  ks.p.getDataRange().getValues().forEach(function (r, i) { if (!i || !r[0] || !Number(r[2])) return; var iso = isoSel_(r[0]); if (iso < mulai || iso > hariIni) return; var d = isi(iso), j = Number(r[2]), dr = String(r[3]); d.keluar += j; if (dr === 'Uang kas') d.keluarTas += j; else if (dr === 'Packaging') d.keluarPkg += j; else d.keluarLaci += j;
+    (d.keluarItem = d.keluarItem || []).push([String(r[1]).slice(0, 60), j, dr]); });
   ks.o.getDataRange().getValues().forEach(function (r, i) { if (!i || !r[0] || !Number(r[2])) return; var iso = isoSel_(r[0]); if (iso < mulai || iso > hariIni) return; var d = isi(iso), j = Number(r[2]);
     if (r[1] === 'Transfer ke lapak') d.trf += j; else if (r[1] === 'Ambil jatah packaging') d.ambilPkg += j; else d.ambil += j; });
   sheetAbsen_(ps).a.getDataRange().getValues().forEach(function (r, i) { if (!i || !r[0] || String(r[2]) !== 'Masuk') return; var iso = isoSel_(r[0]); if (iso >= mulai && iso <= hariIni) isi(iso).gaji += Number(r[3]) || 0; });
   // Pesanan: uang masuk (DP/pelunasan) = penjualan di hari diterima; hak mitra di hari mitranya dibayar (dari laci)
   pesananBaca_(sheetPesanan_(ps)).forEach(function (o) {
     if (o.status === 'Batal') return;
-    o.bayar.forEach(function (b) { if (b.tgl < mulai || b.tgl > hariIni) return; var d = isi(b.tgl); d.psn += b.jumlah; if (b.lewat !== 'Transfer') d.psnKas += b.jumlah; });
+    // psnLain: uang pesanan yang TIDAK masuk setoran harian (cara lama). Pesanan yang masuk setoran sudah dihitung sebagai penjualan jajanan.
+    o.bayar.forEach(function (b) { if (b.tgl < mulai || b.tgl > hariIni) return; var d = isi(b.tgl); d.psn += b.jumlah; if (!o.masuk) d.psnLain = (d.psnLain || 0) + b.jumlah; if (b.lewat !== 'Transfer') d.psnKas += b.jumlah; });
     if (o.masuk) o.masuk.forEach(function (m) {
       if (m.tgl < mulai || m.tgl > hariIni) return;
       var it = o.items.filter(function (x) { return x.mitraNama === m.nama || orang_(x.mitra) === orang_(m.nama); }), harga = it.length ? it[0].harga : 0;
@@ -1554,7 +1556,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '4 Des 2026 (17) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
+var VERSI_SERVER = '5 Des 2026 (18) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';
