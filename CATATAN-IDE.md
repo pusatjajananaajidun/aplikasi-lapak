@@ -55,3 +55,9 @@ Status: **konsep, belum dibangun.** Owner minta konsepnya dimatangkan dulu, lalu
 **Belum dijawab:** kresek setelah pak pertama (beli dari owner atau sendiri), boleh tidak A menjual barang lain di lapak bermerek, harga paket, angka jarak, lama dan ukuran masa coba.
 
 **Urutan kerja:** ~~brand book~~ (selesai, `brand-book.html`) → draf perjanjian (**DITUNDA**: owner mau pikir dulu perlu perjanjian formal atau tidak. Draf v1 18 pasal disimpan di Google Drive owner, judul "[DRAF - DITUNDA] Perjanjian Kerja Sama Cabang Aa Jidun"; sengaja tidak di repo publik) → contoh tampilan aplikasi → bangun.
+
+## Usaha packaging dipisah (distributor) — 7 Des 2026, contoh: contoh-packaging.html
+- Pembeli: mitra (tetap potong setoran / lunas cash) **dan** pembeli luar (warung, catering), per pack atau per dus.
+- Uang: **kas terpisah** (dompet packaging + rekening), tidak campur tas/laci lapak; tidak masuk omset/laba lapak.
+- Pencatat penjualan pembeli luar: semua petugas. Pembeli luar **harus lunas** (cash/transfer/QRIS), tanpa utang.
+- Belum diputuskan: harga pembeli luar vs mitra, rekening tujuan, pemindahan uang potong setoran dari tas ke dompet packaging, belanja stok dari dompet packaging.

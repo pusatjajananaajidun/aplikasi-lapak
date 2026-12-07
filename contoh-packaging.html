@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Contoh Usaha Packaging</title>
+<meta name="theme-color" content="#115E59">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+<style>
+:root{--bg:#F5F5F4;--card:#fff;--soft:#F0EFEE;--ink:#1C1917;--muted:#57534E;--line:#E7E5E4;--pri:#0F766E;--pri2:#115E59;--psoft:#E6F2F0;--ok:#15803D;--oks:#EAF6EE;--neg:#B45309;--negs:#FEF3E2}
+@media (prefers-color-scheme:dark){:root{--bg:#161413;--card:#211E1C;--soft:#2A2624;--ink:#F5F5F4;--muted:#A8A29E;--line:#36312E;--pri:#5EC4B6;--pri2:#134E48;--psoft:#16302C;--ok:#86D6A3;--oks:#15291D;--neg:#F0B054;--negs:#33270F}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+.note{background:var(--negs);font-size:13.5px;padding:10px 16px;text-align:center}
+.tabs{display:flex;gap:6px;max-width:480px;margin:12px auto 0;padding:0 16px}
+.tabs button{flex:1;font:inherit;font-size:13.5px;font-weight:700;min-height:44px;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:12px;cursor:pointer}
+.tabs button.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
+main{max-width:480px;margin:0 auto;padding:12px 16px 50px}
+.hdr{background:var(--pri2);color:#fff;border-radius:16px;padding:12px 14px}
+.hdr b{font-size:17px;display:block}.hdr small{opacity:.85;font-size:13px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
+.seg button{font:inherit;font-weight:700;font-size:14px;min-height:44px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;cursor:pointer}
+.seg button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+@media (prefers-color-scheme:dark){.seg button.on{color:#0B1F1D}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+.card > b{display:flex;justify-content:space-between;align-items:baseline;font-size:15.5px;margin-bottom:8px}
+.card > b small{font-weight:600;color:var(--muted);font-size:12.5px}
+.hint{color:var(--muted);font-size:13px;margin:0}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13.5px;font-weight:600;margin-top:10px}
+input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+input:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px var(--psoft)}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.it:first-of-type{border-top:0}
+.it small{display:block;color:var(--muted);font-size:12.5px}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px;cursor:pointer}
+.step span{min-width:26px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
+.unit{display:flex;gap:4px;margin-top:4px}
+.unit button{font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:99px;padding:3px 10px;cursor:pointer}
+.unit button.on{border-color:var(--pri);background:var(--psoft);color:var(--pri)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chips button{font:inherit;font-size:14px;font-weight:600;min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:0 14px;cursor:pointer}
+.chips button.on{border-color:var(--pri);background:var(--psoft);color:var(--pri);font-weight:700}
+.tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+.tot b{font-size:22px;font-variant-numeric:tabular-nums}
+.btn{display:block;width:100%;font:inherit;font-weight:700;font-size:15.5px;border:0;border-radius:12px;min-height:50px;background:var(--pri);color:#fff;cursor:pointer;margin-top:12px}
+@media (prefers-color-scheme:dark){.btn{color:#0B1F1D}}
+.btn.ghost{background:var(--card);color:var(--pri);border:1.5px solid var(--pri)}
+.r{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.r:first-of-type{border-top:0}
+.r small{display:block;color:var(--muted);font-size:12.5px}
+.r .n{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.r.sum{font-weight:800;font-size:15px;border-top:1.5px solid var(--ink)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:var(--soft);border-radius:12px;padding:10px 12px}
+.tile small{display:block;color:var(--muted);font-size:12px;font-weight:600}
+.tile b{font-size:19px;font-variant-numeric:tabular-nums}
+.tile.big{grid-column:1/-1;background:var(--pri2);color:#fff}.tile.big small{color:#fff;opacity:.85}.tile.big b{font-size:26px}
+.tag{font-size:11.5px;font-weight:700;border-radius:99px;padding:2px 8px;white-space:nowrap;align-self:flex-start}
+.tag.low{background:var(--negs);color:var(--neg)}.tag.ok{background:var(--oks);color:var(--ok)}
+.q{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:14px;margin-top:12px}
+.q b{display:block;margin-bottom:4px}
+.q ol{margin:0;padding-left:18px}.q li{margin:5px 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="note"><b>Contoh tampilan</b>, belum tersambung ke aplikasi. Angka-angkanya cuma contoh.</div>
+<div class="tabs"><button type="button" data-t="k" class="on">HP petugas</button><button type="button" data-t="o">HP owner</button></div>
+<main>
+
+<!-- ========== PETUGAS ========== -->
+<section id="v-k">
+  <div class="hdr"><b>Packaging</b><small>Lainnya → Packaging · Senin 7 Des</small></div>
+  <div class="seg"><button type="button" data-p="m">Ke mitra</button><button type="button" data-p="l" class="on">Pembeli luar</button></div>
+
+  <div id="p-m" hidden>
+    <div class="card"><b>Ke mitra <small>tetap seperti sekarang</small></b>
+      <p class="hint">Pilih mitra, pilih barang, lalu pilih cara bayar: Potong hari ini, Potong setoran besok, atau Lunas cash. Uangnya otomatis dihitung sebagai milik usaha packaging.</p>
+    </div>
+  </div>
+
+  <div id="p-l">
+    <div class="card"><b>Pembeli <small>boleh dikosongkan</small></b>
+      <label class="f">Nama / toko<input placeholder="mis. Warung Bu Enok"></label>
+      <label class="f">No. WA<input inputmode="tel" placeholder="08…"></label>
+    </div>
+
+    <div class="card"><b>Barang <small>harga pembeli luar</small></b>
+      <div class="it" data-h="15500" data-d="290000"><span><b>Thinwall 500 ml</b><small class="hp">Rp 15.500 / pack · stok 14 pack</small><span class="unit"><button type="button" class="on" data-u="p">Pack</button><button type="button" data-u="d">Dus (20 pack)</button></span></span><span class="step"><button type="button" data-s="-1">−</button><span>0</span><button type="button" data-s="1">+</button></span></div>
+      <div class="it" data-h="27000" data-d="510000"><span><b>Rectangle 650 ml</b><small class="hp">Rp 27.000 / pack · stok 6 pack</small><span class="unit"><button type="button" class="on" data-u="p">Pack</button><button type="button" data-u="d">Dus (20 pack)</button></span></span><span class="step"><button type="button" data-s="-1">−</button><span>0</span><button type="button" data-s="1">+</button></span></div>
+      <div class="it" data-h="16500" data-d="315000"><span><b>Bowl 400 ml</b><small class="hp">Rp 16.500 / pack · stok 20 pack</small><span class="unit"><button type="button" class="on" data-u="p">Pack</button><button type="button" data-u="d">Dus (20 pack)</button></span></span><span class="step"><button type="button" data-s="-1">−</button><span>0</span><button type="button" data-s="1">+</button></span></div>
+      <div class="it" data-h="12000" data-d="225000"><span><b>Mika bento</b><small class="hp">Rp 12.000 / pack · stok 3 pack</small><span class="unit"><button type="button" class="on" data-u="p">Pack</button><button type="button" data-u="d">Dus (20 pack)</button></span></span><span class="step"><button type="button" data-s="-1">−</button><span>0</span><button type="button" data-s="1">+</button></span></div>
+    </div>
+
+    <div class="card"><b>Bayar <small>harus lunas</small></b>
+      <div class="chips"><button type="button" class="on">Cash</button><button type="button">Transfer</button><button type="button">QRIS</button></div>
+      <p class="hint" style="margin-top:8px">Uang cash masuk <b>dompet packaging</b>, jangan dicampur ke laci atau tas lapak.</p>
+      <div class="tot"><span>Total</span><b id="tot">Rp 0</b></div>
+      <button type="button" class="btn" id="simpan">Simpan &amp; lunas</button>
+      <button type="button" class="btn ghost" id="salin">Salin nota untuk WA</button>
+    </div>
+
+    <div class="card"><b>Hari ini <small>pembeli luar</small></b>
+      <div class="r"><span><b>Warung Bu Enok</b><small>2 pack Thinwall 500 · Cash · 08.40</small></span><span class="n">Rp 31.000</span></div>
+      <div class="r"><span><b>Teh Rina (catering)</b><small>1 dus Rectangle 650 · Transfer · 10.15</small></span><span class="n">Rp 510.000</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== OWNER ========== -->
+<section id="v-o" hidden>
+  <div class="hdr"><b>Usaha Packaging</b><small>Laporan → Packaging · terpisah dari lapak</small></div>
+  <div class="seg"><button type="button" class="on">Minggu ini</button><button type="button">Bulan ini</button></div>
+
+  <div class="card"><b>Uang packaging <small>posisi sekarang</small></b>
+    <div class="tiles">
+      <div class="tile big"><small>Total uang packaging</small><b>Rp 1.284.000</b></div>
+      <div class="tile"><small>Dompet packaging (cash)</small><b>Rp 386.000</b></div>
+      <div class="tile"><small>Masuk rekening</small><b>Rp 510.000</b></div>
+      <div class="tile" style="grid-column:1/-1"><small>Masih di tas lapak (dari potong setoran mitra)</small><b>Rp 388.000</b></div>
+    </div>
+    <button type="button" class="btn ghost">Pindahkan Rp 388.000 dari tas lapak ke dompet packaging</button>
+  </div>
+
+  <div class="card"><b>Untung minggu ini</b>
+    <div class="r"><span>Jual ke mitra<small>potong setoran / lunas cash</small></span><span class="n">Rp 412.000</span></div>
+    <div class="r"><span>Jual ke pembeli luar<small>6 pembeli</small></span><span class="n">Rp 872.000</span></div>
+    <div class="r"><span>Modal barang yang terjual</span><span class="n">− Rp 1.098.000</span></div>
+    <div class="r sum"><span>Untung kotor</span><span class="n">Rp 186.000</span></div>
+    <p class="hint" style="margin-top:6px">Tidak masuk ke omset dan laba lapak.</p>
+  </div>
+
+  <div class="card"><b>Stok <small>pack · dus</small></b>
+    <div class="r"><span><b>Thinwall 500 ml</b><small>14 pack (0 dus + 14)</small></span><span class="tag ok">aman</span></div>
+    <div class="r"><span><b>Bowl 400 ml</b><small>20 pack (1 dus)</small></span><span class="tag ok">aman</span></div>
+    <div class="r"><span><b>Rectangle 650 ml</b><small>6 pack</small></span><span class="tag low">tinggal sedikit</span></div>
+    <div class="r"><span><b>Mika bento</b><small>3 pack</small></span><span class="tag low">tinggal sedikit</span></div>
+  </div>
+
+  <div class="card"><b>Pembeli luar terbanyak</b>
+    <div class="r"><span>Teh Rina (catering)<small>2× beli</small></span><span class="n">Rp 620.000</span></div>
+    <div class="r"><span>Warung Bu Enok<small>3× beli</small></span><span class="n">Rp 93.000</span></div>
+  </div>
+
+  <div class="q"><b>Perlu keputusanmu</b>
+    <ol>
+      <li><b>Harga pembeli luar</b>: sama dengan harga ke mitra, atau beda (misalnya mitra lebih murah)?</li>
+      <li><b>Transfer & QRIS</b> pembeli luar masuk ke rekening yang sama dengan lapak (BCA), atau rekening lain?</li>
+      <li>Jual ke mitra dengan <b>potong setoran</b>: uangnya otomatis "milik packaging" dan dipindah dari tas lapak ke dompet packaging seminggu sekali (Jumat). Setuju?</li>
+      <li>Belanja stok packaging dibayar dari <b>dompet packaging</b>, bukan dari tas lapak lagi. Setuju?</li>
+    </ol>
+  </div>
+</section>
+</main>
+<script>
+(function () {
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function rp(n) { return "Rp " + n.toLocaleString("id-ID"); }
+  function toast(t) { var d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 1800); }
+  function on(group, b) { $$("button", group).forEach(function (x) { x.classList.toggle("on", x === b); }); }
+  $$("[data-t]").forEach(function (b) { b.onclick = function () { on(b.parentNode, b); document.getElementById("v-k").hidden = b.dataset.t !== "k"; document.getElementById("v-o").hidden = b.dataset.t !== "o"; }; });
+  $$("[data-p]").forEach(function (b) { b.onclick = function () { on(b.parentNode, b); document.getElementById("p-m").hidden = b.dataset.p !== "m"; document.getElementById("p-l").hidden = b.dataset.p !== "l"; }; });
+  $$(".chips,.seg").forEach(function (g) { if (g.querySelector("[data-p],[data-t]")) return; $$("button", g).forEach(function (b) { b.onclick = function () { on(g, b); }; }); });
+  function hitung() {
+    var t = 0;
+    $$(".it").forEach(function (it) { var n = +it.querySelector(".step span").textContent, d = it.querySelector("[data-u=d]").classList.contains("on"); t += n * (d ? +it.dataset.d : +it.dataset.h); });
+    document.getElementById("tot").textContent = rp(t);
+  }
+  $$(".it").forEach(function (it) {
+    $$("[data-s]", it).forEach(function (b) { b.onclick = function () { var s = it.querySelector(".step span"); s.textContent = Math.max(0, +s.textContent + +b.dataset.s); hitung(); }; });
+    $$("[data-u]", it).forEach(function (b) { b.onclick = function () { on(b.parentNode, b); var d = b.dataset.u === "d"; it.querySelector(".hp").textContent = rp(d ? +it.dataset.d : +it.dataset.h) + (d ? " / dus" : " / pack") + it.querySelector(".hp").textContent.replace(/^[^·]*/, " "); hitung(); }; });
+  });
+  document.getElementById("simpan").onclick = function () { toast("Contoh: tersimpan, lunas"); };
+  document.getElementById("salin").onclick = function () { toast("Contoh: nota tersalin"); };
+})();
+</script>
+</body>
+</html>
