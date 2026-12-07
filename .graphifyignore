@@ -1,0 +1,8 @@
+.claude/
+skill-tersimpan/
+brand/
+*.png
+*.svg
+*.jpg
+CLAUDE.md
+test/*.png
