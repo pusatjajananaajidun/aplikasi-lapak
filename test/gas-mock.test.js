@@ -708,3 +708,22 @@ console.log('Uji menu Kelola lulus');
   sn34(new Date(2026, 11, 4, 12, 0));
   console.log('Uji pesanan masuk setoran harian lulus');
 }
+
+// 35. File minggu baru: harga terkunci yang ikut tersalin dari minggu lalu dikembalikan ke rumus, sekali saja per file
+{
+  const { ctx: c35, lap: l35, setNow: sn35 } = require('./gas-mock');
+  sn35(new Date(2026, 11, 4, 12, 0));
+  const props = c35.PropertiesService.getScriptProperties(); props.deleteProperty('pulih:LAP');
+  const sab = l35.getSheetByName('Sabtu (28 Nov)');
+  [3, 4, 5].forEach(c => { sab.cell(4, c).f = '=RUMUS' + c; });          // baris normal: rumus
+  sab.cell(5, 3).f = null; sab.cell(5, 3).v = 'Small'; sab.cell(5, 4).f = null; sab.cell(5, 4).v = 4000; sab.cell(5, 5).f = '=RUMUS5';
+  const O = post({ aksi: 'login', pin: '123456' });
+  post({ aksi: 'hari', token: O.token });
+  assert.strictEqual(sab.cell(5, 3).f, '=RUMUS3', 'ukuran terkunci dikembalikan ke rumus');
+  assert.strictEqual(sab.cell(5, 4).f, '=RUMUS4', 'harga terkunci dikembalikan ke rumus');
+  sab.cell(5, 4).f = null; sab.cell(5, 4).v = 4000;                      // kunci sah di tengah minggu (sesudah pemulihan)
+  post({ aksi: 'hari', token: O.token });
+  assert.strictEqual(sab.cell(5, 4).f, null, 'tidak dipulihkan dua kali (kunci sah tetap)');
+  [3, 4, 5].forEach(c => { sab.cell(4, c).f = null; sab.cell(5, c).f = null; });
+  console.log('Uji pulihkan harga minggu baru lulus');
+}

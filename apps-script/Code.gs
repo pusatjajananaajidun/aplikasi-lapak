@@ -295,8 +295,28 @@ function pkgLog_(ss) {
 
 /* ---------- Baca hari ---------- */
 
+// File minggu baru dibuat dengan menyalin file minggu lalu, jadi harga yang dulu "dikunci" (nilai, bukan rumus) ikut tersalin
+// ke baris yang sekarang milik mitra lain. Sekali saja per file, waktu pertama dibuka di minggunya sendiri (sebelum ada
+// perubahan ukuran/harga minggu itu), semua kolom Ukuran/Setor/Jual di sheet harian dikembalikan ke rumus.
+function pulihHargaMingguBaru_(ss) {
+  var props = PropertiesService.getScriptProperties(), key = 'pulih:' + ss.getId();
+  if (props.getProperty(key)) return 0;
+  var n = BARIS_AKHIR - BARIS_AWAL + 1, dipulihkan = 0;
+  ss.getSheets().forEach(function (sh) {
+    if (!POLA_HARI.test(sh.getName())) return;
+    var rg = sh.getRange(BARIS_AWAL, 3, n, 3), f = rg.getFormulasR1C1(), contoh = null;
+    for (var i = 0; i < n && !contoh; i++) if (f[i][0] && f[i][1] && f[i][2]) contoh = f[i];
+    if (!contoh) return;
+    for (var j = 0; j < n; j++) for (var c = 0; c < 3; c++) if (!f[j][c]) { sh.getRange(BARIS_AWAL + j, 3 + c).setFormulaR1C1(contoh[c]); dipulihkan++; }
+  });
+  props.setProperty(key, new Date().toISOString());
+  if (dipulihkan) catatLog_({ nama: 'Sistem' }, '', '-', 'pulihkan rumus harga', ss.getName(), dipulihkan + ' sel');
+  return dipulihkan;
+}
+
 function hari_(sesi, iso) {
   var tgl = tanggal_(sesi, iso), b = bukaSheet_(tgl), sh = b.sh;
+  if (tgl.iso === tgl.hariIni) pulihHargaMingguBaru_(b.ss);
   var kresek = kresekAktif_(tgl), kr = null;
   pasangPackaging_(b.ss);
   if (kresek) { pasangKolomKresek_(sh); kr = kresekCepat_(b.ss, sh); }
@@ -1556,7 +1576,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '5 Des 2026 (18) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
+var VERSI_SERVER = '7 Des 2026 (19) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';
