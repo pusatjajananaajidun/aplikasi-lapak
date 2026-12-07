@@ -11,7 +11,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
-  var VERSI_APP = "61 (7 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "62 (7 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek sama dengan Apps Script: < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -1038,7 +1038,6 @@
     var m = (S.data.mitra || []).filter(function (x) { return x.nama.replace(/\s*\(.*\)\s*$/, "").trim() === mitra || x.nama === mitra; })[0];
     return m ? m.harga : 0;
   }
-  function waMitra(mitra) { var m = PR.data && PR.data.mitra.filter(function (x) { return x.nama === mitra; })[0]; return m ? linkWa(m.wa) : ""; }
   // Pesan WA pribadi waktu mengirim link laporan ke mitra (dipakai di Kelola → Mitra dan Link)
   function pesanLink(nama, link) {
     return "Halo " + nama + ", punten 🙏\n\nMulai sekarang laporan titipan di *Pusat Jajanan Aa Jidun* bisa dicek sendiri dari HP:\n" + link +
@@ -1053,7 +1052,9 @@
     var mnt = /^\d{1,2}:\d{2}/.test(o.jam || "") ? +o.jam.split(":")[0] * 60 + +o.jam.split(":")[1] - 60 : -1;
     var jamTeks = function (m) { var j = Math.floor(m / 60); return ("0" + j).slice(-2) + "." + ("0" + m % 60).slice(-2) + " (" + (j < 11 ? "pagi" : j < 15 ? "siang" : j < 18 ? "sore" : "malam") + ")"; };
     var antar = mnt > 300 ? "paling lambat jam " + jamTeks(mnt) : "bareng setoran pagi jam 05.00";
-    return "Halo " + m + ", punten 🙏\nAda pesanan dari *Pusat Jajanan Aa Jidun*:\n\n" +
+    var hi = PS.data && PS.data.hariIni, kapan = o.tgl === hi ? "hari ini" : o.tgl === geserHari(hi || o.tgl, 1) ? "besok" : "tanggal " + tglPanjang(o.tgl);
+    var sapa = /^(bu|ibu|pa|pak|teh|aa|a|mas|mbak|kak|om|neng|kang|mang|bi|ceu)\b/i.test(m) ? m : "Kak " + m;
+    return "Halo " + sapa + ", punten 🙏\n" + kapan.charAt(0).toUpperCase() + kapan.slice(1) + " ada pesanan ya dari *Pusat Jajanan Aa Jidun*:\n\n" +
       it.map(function (x) { return "• " + x.produk + " × " + x.qty; }).join("\n") +
       "\n\nUntuk: " + tglPanjang(o.tgl) + (o.jam ? ", diambil pembeli jam " + o.jam : "") +
       "\nMohon diantar ke lapak " + antar + ", dipisah dan ditulis *Pesanan " + o.nama + "*." +
@@ -1184,7 +1185,6 @@
     L.forEach(function (o) {
       var dibayar = o.bayar.reduce(function (a, b) { return a + b.jumlah; }, 0), sisa = o.total - dibayar, hak = o.items.reduce(function (a, x) { return a + x.qty * x.setor; }, 0);
       var mitras = []; o.items.forEach(function (x) { if (x.mitra && mitras.indexOf(x.mitra) < 0) mitras.push(x.mitra); });
-      var waP = waTeks(linkWa(o.wa), pesanPesanan(o));
       var telat = o.tgl < hi && f !== "s";
       h += '<div class="m ps-card"><div class="mh"><span><b>' + esc(o.nama) + '</b><small class="hint uk">' + (telat ? "⚠ lewat · " : "") + 'Diambil ' + tglPanjang(o.tgl) + (o.jam ? " " + esc(o.jam) : "") + '</small>' + (o.oleh === "Form web" ? '<small class="hint uk"><b>dari form web</b></small>' : '') + '</span><span class="st-ps ' + ST_PS[o.status] + '">' + esc(o.status === "Siap" ? "Siap diambil" : o.status === "Dikonfirmasi" ? "Dikonfirmasi mitra" : o.status) + '</span></div><div class="calc">' +
         o.items.map(function (x) { return '<div class="r"><span>' + esc(x.produk) + ' × ' + x.qty + (x.mitra ? '<small class="hint"> · ' + esc(x.mitra) + '</small>' : '') + '</span><span>' + rp(x.qty * x.harga) + '</span></div>'; }).join("") +
@@ -1206,10 +1206,10 @@
           '<div class="who-k">' + ["Cash", "QRIS", "Transfer"].map(function (x) { return '<button type="button" data-lw="' + x + '" class="' + (PS.lewat === x ? "on" : "") + '">' + x + '</button>'; }).join("") + '</div>' +
           '<div class="acts" style="margin-top:6px"><button type="button" class="pay" data-dok="' + o.id + '">Simpan DP</button><button type="button" class="hold" id="ps-dbatal">Batal</button></div></div>';
       }
-      h += '<div class="ps-act"><button type="button" class="btn-s" data-nt="' + o.id + '">Nota</button>' + (waP ? '<a class="wa-btn" href="' + waP + '" target="_blank" rel="noopener">WA pemesan</a>' : '') +
+      h += '<div class="ps-act"><button type="button" class="btn-s" data-nt="' + o.id + '">Nota</button>' + ('<button type="button" class="wa-btn" data-cm="' + encodeURIComponent(pesanPesanan(o)) + '" data-ke="pemesan">Salin pesan pemesan</button>') +
         (o.status !== "Diambil" && o.status !== "Batal" && sisa > 0 && PS.konf !== o.id ? '<button type="button" class="btn-s next-ps" data-kf="' + o.id + '">' + (dibayar ? "Pesan minta pelunasan" : "Pesan konfirmasi + minta bayar") + '</button>' : '') +
         (o.status !== "Batal" && sisa > 0 && PS.dpId !== o.id && PS.lunas !== o.id ? '<button type="button" class="btn-s" data-dp="' + o.id + '">' + (dibayar ? "+ Bayar lagi" : "+ Catat bayar") + '</button>' : '') +
-        mitras.map(function (m) { var u = waTeks(waMitra(m), pesanMitra(o, m)); return u ? '<a class="wa-btn" href="' + u + '" target="_blank" rel="noopener">WA ' + esc(m) + '</a>' : ''; }).join("") +
+        (o.status !== "Diambil" && o.status !== "Batal" ? mitras.map(function (m) { return '<button type="button" class="wa-btn" data-cm="' + encodeURIComponent(pesanMitra(o, m)) + '" data-ke="' + esc(m) + '">Salin pesan ke ' + esc(m) + '</button>'; }).join("") : "") +
         (NEXT_PS[o.status] && PS.lunas !== o.id ? '<button type="button" class="btn-s next-ps" data-nx="' + o.id + '">→ ' + (NEXT_PS[o.status] === "Siap" ? "Siap diambil" : NEXT_PS[o.status] === "Dikonfirmasi" ? "Dikonfirmasi mitra" : "Diambil") + '</button>' : '') +
         (o.masuk ? '<span class="hint">✓ Masuk setoran harian: ' + o.masuk.map(function (m) { return esc(m.nama) + " +" + m.qty; }).join(", ") + ' (dibayar lewat menu Sisa)</span>' : '') +
         (o.status === "Diambil" && hak && !o.mitraBayar && !o.masuk ? '<button type="button" class="btn-s next-ps" data-mb="' + o.id + '">Mitra sudah dibayar ' + rp(hak) + '</button>' : '') +
@@ -1218,6 +1218,10 @@
     });
     box.innerHTML = h;
     var byId = function (id) { return PS.data.pesanan.filter(function (o) { return o.id === id; })[0]; };
+    box.querySelectorAll("[data-cm]").forEach(function (b) { b.onclick = function () {
+      var t = decodeURIComponent(b.dataset.cm), ke = b.dataset.ke;
+      if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast("Pesan tersalin. Tempel di chat WA " + ke + "."); }, function () { toast("Gagal menyalin."); }); else toast("Gagal menyalin.");
+    }; });
     box.querySelectorAll("[data-pf2]").forEach(function (b) { b.onclick = function () { PS.f = b.dataset.pf2; PS.fPilih = true; render(); }; });
     box.querySelector("#ps-link").onclick = function () {
       var t = "Halo Kak, terima kasih sudah menghubungi Pusat Jajanan Aa Jidun 🙏\nUntuk pesan, boleh isi form ini ya, cuma 1 menit:\n" + location.origin + location.pathname.replace(/[^/]*$/, "") + "pesan.html\n\nSetelah form masuk, kami cek dulu ke pembuatnya, lalu kabari lewat WhatsApp.";

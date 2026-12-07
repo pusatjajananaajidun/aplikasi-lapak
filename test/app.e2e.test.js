@@ -188,6 +188,11 @@ const srv = http.createServer((req, res) => {
   assert.ok(konf.includes('Halo Bu Ani,') && konf.includes('DP dulu *Rp 60.000*') && konf.includes('Sisanya Rp 65.000') && konf.includes('Sudah dibayar Rp 75.000'), konf);
   await p.locator('.ps-card').first().screenshot({ path: path.join(__dirname, 'layar-konfirmasi.png') });
   await p.click('#kf-tutup');
+  // Pesan ke mitra: tombol salin (tanpa perlu no WA), menyebut hari ini/besok
+  const salinM = p.locator('.ps-card').first().locator('[data-cm][data-ke]:not([data-ke="pemesan"])').first();
+  const tm = decodeURIComponent(await salinM.getAttribute('data-cm'));
+  assert.ok(/^Halo .+, punten/.test(tm) && /(Hari ini|Besok|Tanggal .+) ada pesanan ya/.test(tm) && tm.includes('× 20'), tm);
+  assert.ok(await p.locator('.ps-card').first().locator('[data-ke="pemesan"]').count() === 1, 'tombol salin pesan pemesan');
   const psSh = portal.getSheetByName('Pesanan').getDataRange().getValues().find(r => r[2] === 'Bu Ani');
   assert.ok(psSh && psSh[7] === 200000 && psSh[8] === 'Baru', 'pesanan tersimpan: ' + JSON.stringify(psSh));
   assert.ok(portal.getSheetByName('Bayar Pesanan').getDataRange().getValues().some(r => r[2] === 75000 && r[4] === 'DP'), 'DP tercatat');
