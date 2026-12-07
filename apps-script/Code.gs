@@ -220,6 +220,9 @@ function rumusTagihan_(r) { return '=K' + r + '+L' + r + '-N(R' + r + ')-N(T' + 
 
 var PKG_KOLOM = 'Packaging (potong besok)', PKG_HARI = 'Packaging (potong hari ini)';
 var PKG_STATUS = { hari: 'Potong Hari Ini', potong: 'Potong Setoran', cash: 'Lunas Cash' };
+// Pembeli luar (usaha packaging/distributor): harus lunas, uang cash masuk dompet packaging (bukan tas lapak)
+var PKG_LUAR = { Cash: 'Luar Cash', Transfer: 'Luar Transfer', QRIS: 'Luar QRIS' };
+var DOMPET_MULAI = '2026-12-07';   // dompet packaging mulai dihitung dari 0 di tanggal ini (sampai ada hitungan fisik)
 var LOG_AWAL = 25, LOG_AKHIR = 224;
 
 // Di semua sheet harian:
@@ -288,9 +291,17 @@ function pkgLog_(ss) {
     if (!r[0] || typeof r[0].getTime !== 'function' || !String(r[2]).trim()) return;
     var iso = iso_(r[0]), pack = Number(r[3]) || 0;
     (out[iso] = out[iso] || []).push({ baris: LOG_AWAL + i, nama: String(r[1]).trim(), barang: String(r[2]).trim(), pack: pack,
-      total: Number(r[5]) || pack * (harga[String(r[2]).trim()] || 0), cara: String(r[7]) === PKG_STATUS.potong ? 'potong' : String(r[7]) === PKG_STATUS.hari ? 'hari' : 'cash', id: String(r[8] || '') });
+      total: Number(r[5]) || pack * (harga[String(r[2]).trim()] || 0), cara: caraPkg_(String(r[7])), id: String(r[8] || '') });
   });
   return out;
+}
+
+function caraPkg_(st) {
+  if (st === PKG_STATUS.potong) return 'potong';
+  if (st === PKG_STATUS.hari) return 'hari';
+  if (st === PKG_LUAR.Cash) return 'luarCash';
+  if (st === PKG_LUAR.Transfer || st === PKG_LUAR.QRIS) return 'luarBank';
+  return 'cash';
 }
 
 /* ---------- Baca hari ---------- */
@@ -474,7 +485,7 @@ function simpan_(sesi, ops) {
     ops.forEach(function (op) {
       if (op.id && cache.get('op:' + op.id)) { hasil.push({ id: op.id, ok: true, dobel: true }); return; }
       var tgl = tanggal_(sesi, op.tanggal), b = bukaSheet_(tgl), sh = b.sh, r = Number(op.row);
-      if (op.jenis === 'stokMasuk' || op.jenis === 'hapusPackaging' || op.jenis === 'opname') {
+      if (op.jenis === 'stokMasuk' || op.jenis === 'hapusPackaging' || op.jenis === 'opname' || op.jenis === 'pkgLuar') {
         var hp = simpanPackagingLain_(sesi, op, tgl, b);
         if (hp.ok && op.id) cache.put('op:' + op.id, '1', 21600);
         if (hp.log) log.push([new Date(), sesi.nama, tgl.iso].concat(hp.log));
@@ -551,6 +562,19 @@ function simpanPackagingLain_(sesi, op, tgl, b) {
     var terjual = Number(ps.getRange('G' + b2.baris).getValue()) || 0, c2 = ps.getRange('C' + b2.baris), lama2 = c2.getValue();
     c2.setValue(sisa + terjual);
     return { ok: true, log: [b2.nama, 'hitung stok', 'sisa ' + b2.sisa, 'sisa ' + sisa] };
+  }
+  if (op.jenis === 'pkgLuar') {
+    // Jual ke pembeli luar: satu baris Tabel 2 per barang, nama "Luar: ..." supaya tidak pernah cocok dengan baris mitra
+    var bl = pkgBarang_(b.ss).filter(function (x) { return x.nama === op.barang; })[0], pk = Math.floor(Number(op.pack) || 0);
+    if (!bl || pk < 1 || pk > 2000 || !PKG_LUAR[op.lewat]) return { ok: false, pesan: 'Data penjualan packaging tidak valid.' };
+    pasangPackaging_(b.ss);
+    var lg = ps.getRange(LOG_AWAL, 2, LOG_AKHIR - LOG_AWAL + 1, 2).getValues(), bar = 0;
+    for (var q = 0; q < lg.length; q++) { if (!String(lg[q][0]).trim() && !String(lg[q][1]).trim()) { bar = LOG_AWAL + q; break; } }
+    if (!bar) return { ok: false, pesan: 'Tabel packaging minggu ini penuh. Kabari Aa.' };
+    var pembeli = 'Luar: ' + (String(op.pembeli || '').replace(/\s+/g, ' ').trim().slice(0, 40) || 'Umum');
+    ps.getRange('A' + bar + ':D' + bar).setValues([[tgl.d, pembeli, bl.nama, pk]]);
+    ps.getRange('H' + bar + ':I' + bar).setValues([[PKG_LUAR[op.lewat], op.id || '']]);
+    return { ok: true, log: [pembeli, 'packaging luar', '', bl.nama + ' ' + pk + ' pack (' + PKG_LUAR[op.lewat] + ')'] };
   }
   // hapusPackaging: batalkan catatan packaging hari itu (dicari lewat id catatan aslinya)
   var hari = pkgLog_(b.ss)[tgl.iso] || [], x = hari.filter(function (e) { return e.id && e.id === String(op.ref); })[0];
@@ -1043,7 +1067,7 @@ function tugasSet_(sesi, req) {
 }
 
 // Uang dari: 'Laci kasir' (dari laci), 'Uang kas' (dari tas), 'Packaging' (dari tas, untuk beli stok packaging: mengurangi jatah packaging)
-var DARI_KELUAR = ['Laci kasir', 'Uang kas', 'Packaging'];
+var DARI_KELUAR = ['Laci kasir', 'Uang kas', 'Packaging', 'Dompet packaging'];
 function kasData_(sesi, iso) {
   var tgl = tanggal_(sesi, iso), sh = sheetKas_(SpreadsheetApp.openById(PORTAL_ID)), kas = null, keluar = [];
   sh.k.getDataRange().getValues().forEach(function (r, i) { if (i && r[0] && isoSel_(r[0]) === tgl.iso) kas = { c1: r[1] === '' ? null : Number(r[1]), c2: r[2] === '' ? null : Number(r[2]), q: r[3] === '' ? null : Number(r[3]), m: r[6] == null || r[6] === '' ? null : Number(r[6]), tas: r[7] == null || r[7] === '' ? null : Number(r[7]), oleh: String(r[4] || '') }; });
@@ -1077,10 +1101,10 @@ function kasSimpan_(sesi, req) {
 }
 
 // Owner: uang masuk/keluar tas lapak dari/ke rekening atau dompet owner
-var JENIS_OWNER = ['Transfer ke lapak', 'Ambil dari lapak', 'Ambil jatah packaging'];
+var JENIS_OWNER = ['Transfer ke lapak', 'Ambil dari lapak', 'Ambil jatah packaging', 'Hitung dompet packaging'];
 function kasOwner_(sesi, req, ps, hariIni) {
   var sh = sheetKas_(ps), j = Math.floor(Number(req.jumlah) || 0);
-  if (JENIS_OWNER.indexOf(req.jenis) < 0 || j <= 0 || j > 100000000) return { ok: false, pesan: 'Isi jenis dan jumlahnya.' };
+  if (JENIS_OWNER.indexOf(req.jenis) < 0 || j < 0 || (j === 0 && req.jenis !== 'Hitung dompet packaging') || j > 100000000) return { ok: false, pesan: 'Isi jenis dan jumlahnya.' };
   sh.o.appendRow([tgl_(hariIni), req.jenis, j, String(req.catatan || '').slice(0, 120), sesi.nama, new Date()]);
   return { ok: true };
 }
@@ -1094,7 +1118,7 @@ function laporan_(sesi, hariIni) {
   b.ss.getSheetByName('Master Supplier').getRange(BARIS_AWAL, 8, 17, 3).getValues().forEach(function (r) { if (String(r[0]).trim()) jualUk[String(r[0]).trim()] = Number(r[2]) || 0; });
   var sp = b.ss.getSheetByName('Stok Packaging');
   if (sp) sp.getRange(3, 1, 8, 4).getValues().forEach(function (r) { if (String(r[0]).trim()) hpp[String(r[0]).trim()] = Number(r[3]) || 0; });
-  var hari = {}, isi = function (iso) { return hari[iso] || (hari[iso] = { jual: 0, hak: 0, laku: 0, pkgJual: 0, pkgModal: 0, pkgCash: 0, bayarCash: 0, keluar: 0, keluarLaci: 0, gaji: 0, psn: 0, psnKas: 0, keluarTas: 0, keluarPkg: 0, trf: 0, ambil: 0, ambilPkg: 0, kas: null, top: {} }); };
+  var hari = {}, isi = function (iso) { return hari[iso] || (hari[iso] = { jual: 0, hak: 0, laku: 0, pkgJual: 0, pkgModal: 0, pkgCash: 0, pkgLuar: 0, pkgLuarCash: 0, pkgLuarBank: 0, keluarDompet: 0, dompetHitung: null, bayarCash: 0, keluar: 0, keluarLaci: 0, gaji: 0, psn: 0, psnKas: 0, keluarTas: 0, keluarPkg: 0, trf: 0, ambil: 0, ambilPkg: 0, kas: null, top: {} }); };
   Object.keys(semua).forEach(function (iso) {
     if (iso < mulai || iso > hariIni) return;
     var h = semua[iso], d = isi(iso);
@@ -1105,14 +1129,16 @@ function laporan_(sesi, hariIni) {
       if (r[4] === 'Lunas Cash') d.bayarCash += r[8] || r[9] || 0;
       var tp = d.top[o] || (d.top[o] = [0, 0]); tp[0] += r[2]; tp[1] += jual;
     });
-    Object.keys(h.pkg || {}).forEach(function (n) { h.pkg[n].forEach(function (e) { d.pkgJual += e[2]; d.pkgModal += e[1] * (hpp[e[0]] || 0); if (e[3] === 'cash') d.pkgCash += e[2]; }); });
+    Object.keys(h.pkg || {}).forEach(function (n) { h.pkg[n].forEach(function (e) { d.pkgJual += e[2]; d.pkgModal += e[1] * (hpp[e[0]] || 0); if (e[3] === 'cash') d.pkgCash += e[2];
+      if (e[3] === 'luarCash' || e[3] === 'luarBank') { d.pkgLuar += e[2]; if (e[3] === 'luarCash') d.pkgLuarCash += e[2]; else d.pkgLuarBank += e[2]; } }); });
   });
   var ks = sheetKas_(ps);
   ks.k.getDataRange().getValues().forEach(function (r, i) { if (!i || !r[0]) return; var iso = isoSel_(r[0]); if (iso >= mulai && iso <= hariIni) isi(iso).kas = { b1: Number(r[1]) || 0, b2: Number(r[2]) || 0, q: Number(r[3]) || 0, m: Number(r[6]) || 0, tas: r[7] == null || r[7] === '' ? null : Number(r[7]) }; });
-  ks.p.getDataRange().getValues().forEach(function (r, i) { if (!i || !r[0] || !Number(r[2])) return; var iso = isoSel_(r[0]); if (iso < mulai || iso > hariIni) return; var d = isi(iso), j = Number(r[2]), dr = String(r[3]); d.keluar += j; if (dr === 'Uang kas') d.keluarTas += j; else if (dr === 'Packaging') d.keluarPkg += j; else d.keluarLaci += j;
+  ks.p.getDataRange().getValues().forEach(function (r, i) { if (!i || !r[0] || !Number(r[2])) return; var iso = isoSel_(r[0]); if (iso < mulai || iso > hariIni) return; var d = isi(iso), j = Number(r[2]), dr = String(r[3]); d.keluar += j; if (dr === 'Uang kas') d.keluarTas += j; else if (dr === 'Packaging') d.keluarPkg += j; else if (dr === 'Dompet packaging') d.keluarDompet += j; else d.keluarLaci += j;
     (d.keluarItem = d.keluarItem || []).push([String(r[1]).slice(0, 60), j, dr]); });
-  ks.o.getDataRange().getValues().forEach(function (r, i) { if (!i || !r[0] || !Number(r[2])) return; var iso = isoSel_(r[0]); if (iso < mulai || iso > hariIni) return; var d = isi(iso), j = Number(r[2]);
-    if (r[1] === 'Transfer ke lapak') d.trf += j; else if (r[1] === 'Ambil jatah packaging') d.ambilPkg += j; else d.ambil += j; });
+  ks.o.getDataRange().getValues().forEach(function (r, i) { if (!i || !r[0] || (!Number(r[2]) && r[1] !== 'Hitung dompet packaging')) return; var iso = isoSel_(r[0]); if (iso < mulai || iso > hariIni) return; var d = isi(iso), j = Number(r[2]);
+    if (r[1] === 'Hitung dompet packaging') d.dompetHitung = Number(r[2]) || 0;
+    else if (r[1] === 'Transfer ke lapak') d.trf += j; else if (r[1] === 'Ambil jatah packaging') d.ambilPkg += j; else d.ambil += j; });
   sheetAbsen_(ps).a.getDataRange().getValues().forEach(function (r, i) { if (!i || !r[0] || String(r[2]) !== 'Masuk') return; var iso = isoSel_(r[0]); if (iso >= mulai && iso <= hariIni) isi(iso).gaji += Number(r[3]) || 0; });
   // Pesanan: uang masuk (DP/pelunasan) = penjualan di hari diterima; hak mitra di hari mitranya dibayar (dari laci)
   pesananBaca_(sheetPesanan_(ps)).forEach(function (o) {
@@ -1135,7 +1161,7 @@ function laporan_(sesi, hariIni) {
     var r = semua[akhir].rows[n];
     if (r[6] === 'cash' && r[4] !== 'Lunas Cash' && r[9] > 0 && (r[4] === 'Belum Bayar' || r[10] > 0)) belum.push([n, r[9], r[4] === 'Belum Bayar' ? 'ditahan hari ini' : 'terbawa dari kemarin']);
   });
-  return { ok: true, hariIni: hariIni, hari: hari, belum: belum, belumTgl: akhir || '', tas: bukuTas_(hari, mulai, hariIni) };
+  return { ok: true, hariIni: hariIni, hari: hari, belum: belum, belumTgl: akhir || '', tas: bukuTas_(hari, mulai, hariIni), dompet: dompetPkg_(hari, mulai, hariIni) };
 }
 
 // Cek kas untuk semua petugas: cocok/kurang penjualan & isi tas, plus uang mitra yang dibayar besok.
@@ -1165,12 +1191,27 @@ function bukuTas_(hari, mulai, hariIni) {
     if (h.bayarCash > 0) bayar.push(h.bayarCash);
     if (base === null) { if (hitung !== null) { base = hitung; h.tasHitung = hitung; h.jatah = 0; akhir = iso; } continue; }
     var arus = (k.b1 || 0) + (k.b2 || 0) - (k.m || 0) - h.bayarCash - h.keluarTas - h.keluarPkg + h.pkgCash + h.trf - h.ambil - h.ambilPkg;
-    jatah += h.pkgJual - h.keluarPkg - h.ambilPkg;
+    jatah += h.pkgJual - (h.pkgLuar || 0) - h.keluarPkg - h.ambilPkg;   // pembeli luar tidak lewat tas lapak
     h.tasHarus = base + arus; h.tasHitung = hitung; h.jatah = jatah;
     base = hitung !== null ? hitung : h.tasHarus; akhir = iso;
   }
   var r = bayar.slice(-7), rata = r.length ? Math.round(r.reduce(function (a, x) { return a + x; }, 0) / r.length) : 0;
   return akhir ? { tanggal: akhir, isi: base, jatah: jatah, bebas: base - jatah, rataBayar: rata } : null;
+}
+
+// Dompet packaging: + jual pembeli luar cash + jatah dipindah dari tas lapak − belanja stok dari dompet.
+// Mulai 0 di DOMPET_MULAI; hitungan fisik ("Hitung dompet packaging" di Kas Owner) jadi titik awal baru.
+// shortcut: dihitung dalam jendela laporan (± 2 bulan); kalau DOMPET_MULAI sudah lewat jendela itu, perlu hitung fisik minimal sekali tiap 1-2 bulan.
+function dompetPkg_(hari, mulai, hariIni) {
+  var isi = mulai <= DOMPET_MULAI ? 0 : null, ada = false;
+  Object.keys(hari).sort().forEach(function (iso) {
+    if (iso > hariIni) return;
+    var h = hari[iso];
+    if (h.dompetHitung != null) { isi = h.dompetHitung; ada = true; return; }   // hitungan dicatat di akhir hari
+    if (isi == null || iso < DOMPET_MULAI) return;
+    isi += (h.pkgLuarCash || 0) + (h.ambilPkg || 0) - (h.keluarDompet || 0); ada = true;
+  });
+  return isi == null ? null : { isi: isi, mulai: DOMPET_MULAI, dariHitung: ada };
 }
 
 /* ---------- Pesanan pembeli (Portal Mitra: sheet Pesanan, Bayar Pesanan) ---------- */
@@ -1576,7 +1617,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '7 Des 2026 (19) · update otomatis';   // ditampilkan di aplikasi (Kelola), untuk cek server sudah terbaru
+var VERSI_SERVER = '7 Des 2026 (20) · update otomatis';
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';

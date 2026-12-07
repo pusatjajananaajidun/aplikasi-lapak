@@ -96,6 +96,19 @@ const srv = http.createServer((req, res) => {
   assert.ok(brsPkg, 'packaging tertulis di Tabel 2');
   assert.strictEqual(sp.cell(brsPkg, 8).v, 'Potong Hari Ini', 'pilihan awal: potong setoran hari ini');
   assert.ok([25, 26, 27, 28, 29, 30].some(r => sp.cell(r, 2).v === 'Pa Yoga' && sp.cell(r, 3).v === 'Freshware Thinwall 500 ml' && sp.cell(r, 4).v === 1), 'barang kedua ikut tersimpan');
+  // Pembeli luar: Warung Bu Enok beli 2 pack Sumo, cash (dompet packaging), nota siap disalin; tidak ganggu mitra
+  await p.click('[data-pmode="luar"]');
+  await p.fill('#pl-nama', 'Warung Bu Enok');
+  await p.click('[data-lb="Sumo Thinwall 500 ml"]');
+  const jl = p.locator('[data-lit="Sumo Thinwall 500 ml"] input'); await jl.fill('2'); await jl.press('Enter');
+  assert.ok((await p.innerText('#pkg')).includes('Rp 50.000') && (await p.innerText('#pkg')).includes('dompet packaging'), 'total luar + catatan dompet');
+  await p.click('#pl-simpan');
+  await p.waitForSelector('#pl-salin');
+  assert.ok((await p.innerText('#pkg')).includes('LUNAS (Cash)'), 'nota pembeli luar');
+  await p.waitForFunction(() => window.__lapak.S.antre.length === 0, null, { timeout: 5000 });
+  assert.ok([25, 26, 27, 28, 29, 30, 31].some(r => sp.cell(r, 2).v === 'Luar: Warung Bu Enok' && sp.cell(r, 4).v === 2 && sp.cell(r, 8).v === 'Luar Cash'), 'penjualan luar tertulis di Tabel 2');
+  assert.strictEqual(await p.evaluate(() => document.documentElement.scrollWidth), 390, 'packaging luar pas di layar HP');
+  await p.click('[data-pmode="mitra"]');
   // Packaging pagi langsung mengurangi bayar sore: 306.000 - 18.000 kresek - 100.000 = 188.000
   await p.click('#t-sisa');
   const tYoga = (await baris().innerText()).toLowerCase();
@@ -305,7 +318,7 @@ const srv = http.createServer((req, res) => {
   await buka(p, '#t-lap');
   await p.waitForSelector('.lp-hero', { timeout: 10000 });
   const lap1 = (await p.innerText('#lap')).toLowerCase();
-  assert.ok(lap1.includes('omset') && lap1.includes('cek penjualan') && lap1.includes('isi tas') && lap1.includes('rincian laba usaha') && lap1.includes('keuangan packaging') && lap1.includes('laba bersih') && lap1.includes('pengeluaran operasional'), lap1);
+  assert.ok(lap1.includes('omset') && lap1.includes('cek penjualan') && lap1.includes('isi tas') && lap1.includes('rincian laba usaha') && lap1.includes('usaha packaging') && lap1.includes('dompet packaging') && lap1.includes('laba bersih') && lap1.includes('pengeluaran operasional'), lap1);
   // Owner catat transfer ke lapak
   await p.click('[data-oj="Transfer ke lapak"]'); await p.fill('#lp-oj', '500000'); await p.click('#lp-ook');
   await p.waitForFunction(() => document.querySelector('#lap') && !document.querySelector('#lp-oj'), null, { timeout: 8000 });

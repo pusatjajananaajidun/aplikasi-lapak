@@ -60,4 +60,4 @@ Status: **konsep, belum dibangun.** Owner minta konsepnya dimatangkan dulu, lalu
 - Pembeli: mitra (tetap potong setoran / lunas cash) **dan** pembeli luar (warung, catering), per pack atau per dus.
 - Uang: **kas terpisah** (dompet packaging + rekening), tidak campur tas/laci lapak; tidak masuk omset/laba lapak.
 - Pencatat penjualan pembeli luar: semua petugas. Pembeli luar **harus lunas** (cash/transfer/QRIS), tanpa utang.
-- Belum diputuskan: harga pembeli luar vs mitra, rekening tujuan, pemindahan uang potong setoran dari tas ke dompet packaging, belanja stok dari dompet packaging.
+- Diputuskan 7 Des: harga luar = harga mitra (awal-awal); transfer/QRIS ke BCA yang sama; uang potong setoran dipindah dari tas ke dompet kapan saja (tombol owner); belanja stok dari dompet packaging. Satu aplikasi, menu packaging lebih fokus. **Sudah dibuat (versi 63).**

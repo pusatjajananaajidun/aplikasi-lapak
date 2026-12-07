@@ -727,3 +727,41 @@ console.log('Uji menu Kelola lulus');
   [3, 4, 5].forEach(c => { sab.cell(4, c).f = null; sab.cell(5, c).f = null; });
   console.log('Uji pulihkan harga minggu baru lulus');
 }
+
+// 36. Packaging ke pembeli luar: harus lunas, kurangi stok, tidak masuk tas/jatah lapak; dompet packaging terpisah
+{
+  const { ctx: c36, lap: l36, setNow: sn36, lupaLaporan: lL36, lupaMingguIni: lM36 } = require("./gas-mock"); const ll36 = () => { lL36(); lM36(); };
+  sn36(new Date(2026, 11, 4, 12, 0)); c36.DOMPET_MULAI = '2026-12-04';
+  const P = post({ aksi: 'login', pin: '2222' }), O = post({ aksi: 'login', pin: '123456' });
+  const sp = l36.getSheetByName('Stok Packaging');
+  assert.strictEqual(post({ aksi: 'simpan', token: P.token, ops: [{ id: 'L0', jenis: 'pkgLuar', barang: 'Sumo Thinwall 500 ml', pack: 2, lewat: 'Utang' }] }).hasil[0].ok, false, 'harus lunas: cara bayar lain ditolak');
+  const r = post({ aksi: 'simpan', token: P.token, ops: [
+    { id: 'L1', jenis: 'pkgLuar', pembeli: 'Warung  Bu Enok', barang: 'Sumo Thinwall 500 ml', pack: 2, lewat: 'Cash' },
+    { id: 'L2', jenis: 'pkgLuar', pembeli: '', barang: 'Freshware Thinwall 500 ml', pack: 20, lewat: 'Transfer' }] });
+  assert.ok(r.hasil.every(h => h.ok), JSON.stringify(r));
+  const baris = sp.getRange(25, 1, 200, 9).getValues().filter(x => String(x[1]).startsWith('Luar: '));
+  assert.deepStrictEqual(baris.map(x => [x[1], x[3], x[7]]), [['Luar: Warung Bu Enok', 2, 'Luar Cash'], ['Luar: Umum', 20, 'Luar Transfer']]);
+  const hi = post({ aksi: 'hari', token: P.token }).pkg.hariIni.filter(e => e.nama.startsWith('Luar: '));
+  assert.deepStrictEqual(hi.map(e => e.cara), ['luarCash', 'luarBank'], 'tampil di packaging hari ini');
+  // Belanja stok dari dompet packaging + pindah jatah dari tas ke dompet
+  assert.ok(post({ aksi: 'keluarSet', token: P.token, ket: 'Beli bowl', jumlah: 10000, dari: 'Dompet packaging' }).ok);
+  assert.ok(post({ aksi: 'kelolaKasOwner', token: O.token, jenis: 'Ambil jatah packaging', jumlah: 30000 }).ok);
+  ll36();
+  const L = post({ aksi: 'kelolaLaporan', token: O.token }), d = L.hari['2026-12-04'];
+  const hg = {}; post({ aksi: 'hari', token: P.token }).pkg.barang.forEach(x => { hg[x.nama] = x.harga; });
+  const cashL = 2 * hg['Sumo Thinwall 500 ml'], bankL = 20 * hg['Freshware Thinwall 500 ml'];
+  assert.strictEqual(d.pkgLuar, cashL + bankL, 'penjualan luar');
+  assert.strictEqual(d.pkgLuarCash, cashL); assert.strictEqual(d.pkgLuarBank, bankL);
+  assert.ok(d.pkgJual >= d.pkgLuar, 'pembeli luar ikut penjualan packaging');
+  assert.ok(d.pkgCash <= d.pkgJual - d.pkgLuar, 'cash luar tidak masuk tas');
+  assert.strictEqual(d.keluarDompet, 10000); assert.strictEqual(d.keluarLaci, (d.keluarItem || []).filter(x => x[2] === 'Laci kasir').reduce((a, x) => a + x[1], 0), 'dompet bukan laci');
+  assert.strictEqual(L.dompet.isi, cashL + 30000 - 10000, 'dompet = luar cash + pindah dari tas − belanja: ' + JSON.stringify(L.dompet));
+  // Hitung fisik dompet jadi titik awal baru
+  assert.ok(post({ aksi: 'kelolaKasOwner', token: O.token, jenis: 'Hitung dompet packaging', jumlah: 65000 }).ok);
+  ll36();
+  assert.strictEqual(post({ aksi: 'kelolaLaporan', token: O.token }).dompet.isi, 65000, 'hitungan fisik dompet');
+  // Batal penjualan luar lewat id
+  assert.ok(post({ aksi: 'simpan', token: P.token, ops: [{ id: 'L3', jenis: 'hapusPackaging', ref: 'L2' }] }).hasil[0].ok);
+  assert.strictEqual(sp.getRange(25, 1, 200, 9).getValues().filter(x => String(x[1]).startsWith('Luar: ')).length, 1, 'penjualan luar bisa dibatalkan');
+  console.log('Uji packaging pembeli luar lulus');
+}

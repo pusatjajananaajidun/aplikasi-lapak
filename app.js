@@ -11,7 +11,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
-  var VERSI_APP = "62 (7 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "63 (7 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek sama dengan Apps Script: < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -48,9 +48,10 @@
   function terapkanPkg(data, op) {
     var P = data.pkg || (data.pkg = { barang: [], hariIni: [] });
     var brg = P.barang.filter(function (b) { return b.nama === op.barang; })[0];
-    if (op.jenis === "packaging") {
+    if (op.jenis === "packaging" || op.jenis === "pkgLuar") {
       if (P.hariIni.some(function (e) { return e.id === op.id; })) return;
-      P.hariIni.push({ id: op.id, nama: op.nama, barang: op.barang, pack: op.pack, total: (brg ? brg.harga : 0) * op.pack, cara: op.cara });
+      var luar = op.jenis === "pkgLuar";
+      P.hariIni.push({ id: op.id, nama: luar ? "Luar: " + (op.pembeli || "Umum") : op.nama, barang: op.barang, pack: op.pack, total: (brg ? brg.harga : 0) * op.pack, cara: luar ? (op.lewat === "Cash" ? "luarCash" : "luarBank") : op.cara });
     } else if (op.jenis === "hapusPackaging") {
       P.hariIni = P.hariIni.filter(function (e) { return e.id !== op.ref; });
     } else if (op.jenis === "opname" && brg) { brg.sisa = op.sisa; brg.restock = brg.batas > 0 && brg.sisa <= brg.batas; }
@@ -544,13 +545,44 @@
 
   /* ---------- Packaging ---------- */
   var CARA_PKG = { hari: ["Potong setoran hari ini", "Ambil pagi, dipotong waktu sore setoran"], potong: ["Potong setoran besok", "Ambil sore, dipotong di setoran besok"], cash: ["Bayar cash sekarang", "Lunas di tempat"] };
-  var F = { mitra: "", items: {}, cara: "hari", stokBarang: "", stokPack: 1 };
+  var F = { mitra: "", items: {}, cara: "hari", stokBarang: "", stokPack: 1, mode: "mitra", lNama: "", lItems: {}, lDus: {}, lewat: "Cash", lNota: "" };
+  // Pembeli luar (usaha packaging): harus lunas; uang cash masuk dompet packaging, bukan laci/tas lapak
+  function packLuar(b) { return F.lItems[b.nama] * (F.lDus[b.nama] && b.packDus ? b.packDus : 1); }
+  function kartuLuar(P) {
+    var pilih = P.barang.filter(function (b) { return F.lItems[b.nama]; }), total = pilih.reduce(function (a, b) { return a + b.harga * packLuar(b); }, 0);
+    return '<div class="m"><div class="mh"><b>Jual ke pembeli luar</b><small class="hint">harus lunas</small></div>' +
+      '<label class="datepick" style="flex-direction:column;align-items:stretch">Nama / toko (boleh kosong)<input id="pl-nama" value="' + esc(F.lNama) + '" placeholder="mis. Warung Bu Enok" maxlength="40"></label>' +
+      '<div class="pk-grid">' + P.barang.map(function (b) {
+        return '<button type="button" class="pk-b' + (F.lItems[b.nama] ? " on" : "") + '" data-lb="' + esc(b.nama) + '"><b>' + esc(b.nama) + '</b><small>' + rp(b.harga) + '/pack · sisa ' + b.sisa + '</small></button>';
+      }).join("") + '</div>' +
+      (pilih.length ? '' : '<p class="hint">Pencet barangnya. Bisa pilih lebih dari satu.</p>') +
+      pilih.map(function (b) {
+        var dus = F.lDus[b.nama] && b.packDus, n = F.lItems[b.nama], pk = packLuar(b);
+        return '<div class="step pk-it" data-lit="' + esc(b.nama) + '"><span>' + esc(b.nama) + '<br><small class="hint">' + (dus ? n + " dus = " + pk + " pack · " : "") + rp(b.harga) + ' × ' + pk + ' = ' + rp(b.harga * pk) + '</small>' +
+          (b.packDus ? '<br><span class="who-k" style="margin-top:4px"><button type="button" data-lu="p" class="' + (dus ? "" : "on") + '">Pack</button><button type="button" data-lu="d" class="' + (dus ? "on" : "") + '">Dus (' + b.packDus + ' pack)</button></span>' : '') +
+          '</span><button type="button" aria-label="Kurangi">−</button>' + kotak(n, "Jumlah " + (dus ? "dus" : "pack")) + '<button type="button" aria-label="Tambah">+</button></div>';
+      }).join("") +
+      '<div class="who-k"><span class="hint" style="align-self:center">Bayar</span>' + ["Cash", "Transfer", "QRIS"].map(function (x) { return '<button type="button" data-lw2="' + x + '" class="' + (F.lewat === x ? "on" : "") + '">' + x + '</button>'; }).join("") + '</div>' +
+      (F.lewat === "Cash" ? '<p class="hint">Uang cash masuk <b>dompet packaging</b>, jangan dicampur ke laci atau tas lapak.</p>' : '<p class="hint">Masuk rekening BCA lapak. Cek dulu uangnya sudah masuk.</p>') +
+      '<div class="calc"><div class="r tot"><span>Total</span><span>' + rp(total) + '</span></div></div>' +
+      '<button type="button" class="pay" id="pl-simpan"' + (pilih.length ? "" : " disabled") + '>Simpan · lunas</button>' +
+      (F.lNota ? '<div class="banner" style="margin-top:8px"><b>Nota untuk WA pembeli</b><p class="hint" style="white-space:pre-line;background:var(--card);border-radius:8px;padding:8px;margin-top:6px">' + esc(F.lNota) + '</p><div class="acts"><button type="button" class="pay" id="pl-salin">Salin nota</button><button type="button" class="hold" id="pl-tutup">Tutup</button></div></div>' : '') +
+      '</div>';
+  }
+  function notaLuar(P, nama) {
+    var pilih = P.barang.filter(function (b) { return F.lItems[b.nama]; }), total = 0;
+    var baris = pilih.map(function (b) { var pk = packLuar(b), t = b.harga * pk; total += t; return "• " + b.nama + " × " + (F.lDus[b.nama] && b.packDus ? F.lItems[b.nama] + " dus (" + pk + " pack)" : pk + " pack") + " = " + rp(t); });
+    return (nama ? "Halo " + nama + ", t" : "T") + "erima kasih sudah belanja packaging di *Pusat Jajanan Aa Jidun* 🙏\n\n" + baris.join("\n") +
+      "\n\n*Total " + rp(total) + "*\nLUNAS (" + F.lewat + ") ✓\n" + tglPanjang(S.data.tanggal) + "\n\nMau pesan lagi? Chat nomor ini saja ya. Hatur nuhun 🙏";
+  }
   function viewPkg(box) {
     var P = S.data.pkg || { barang: [], hariIni: [] }, h = "";
     var restock = P.barang.filter(function (b) { return b.restock; });
     if (restock.length) h += '<div class="banner"><b>Perlu restock:</b> ' + restock.map(function (b) { return esc(b.nama) + " (sisa " + b.sisa + " pack)"; }).join(", ") + '</div>';
     // Keranjang: beberapa barang sekaligus, masing-masing dengan jumlah pack sendiri
     var pilih = P.barang.filter(function (b) { return F.items[b.nama]; }), total = pilih.reduce(function (a, b) { return a + b.harga * F.items[b.nama]; }, 0);
+    h += '<div class="seg3" style="grid-template-columns:1fr 1fr"><button type="button" data-pmode="mitra" class="' + (F.mode !== "luar" ? "on" : "") + '" aria-pressed="' + (F.mode !== "luar") + '">Ke mitra</button><button type="button" data-pmode="luar" class="' + (F.mode === "luar" ? "on" : "") + '" aria-pressed="' + (F.mode === "luar") + '">Pembeli luar</button></div>';
+    if (F.mode === "luar") h += kartuLuar(P); else
     h += '<div class="m"><div class="mh"><b>Mitra ambil packaging</b></div>' +
       pilihMitra() +
       '<div class="pk-grid">' + P.barang.map(function (b) {
@@ -564,7 +596,7 @@
     h += '<p class="prog"><span>Packaging hari ini</span><span>' + rp(P.hariIni.reduce(function (a, e) { return a + e.total; }, 0)) + '</span></p>';
     if (!P.hariIni.length) h += '<p class="hint">Belum ada packaging yang diambil hari ini.</p>';
     P.hariIni.slice().reverse().forEach(function (e) {
-      h += '<div class="m"><div class="mh"><b>' + esc(e.nama) + '</b><span class="tag ' + (e.cara === "cash" ? "ok" : "wt") + '">' + ({ hari: "Potong hari ini", potong: "Potong besok" }[e.cara] || "Cash") + '</span></div>' +
+      h += '<div class="m"><div class="mh"><b>' + esc(e.nama) + '</b><span class="tag ' + (e.cara === "cash" ? "ok" : "wt") + '">' + ({ hari: "Potong hari ini", potong: "Potong besok", luarCash: "Luar · cash", luarBank: "Luar · transfer/QRIS" }[e.cara] || "Cash") + '</span></div>' +
         '<div class="calc"><div class="r"><span>' + esc(e.barang) + " · " + e.pack + ' pack</span><span>' + rp(e.total) + '</span></div></div>' +
         (e.id ? '<button type="button" class="hold" data-hapus="' + esc(e.id) + '">Batalkan</button>' : '') + '</div>';
     });
@@ -597,7 +629,28 @@
       sb[1].onclick = function () { F.items[n]++; render(); };
       ketik(row, function (v) { if (v > 0) F.items[n] = v; else delete F.items[n]; render(); });
     });
-    box.querySelector("#pk-simpan").onclick = function () {
+    box.querySelectorAll("[data-pmode]").forEach(function (b) { b.onclick = function () { F.mode = b.dataset.pmode; render(); }; });
+    var pln = box.querySelector("#pl-nama"); if (pln) pln.oninput = function () { F.lNama = pln.value; };
+    box.querySelectorAll("[data-lb]").forEach(function (b) { b.onclick = function () { var n = b.dataset.lb; if (F.lItems[n]) delete F.lItems[n]; else F.lItems[n] = 1; F.lNota = ""; render(); }; });
+    box.querySelectorAll("[data-lw2]").forEach(function (b) { b.onclick = function () { F.lewat = b.dataset.lw2; render(); }; });
+    box.querySelectorAll("[data-lit]").forEach(function (row) {
+      var n = row.dataset.lit, sb = row.querySelectorAll(":scope > button");
+      sb[0].onclick = function () { if (F.lItems[n] > 1) F.lItems[n]--; else delete F.lItems[n]; render(); };
+      sb[1].onclick = function () { F.lItems[n]++; render(); };
+      row.querySelectorAll("[data-lu]").forEach(function (u) { u.onclick = function () { F.lDus[n] = u.dataset.lu === "d"; render(); }; });
+      ketik(row, function (v) { if (v > 0) F.lItems[n] = v; else delete F.lItems[n]; render(); });
+    });
+    var pls = box.querySelector("#pl-simpan");
+    if (pls) pls.onclick = function () {
+      var nama = F.lNama.trim(), nota = notaLuar(P, nama), L = P.barang.filter(function (b) { return F.lItems[b.nama]; });
+      L.forEach(function (b, i) { catatOp({ jenis: "pkgLuar", pembeli: nama, barang: b.nama, pack: packLuar(b), lewat: F.lewat }, i === L.length - 1 ? "Penjualan packaging tersimpan (" + F.lewat + ")" : null); });
+      F.lItems = {}; F.lDus = {}; F.lNama = ""; F.lNota = nota; render();
+    };
+    var plc = box.querySelector("#pl-salin");
+    if (plc) plc.onclick = function () { if (navigator.clipboard) navigator.clipboard.writeText(F.lNota).then(function () { toast("Nota tersalin. Tempel di chat WA pembeli."); }, function () { toast("Gagal menyalin."); }); else toast("Gagal menyalin."); };
+    var plt = box.querySelector("#pl-tutup"); if (plt) plt.onclick = function () { F.lNota = ""; render(); };
+    var pks = box.querySelector("#pk-simpan");
+    if (pks) pks.onclick = function () {
       var btn = this; btn.classList.add("done"); btn.innerHTML = "<span>✓ Tersimpan</span>"; btn.disabled = true;
       setTimeout(simpanPkg, 650);
     };
@@ -760,11 +813,11 @@
       kartuKas(2, "ks-b1", "Batch 1 · sebelum mitra datang", "Hitung semua uang di laci, pindahkan semua ke tas", isi("ks-c1", k.c1, "Dipindah ke tas"), k.c1 != null, "Simpan batch 1") +
       kartuKas(3, "ks-b2", "Batch 2 · tutup", "Pindahkan semua uang laci ke tas, lalu lihat total QRIS", isi("ks-c2", k.c2, "Dipindah ke tas") + isi("ks-q", k.q, "QRIS", "total seharian di aplikasi QRIS"), k.c2 != null, "Simpan batch 2") +
       kartuKas(4, "ks-bt", "Hitung isi tas", "Semua uang di tas (termasuk uang packaging). Sekali sehari setelah tutup", isi("ks-tas", k.tas, "Isi tas"), k.tas != null, "Simpan hitungan tas");
-    var nama = { "Laci kasir": "laci", "Uang kas": "tas", "Packaging": "tas · beli packaging" };
+    var nama = { "Laci kasir": "laci", "Uang kas": "tas", "Packaging": "tas · beli packaging", "Dompet packaging": "dompet packaging" };
     h += '<div class="m"><div class="mh"><b>Pengeluaran ' + (S.data.tanggal === S.data.hariIni ? "hari ini" : esc(KS.data.sheet)) + '</b></div>' +
       '<input type="text" id="ks-ket" placeholder="Beli apa? mis. plastik 1/2 kg 2 pak" aria-label="Keterangan pengeluaran">' +
       '<div class="step on1"><span>Jumlah</span>' + uangInput("ks-j", null, "Jumlah pengeluaran") + '</div>' +
-      '<div class="who-k"><span class="hint" style="align-self:center">Uang dari</span>' + [["Laci kasir", "Laci"], ["Uang kas", "Tas"], ["Packaging", "Tas · beli packaging"]].map(function (x) { return '<button type="button" data-kd="' + x[0] + '" class="' + (KS.dari === x[0] ? "on" : "") + '">' + x[1] + '</button>'; }).join("") + '</div>' +
+      '<div class="who-k"><span class="hint" style="align-self:center">Uang dari</span>' + [["Laci kasir", "Laci"], ["Uang kas", "Tas"], ["Dompet packaging", "Dompet packaging"]].map(function (x) { return '<button type="button" data-kd="' + x[0] + '" class="' + (KS.dari === x[0] ? "on" : "") + '">' + x[1] + '</button>'; }).join("") + '</div>' +
       '<button type="button" class="pay" id="ks-k"' + (KS.busy ? " disabled" : "") + '>Catat pengeluaran</button>';
     if (L.length) h += '<div class="calc">' + L.map(function (x) { return '<div class="r ks-r"><span>' + esc(x.ket) + '<small class="hint"> · ' + esc(nama[x.dari] || x.dari) + (x.oleh ? " · " + esc(x.oleh) : "") + '</small></span><span>' + rp(x.jumlah) + ' <button type="button" class="btn-s" data-kh="' + x.baris + '" aria-label="Hapus ' + esc(x.ket) + '">✕</button></span></div>'; }).join("") +
       '<div class="r tot"><span>Total</span><span>' + rp(L.reduce(function (a, x) { return a + x.jumlah; }, 0)) + '</span></div></div>';
@@ -815,7 +868,7 @@
     var H = LP.data.hari, r = { psn: 0, jual: 0, hak: 0, laku: 0, pkgJual: 0, pkgModal: 0, pkgCash: 0, bayarCash: 0, keluar: 0, keluarLaci: 0, gaji: 0, c: 0, q: 0, kasHari: 0, harus: 0, masuk: 0, top: {} };
     days.forEach(function (iso) {
       var d = H[iso]; if (!d) return;
-      ["jual", "hak", "laku", "pkgJual", "pkgModal", "pkgCash", "bayarCash", "keluar", "keluarLaci", "keluarPkg", "gaji", "psn", "psnMasuk", "psnLain"].forEach(function (k) { r[k] = (r[k] || 0) + (d[k] || 0); });
+      ["jual", "hak", "laku", "pkgJual", "pkgModal", "pkgCash", "pkgLuar", "pkgLuarBank", "keluarDompet", "bayarCash", "keluar", "keluarLaci", "keluarPkg", "gaji", "psn", "psnMasuk", "psnLain"].forEach(function (k) { r[k] = (r[k] || 0) + (d[k] || 0); });
       (d.keluarItem || []).forEach(function (x) { (r.item = r.item || []).push([iso].concat(x)); });
       // Cek penjualan: uang yang lewat laci (batch 1 + 2 − modal + belanja dari laci) + QRIS vs penjualan jajanan + uang pesanan
       if (d.kas) { r.kasHari++; var cash = d.kas.b1 + d.kas.b2 - d.kas.m; r.c += cash; r.q += d.kas.q; r.masuk += cash + d.keluarLaci + d.kas.q; r.harus += d.jual - (d.psnMasuk || 0) + (d.psnKas || 0); }
@@ -837,9 +890,11 @@
     if ((!iso || iso === T.tanggal) && T.rataBayar && T.bebas < T.rataBayar) h += '<div class="banner">⚠ Uang kas bebas tinggal <b>' + rp(T.bebas) + '</b>. Biasanya bayar mitra sekitar <b>' + rp(T.rataBayar) + '</b> per hari. Kemungkinan besok kurang, pertimbangkan transfer ± ' + rp(Math.ceil((T.rataBayar - T.bebas) / 50000) * 50000) + '.</div>';
     return h + tombolOwner() + '</div>';
   }
-  function tombolOwner() {
-    if (LP.owner) return '<div class="frm"><label class="w3">' + esc(LP.owner) + '<input type="text" inputmode="numeric" id="lp-oj" class="uang" placeholder="Rp" aria-label="Jumlah"></label></div><div class="acts"><button type="button" class="pay" id="lp-ook">Simpan</button><button type="button" class="hold" id="lp-obatal">Batal</button></div>';
-    return '<div class="ps-act">' + ["Transfer ke lapak", "Ambil dari lapak", "Ambil jatah packaging"].map(function (j) { return '<button type="button" class="btn-s" data-oj="' + j + '">' + (j === "Transfer ke lapak" ? "+ " : "− ") + j + '</button>'; }).join("") + '</div>';
+  var LABEL_OJ = { "Transfer ke lapak": "+ Transfer ke lapak", "Ambil dari lapak": "− Ambil dari lapak", "Ambil jatah packaging": "Pindah dari tas ke dompet", "Hitung dompet packaging": "Hitung isi dompet" };
+  function tombolOwner(daftar) {
+    daftar = daftar || ["Transfer ke lapak", "Ambil dari lapak"];
+    if (LP.owner && daftar.indexOf(LP.owner) >= 0) return '<div class="frm"><label class="w3">' + esc(LABEL_OJ[LP.owner] || LP.owner) + '<input type="text" inputmode="numeric" id="lp-oj" class="uang" placeholder="Rp" aria-label="Jumlah"></label></div><div class="acts"><button type="button" class="pay" id="lp-ook">Simpan</button><button type="button" class="hold" id="lp-obatal">Batal</button></div>';
+    return '<div class="ps-act">' + daftar.map(function (j) { return '<button type="button" class="btn-s" data-oj="' + j + '">' + LABEL_OJ[j] + '</button>'; }).join("") + '</div>';
   }
   function viewLaporan(box) {
     if (!LP.data && !LP.busy && !LP.pesan) muatLaporan();
@@ -850,7 +905,7 @@
     var HR = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
     var judul = p === "h" ? HR[d0.getDay()] + ", " + d0.getDate() + " " + BL3[d0.getMonth()] + " " + d0.getFullYear() : p === "m" ? d0.getDate() + " " + BL3[d0.getMonth()] + " – " + d1.getDate() + " " + BL3[d1.getMonth()] : BLN[d0.getMonth()] + " " + d0.getFullYear();
     // Laba usaha = jualan (sebelum operasional). Belanja stok packaging tidak dikurangkan lagi: sudah masuk lewat modal packaging terjual.
-    var gaji = p === "b" ? r.gaji : 0, keluarPkg = r.keluarPkg || 0, operasional = r.keluar - keluarPkg;
+    var gaji = p === "b" ? r.gaji : 0, keluarPkg = (r.keluarPkg || 0) + (r.keluarDompet || 0), operasional = r.keluar - keluarPkg;
     var labaUsaha = r.jual + r.psnLain - r.hak, profit = labaUsaha - operasional - gaji, untungPkg = r.pkgJual - r.pkgModal;   // packaging terpisah, tidak masuk laba jajanan
     var maju = days[days.length - 1] >= hi, mundur = days[0] <= Object.keys(LP.data.hari).sort()[0];
     var h = (LP.busy ? '<p class="sync wait lp-upd"><i></i><span>Memperbarui angka terbaru…</span></p>' : '') + '<div class="seg3">' + [["h", "Hari"], ["m", "Minggu"], ["b", "Bulan"]].map(function (x) { return '<button type="button" data-lp="' + x[0] + '" class="' + (p === x[0] ? "on" : "") + '">' + x[1] + '</button>'; }).join("") + '</div>' +
@@ -876,12 +931,17 @@
 
       '<div class="r tot"><span>Laba usaha</span><span>' + rp(labaUsaha) + '</span></div></div></div>';
     // Keuangan packaging: terpisah dari laba jajanan
-    var belanjaPkg = (r.item || []).filter(function (x) { return x[3] === "Packaging"; });
-    h += '<div class="m"><b class="lbl-k">Keuangan packaging (terpisah)</b><div class="calc"><div class="r"><span>Penjualan packaging</span><span>' + rp(r.pkgJual) + '</span></div><div class="r minus"><span>Modal yang terjual</span><span>' + rp(-r.pkgModal) + '</span></div>' +
+    var belanjaPkg = (r.item || []).filter(function (x) { return x[3] === "Packaging" || x[3] === "Dompet packaging"; }), Dp = LP.data.dompet, Tj = LP.data.tas;
+    h += '<div class="m"><b class="lbl-k">Usaha packaging (terpisah)</b><div class="calc"><div class="r"><span>Jual ke mitra</span><span>' + rp(r.pkgJual - (r.pkgLuar || 0)) + '</span></div>' +
+      '<div class="r"><span>Jual ke pembeli luar' + (r.pkgLuarBank ? '<small class="hint"> · ' + rp(r.pkgLuarBank) + ' lewat transfer/QRIS</small>' : '') + '</span><span>' + rp(r.pkgLuar || 0) + '</span></div><div class="r minus"><span>Modal yang terjual</span><span>' + rp(-r.pkgModal) + '</span></div>' +
       '<div class="r tot"><span>Untung packaging</span><span>' + rp(untungPkg) + '</span></div>' +
       (belanjaPkg.length ? belanjaPkg.map(function (x) { return '<div class="r"><span class="hint">Belanja stok: ' + esc(x[1]) + (p !== "h" ? " · " + tglPendek(x[0]) : "") + '</span><span class="hint">' + rp(x[2]) + '</span></div>'; }).join("") : '') + '</div>' +
-      '<p class="hint">Tidak dihitung di laba jajanan. Belanja stok cuma catatan uang keluar (dibayar dari jatah packaging).</p></div>';
-    var items = (r.item || []).filter(function (x) { return x[3] !== "Packaging"; }), nama = { "Laci kasir": "laci", "Uang kas": "tas" };
+      '<p class="hint">Tidak dihitung di laba jajanan. Belanja stok cuma catatan uang keluar.</p>' +
+      '<b class="lbl-k" style="margin-top:10px;display:block">Uang packaging sekarang</b><div class="calc">' +
+      '<div class="r"><span>Dompet packaging (cash)' + (Dp && !Dp.dariHitung ? '<small class="hint"> · dihitung dari ' + tglPendek(Dp.mulai) + '</small>' : '') + '</span><span>' + (Dp ? rp(Dp.isi) : "–") + '</span></div>' +
+      '<div class="r"><span>Masih di tas lapak<small class="hint"> · dari mitra (potong setoran / cash)</small></span><span>' + (Tj ? rp(Tj.jatah) : "–") + '</span></div></div>' +
+      tombolOwner(["Ambil jatah packaging", "Hitung dompet packaging"]) + '</div>';
+    var items = (r.item || []).filter(function (x) { return x[3] !== "Packaging" && x[3] !== "Dompet packaging"; }), nama = { "Laci kasir": "laci", "Uang kas": "tas" };
     h += '<div class="m"><b class="lbl-k">Pengeluaran operasional</b>' + (items.length ? '<div class="calc">' + items.map(function (x) { return '<div class="r"><span>' + esc(x[1]) + '<small class="hint"> · ' + (p !== "h" ? tglPendek(x[0]) + " · " : "") + (nama[x[3]] || esc(x[3])) + '</small></span><span>' + rp(x[2]) + '</span></div>'; }).join("") +
       '<div class="r tot"><span>Total operasional</span><span>' + rp(operasional) + '</span></div></div>' : '<p class="hint">Tidak ada pengeluaran operasional.</p>') +
  '</div>';
@@ -918,8 +978,8 @@
     var ob = box.querySelector("#lp-obatal"); if (ob) ob.onclick = function () { LP.owner = null; render(); };
     var ok = box.querySelector("#lp-ook");
     if (ok) ok.onclick = function () {
-      var j = +box.querySelector("#lp-oj").value.replace(/\D/g, ""), jenis = LP.owner; if (!j) { toast("Isi jumlahnya dulu."); return; }
-      api("kelolaKasOwner", { jenis: jenis, jumlah: j }).then(function (res) { if (sesiHabis(res)) return; toast(res.ok ? jenis + " " + rp(j) + " dicatat" : res.pesan); if (res.ok) { LP.owner = null; LP.data = null; muatLaporan(); } })
+      var j = +box.querySelector("#lp-oj").value.replace(/\D/g, ""), jenis = LP.owner, isiV = box.querySelector("#lp-oj").value.trim(); if (!j && !(jenis === "Hitung dompet packaging" && isiV !== "")) { toast("Isi jumlahnya dulu."); return; }
+      api("kelolaKasOwner", { jenis: jenis, jumlah: j }).then(function (res) { if (sesiHabis(res)) return; toast(res.ok ? (LABEL_OJ[jenis] || jenis) + " " + rp(j) + " dicatat" : res.pesan); if (res.ok) { LP.owner = null; LP.data = null; muatLaporan(); } })
         .catch(function () { toast("Tidak ada sinyal. Coba lagi."); });
     };
   }
