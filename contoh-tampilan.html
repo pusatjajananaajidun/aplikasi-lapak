@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Contoh Tampilan Baru</title>
+<meta name="theme-color" content="#F5F5F4">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#F5F5F4;--card:#fff;--ink:#1C1917;--muted:#57534E;--line:#E7E5E4;--pri:#0F766E;--soft:#E6F2F0}
+@media (prefers-color-scheme:dark){:root{--bg:#161413;--card:#211E1C;--ink:#F5F5F4;--muted:#A8A29E;--line:#36312E;--pri:#5EC4B6;--soft:#16302C}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:16px 16px 48px}
+h1{font-size:21px;margin:4px 0 2px}
+.hint{color:var(--muted);font-size:14px;margin:0}
+.seg{display:flex;gap:6px;margin:16px 0 10px}
+.seg button{flex:1;font:inherit;font-weight:700;font-size:14px;min-height:44px;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:12px;cursor:pointer}
+.seg button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+@media (prefers-color-scheme:dark){.seg button.on{color:#0B1F1D}}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}
+.tabs button{font:inherit;font-size:13.5px;font-weight:600;min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;cursor:pointer;white-space:nowrap}
+.tabs button.on{border-color:var(--pri);background:var(--soft);color:var(--pri)}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px}
+figure img{display:block;width:100%;height:auto;border-radius:10px}
+figcaption{font-size:13px;color:var(--muted);margin-top:8px;text-align:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:14px}
+.card b{display:block;margin-bottom:6px}
+.card ul{margin:0;padding-left:18px}.card li{margin:4px 0;font-size:14.5px}
+.sw{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.sw span{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.sw i{width:22px;height:22px;border-radius:6px;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Tampilan baru aplikasi lapak</h1>
+  <p class="hint">Contoh dari aplikasi asli. Belum dipasang, ini cuma untuk dipilih dulu.</p>
+
+  <div class="seg" role="tablist"><button type="button" data-v="baru" class="on">Baru</button><button type="button" data-v="lama">Sekarang</button></div>
+  <div class="tabs"><button type="button" data-s="pagi" class="on">Masuk</button><button type="button" data-s="kas">Kas</button><button type="button" data-s="lain">Lainnya</button><button type="button" data-s="pin">Layar PIN</button></div>
+
+  <figure><img id="gb" src="contoh-tampilan/baru-pagi.jpg" width="780" height="1560" alt="Contoh tampilan"><figcaption id="cap">Tampilan baru · Masuk</figcaption></figure>
+
+  <div class="card"><b>Yang berubah</b>
+    <ul>
+      <li><b style="display:inline">Tidak ada merah lagi.</b> Warna utama hijau toska tua, latar abu-abu muda. Lebih adem dilihat seharian.</li>
+      <li>Tombol simpan tetap besar untuk jempol, tapi datar (tanpa bayangan), jadi lebih tenang.</li>
+      <li>Angka kurang atau minus pakai <b style="display:inline">oranye-cokelat</b>, bukan merah, tetap gampang kelihatan.</li>
+      <li>Kartu langsung tampil tanpa animasi muncul satu-satu, jadi terasa lebih cepat.</li>
+      <li>Kotak yang sedang diketik diberi garis toska, jadi jelas sedang isi yang mana.</li>
+      <li>Mode gelap HP ikut menyesuaikan.</li>
+    </ul>
+  </div>
+  <div class="card"><b>Warna</b>
+    <div class="sw"><span><i style="background:#115E59"></i>Header</span><span><i style="background:#0F766E"></i>Tombol</span><span><i style="background:#E6F2F0"></i>Pilihan aktif</span><span><i style="background:#B45309"></i>Kurang / minus</span><span><i style="background:#15803D"></i>Beres</span><span><i style="background:#F5F5F4"></i>Latar</span></div>
+  </div>
+  <div class="card"><b>Yang tidak berubah</b>
+    <ul>
+      <li>Letak menu, tombol, dan cara isi sama persis. Teh Indah dan Rama tidak perlu belajar ulang.</li>
+      <li>Nota pesanan dan halaman laporan mitra masih pakai merah merek (untuk pembeli dan mitra). Bisa diganti juga kalau mau.</li>
+    </ul>
+  </div>
+</main>
+<script>
+(function () {
+  var v = "baru", s = "pagi", N = { pagi: "Masuk", kas: "Kas", lain: "Lainnya", pin: "Layar PIN" };
+  function upd() {
+    document.getElementById("gb").src = "contoh-tampilan/" + v + "-" + s + ".jpg";
+    document.getElementById("cap").textContent = (v === "baru" ? "Tampilan baru" : "Tampilan sekarang") + " · " + N[s];
+  }
+  function grup(attr, set) {
+    document.querySelectorAll("[" + attr + "]").forEach(function (b) { b.onclick = function () {
+      document.querySelectorAll("[" + attr + "]").forEach(function (x) { x.classList.toggle("on", x === b); });
+      set(b.getAttribute(attr)); upd(); }; });
+  }
+  grup("data-v", function (x) { v = x; }); grup("data-s", function (x) { s = x; });
+})();
+</script>
+</body>
+</html>
