@@ -984,7 +984,7 @@
       var pak = k.sisa / k.isi, sisaHari = k.pakaiHari ? Math.floor(k.sisa / k.pakaiHari) : null, low = k.dihitung && (pak <= k.batas || sisaHari != null && sisaHari <= 3);
       h += '<div class="kr-row"><span><b>Ukuran ' + k.ukuran + '</b><small class="hint">1 pak = ' + k.isi + ' lembar' + (k.pakaiHari ? ' · terpakai ±' + k.pakaiHari + ' lembar/hari' : '') + '</small></span><span class="n' + (low ? " low" : "") + '">' +
         (k.dihitung ? '<b>' + (Math.round(pak * 10) / 10).toLocaleString("id-ID") + ' pak</b><small>' + (low ? "⚠ " : "") + (sisaHari != null ? (sisaHari <= 0 ? "habis" : "cukup ±" + sisaHari + " hari") : k.sisa + " lembar") + '</small>' : '<small>belum dihitung</small>') +
-        '</span>' + (k.dihitung ? '<span class="tf-bar kr-bar"><i style="width:' + Math.max(0, Math.min(100, pak / Math.max(k.batas * 3, 1) * 100)) + '%' + (low ? ';background:#E81014' : '') + '"></i></span>' : '') + '</div>';
+        '</span>' + (k.dihitung ? '<span class="tf-bar kr-bar"><i style="width:' + Math.max(0, Math.min(100, pak / Math.max(k.batas * 3, 1) * 100)) + '%' + (low ? ';background:var(--neg)' : '') + '"></i></span>' : '') + '</div>';
     });
     if (L.some(function (k) { return !k.dihitung; })) h += '<p class="hint">Isi <b>Hitung stok kresek</b> sekali (sebaiknya setelah tutup), setelah itu stok berkurang sendiri dari jajanan laku.</p>';
     h += '</div>';
