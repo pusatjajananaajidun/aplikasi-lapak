@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Lembar Cabang</title>
+<meta name="theme-color" content="#E81014">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+<style>
+:root{--red:#E81014;--ink:#2A1516;--muted:#7A6162;--line:#C9B5B5}
+*{box-sizing:border-box}
+body{margin:0;background:#EDE7E6;color:var(--ink);font:15px/1.4 "Plus Jakarta Sans",system-ui,sans-serif}
+.bar{max-width:820px;margin:0 auto;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.bar p{margin:0;font-size:14px}
+.bar button{font:inherit;font-weight:800;background:var(--red);color:#fff;border:0;border-radius:12px;min-height:48px;cursor:pointer}
+.wrap{overflow-x:auto;padding:0 16px 16px}
+.page{background:#fff;width:794px;margin:0 auto;padding:22px 26px;box-shadow:0 1px 6px rgba(0,0,0,.12)}
+.hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid var(--red);padding-bottom:8px;margin-bottom:8px}
+.hd img{height:40px}
+.hd div{text-align:right}
+.hd b{font-family:Oswald,Impact,sans-serif;font-size:22px;letter-spacing:.05em;color:var(--red);text-transform:uppercase;display:block}
+.hd small{font-size:12px;color:var(--muted)}
+.info{font-size:12px;color:var(--muted);margin:0 0 8px}
+.info b{color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:var(--red);color:#fff;text-align:left;padding:6px 5px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;border:1px solid var(--red)}
+th small{display:block;text-transform:none;letter-spacing:0;font-weight:500;opacity:.9}
+td{border:1px solid var(--line);height:38px;padding:0 5px;vertical-align:middle}
+td.no{text-align:center;color:var(--muted);width:30px}
+td.cb{font-size:11px;color:var(--muted);white-space:nowrap}
+td.ptg{background:#F6F1F0;text-align:center}
+.kotak{display:inline-block;width:18px;height:18px;border:2px solid var(--muted);border-radius:4px;vertical-align:middle}
+.ft{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px}
+@page{size:A4 portrait;margin:8mm}
+@media print{body{background:#fff}.bar{display:none}.wrap{padding:0;overflow:visible}.page{box-shadow:none;width:auto;padding:0}td{height:33px}}
+td.n{text-align:center}
+td.h{text-align:right;color:var(--muted);white-space:nowrap;font-size:11.5px}
+td.x{background:#F6F1F0}
+th.c{text-align:center}
+.bar label{font-size:14px;font-weight:700;display:flex;flex-direction:column;gap:4px}
+.bar input{font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:10px}
+.isi{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px 14px;font-size:12px;margin:0 0 8px}
+.isi span{border-bottom:1px dotted var(--muted);padding:6px 0 2px;color:var(--muted)}
+tfoot td{font-weight:800;background:#FDECEC;height:34px}
+.ttd{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:14px;font-size:12px;color:var(--muted)}
+.ttd div{border-top:1px solid var(--line);padding-top:4px;margin-top:38px}
+.atur{font-size:11px;color:var(--muted);margin:8px 0 0;padding-left:16px}
+.atur li{margin:1px 0}
+</style>
+</head>
+<body>
+<div class="bar">
+  <p><b>Lembar cabang</b> · 1 lembar per hari. Diisi pagi waktu ambil (kolom Kirim) dan jam 12 waktu balik (kolom Sisa). Laku = kirim − sisa, lalu dikali harga setor cabang.</p>
+  <label>Harga setor cabang per pcs (dicetak di lembar)<input id="hrg" inputmode="numeric" placeholder="mis. 9.000"></label>
+  <p style="font-size:12.5px;color:#7A6162">Angka harga tidak disimpan di halaman ini (halamannya bisa dibuka siapa saja). Isi sekali, HP ini akan mengingatnya. Kosongkan kalau mau ditulis tangan.</p>
+  <button type="button" onclick="print()">Cetak</button>
+</div>
+<div class="wrap"><div class="page">
+  <div class="hd"><img src="brand/logo-merah.svg" alt="Pusat Jajanan Aa Jidun"><div><b>Lembar Cabang</b><small>Tanggal: ..........................</small></div></div>
+  <div class="isi"><span>Cabang:</span><span>Diambil jam:</span><span>Dibalikin jam:</span><span>Harga setor/pcs: <b id="hrg-k"></b></span></div>
+  <table>
+    <thead><tr>
+      <th style="width:4%">No</th>
+      <th style="width:21%">Nama mitra</th>
+      <th style="width:21%">Jajanan</th>
+      <th class="c" style="width:9%">Kirim<small>pagi</small></th>
+      <th class="c" style="width:9%">Sisa<small>jam 12</small></th>
+      <th class="c" style="width:9%">Laku<small>kirim − sisa</small></th>
+      <th class="c" style="width:10%">× Harga</th>
+      <th style="width:17%">Jumlah (Rp)<small>laku × harga</small></th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+    <tfoot><tr><td colspan="3" style="text-align:right">TOTAL</td><td></td><td></td><td></td><td></td><td></td></tr></tfoot>
+  </table>
+  <ul class="atur">
+    <li>Sisa dibalikin ke pusat paling lambat <b>jam 12.00</b>, dipisah per mitra. Sisa yang telat dihitung laku.</li>
+    <li>Jatuh/rusak di cabang tetap dihitung laku. Basi/masalah rasa: foto dan kirim WA ke owner, tidak dihitung.</li>
+    <li>Setoran <b>cash</b> ke petugas pusat sesuai TOTAL Jumlah.</li>
+  </ul>
+  <div class="ttd"><div>Cabang (nama + paraf)</div><div>Petugas pusat (nama + paraf)</div></div>
+</div></div>
+<script>
+var h='';for(var i=1;i<=20;i++)h+='<tr><td class="no">'+i+'</td><td></td><td></td><td class="n"></td><td class="n"></td><td class="n x"></td><td class="h hg"></td><td class="x"></td></tr>';
+document.getElementById('rows').innerHTML=h;
+var inp=document.getElementById('hrg');
+function tulis(){var v=+inp.value.replace(/\D/g,'')||0,t=v?'Rp '+v.toLocaleString('id-ID'):'';
+  document.getElementById('hrg-k').textContent=t;document.querySelectorAll('.hg').forEach(function(td){td.textContent=t;});
+  try{localStorage.setItem('hargaCabang',v?String(v):'');}catch(e){}}
+try{inp.value=localStorage.getItem('hargaCabang')||'';}catch(e){}
+if(inp.value)inp.value=(+inp.value).toLocaleString('id-ID');
+inp.oninput=tulis;inp.onchange=function(){if(+inp.value.replace(/\D/g,''))inp.value=(+inp.value.replace(/\D/g,'')).toLocaleString('id-ID');};tulis();
+</script>
+</body>
+</html>
