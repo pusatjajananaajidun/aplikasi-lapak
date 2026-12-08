@@ -94,3 +94,4 @@ Status: **konsep, belum dibangun.** Owner minta konsepnya dimatangkan dulu, lalu
 - **Di atas jam 10.00 minimal 20 pcs** (jam 10.00 pas masih boleh sedikit). Alasan internal: sampai jam 10 mitra bisa sekalian kirim bareng setoran pagi; lewat itu mitra harus bikin lagi. **Ke pembeli cukup sebut minimalnya, alasannya tidak usah.** Form web menolak; aplikasi memberi peringatan dan minta konfirmasi (boleh pengecualian).
 - Belum ada: alamat lengkap / link Google Maps lapak untuk dikirim ke pembeli yang pesan ojol. Pesan WA sekarang baru menulis "Pusat Jajanan Aa Jidun, Pasir Koja".
 - 8 Des: lembar-cabang.html, form kertas harian cabang (mitra, jajanan, kirim, sisa, laku, × harga, jumlah, total, paraf). Revisi: harga Rp 9.000 langsung tercetak (keputusan owner), tanpa paraf, 24 baris A4.
+- 8 Des: cetakan dibuat hitam putih (printer lapak hitam putih). PDF siap cetak di `cetak/` (lembar-cabang.pdf, daftar-data-mitra.pdf). Kalau HTML-nya diubah, PDF dibuat ulang.
