@@ -76,3 +76,7 @@ Status: **konsep, belum dibangun.** Owner minta konsepnya dimatangkan dulu, lalu
 - Ongkir ditambahkan ke total (DP & sisa ikut). Keputusan: driver dibayar **tunai dari laci**; saat ditandai Terkirim, server mencatat pengeluaran "Ongkir pesanan …" dari Laci kasir sekali saja.
 - Laporan: ongkir tidak dihitung biaya operasional (uang pemesan diteruskan ke driver). Kas laci tetap pas.
 - Batas: kalau ongkir diubah setelah dibayar ke driver, pengeluaran lama tidak ikut berubah (betulkan manual di Kas).
+
+## Tata tertib mitra + lembar data — 8 Des 2026, draf
+- tata-tertib-mitra.html (link + pesan WA siap salin). Disusun dari aturan yang sudah tercatat; yang belum diputuskan ditandai "usul": libur kabari H-1, jam ambil sisa, iuran kresek, sanksi pelanggaran berulang.
+- lembar-data-mitra.html: kertas, 2 per A4, diisi mitra waktu setor, petugas input lewat Kelola → Mitra baru / Ubah data diri. Kolom mengikuti form aplikasi. Sengaja tanpa harga setor (lembar terlihat mitra lain); simpan di map tertutup karena ada no rekening.
