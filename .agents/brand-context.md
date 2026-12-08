@@ -38,6 +38,7 @@
 - Merah Jidun #E81014 + putih; teks hitam kecokelatan #2A1516; krem #FBF6F5
 - Huruf: Oswald (judul, huruf besar) + Plus Jakarta Sans (tulisan)
 - Huruf sambung merek: **Jidun Script** (brand/font/, font-jidun.html). A a J i d u n persis dari logo, sisanya turunan Kaushan Script (OFL). Owner: dipakai selama usaha masih di makanan. Hanya untuk nama merek / "Jidun" / judul pendek; rumus lockup = penjelas Oswald kapital + "Jidun" sambung.
+- Lima elemen lengkap ada di brand-book.html v2 (dasar teori: .agents/brand-identity-dasar.md). Elemen grafis: **garis tenda** merah/merah muda bergelombang + **cap 10RB** bulat. Ikon kecil: "Jidun" sambung putih di lingkaran merah (foto profil, stiker). Foto asli lapak, tampak atas, cahaya siang.
 - Aplikasi internal petugas sengaja tidak merah (toska netral); merah untuk semua yang dilihat pembeli dan mitra (nota, laporan mitra, cetakan, cabang).
 
 ## Brand Architecture (diputuskan 8 Des 2026)

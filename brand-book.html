@@ -9,7 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
 <style>
-:root{--red:#E81014;--red-dk:#B60C10;--red-soft:#FDECEC;--cream:#FBF6F5;--ink:#2A1516;--muted:#7A6162;--line:#F0DEDD;--card:#fff;--ok:#1F7A43;--ok-soft:#E3F3E8;--no:#B3261E;--no-soft:#FCE4E2;--fd:"Oswald",Impact,sans-serif;--fb:"Plus Jakarta Sans",system-ui,sans-serif}
+@font-face{font-family:"Jidun Script";src:url(brand/font/JidunScript.woff2) format("woff2"),url(brand/font/JidunScript.ttf) format("truetype");font-display:block}
+:root{--red:#E81014;--red-dk:#B60C10;--red-soft:#FDECEC;--cream:#FBF6F5;--ink:#2A1516;--muted:#7A6162;--line:#F0DEDD;--card:#fff;--ok:#1F7A43;--ok-soft:#E3F3E8;--no:#B3261E;--no-soft:#FCE4E2;--fd:"Oswald",Impact,sans-serif;--fs:"Jidun Script",cursive;--fb:"Plus Jakarta Sans",system-ui,sans-serif}
 @media (prefers-color-scheme:dark){:root{--cream:#160E0F;--card:#211617;--ink:#F3E9E9;--muted:#B39C9D;--line:#3A2829;--red-soft:#3A1A1B;--ok:#86D6A3;--ok-soft:#183323;--no:#FF8A80;--no-soft:#3A1A1B}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
@@ -52,10 +53,8 @@ li{margin:4px 0}
 .lock-in input{flex:1;font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--cream);color:var(--ink);min-width:0}
 .lock{border-radius:14px;padding:22px 16px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;margin-top:10px}
 .lock b{font-family:var(--fd);font-weight:700;text-transform:uppercase;letter-spacing:.03em;font-size:clamp(30px,10vw,52px);line-height:1;word-break:break-word}
-.lock span{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
-.lock span img{height:30px}
+.lock .by{font-size:30px}
 .lock.w{background:#fff;border:1px solid var(--line);color:var(--red)}
-.lock.w span{color:#7A6162}
 .lock.r{background:var(--red);color:#fff}
 .ratio{font-size:13px;color:var(--muted)}
 .sw{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
@@ -81,6 +80,41 @@ li{margin:4px 0}
 .cek li{padding-left:28px;position:relative}
 .cek li::before{content:"✓";position:absolute;left:4px;top:0;color:var(--ok);font-weight:800}
 .no li::before{content:"✕";color:var(--no)}
+/* v2: tiga serangkai, keluarga logo, elemen grafis */
+.trio{display:grid;gap:8px;margin-top:10px}
+.trio div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--cream);font-size:14.5px}
+.trio b{display:block;font-family:var(--fd);text-transform:uppercase;letter-spacing:.03em;color:var(--red);font-size:16px}
+.el{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.el a{font-size:13px;font-weight:700;color:var(--red);background:var(--red-soft);border-radius:99px;padding:4px 10px;text-decoration:none}
+.fam{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.fam .lk{border-radius:12px;min-height:130px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:1px solid var(--line)}
+.lk.r{background:var(--red);color:#fff;border-color:var(--red)}.lk.w{background:#fff;color:var(--red)}
+.lk img{width:88%;max-width:170px}
+.lk .n{font-family:var(--fd);font-weight:700;font-size:23px;text-transform:uppercase;letter-spacing:.03em;line-height:1.05}
+.lk .d{font-family:var(--fd);font-weight:500;font-size:13px;letter-spacing:.22em;text-transform:uppercase;line-height:1}
+.lk .j{font-family:var(--fs);font-size:44px;line-height:1.15;margin-top:8px}
+.by{font-family:var(--fs);font-size:24px;line-height:1.2;margin-top:4px}
+.by small{font-family:var(--fb);font-weight:600;font-size:12px;letter-spacing:.04em;margin-right:2px;vertical-align:2px}
+.marks{display:flex;gap:14px;align-items:flex-end;margin-top:10px;flex-wrap:wrap}
+.mark{border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-family:var(--fs);line-height:1}
+.marks p{margin:4px 0 0;font-size:12px;color:var(--muted);text-align:center}
+.tenda{height:28px;background:repeating-linear-gradient(90deg,#E81014 0 22px,#FDECEC 22px 44px);-webkit-mask:radial-gradient(circle 11px at 11px 17px,#000 97%,transparent 100%) 0 0/22px 28px,linear-gradient(#000,#000) top/100% 17px no-repeat;mask:radial-gradient(circle 11px at 11px 17px,#000 97%,transparent 100%) 0 0/22px 28px,linear-gradient(#000,#000) top/100% 17px no-repeat}
+.cap10{width:96px;height:96px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;text-align:center;box-shadow:inset 0 0 0 6px var(--red),inset 0 0 0 8px #fff;font-family:var(--fd);line-height:1}
+.cap10 small{display:block;font-size:12px;letter-spacing:.18em;font-weight:500}
+.cap10 b{font-size:30px}
+.gx{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.gx figure{margin:0;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--ink)}
+.gx figcaption{font-size:12.5px;color:#7A6162;text-align:center}
+.post{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#fff;border:1px solid var(--line);display:flex;flex-direction:column;margin-top:10px;max-width:360px}
+.post .ph{flex:1;margin:8px 12px 0;border-radius:10px;background:radial-gradient(circle at 30% 40%,#F6C89A 0 14%,transparent 15%),radial-gradient(circle at 62% 35%,#E9A86B 0 12%,transparent 13%),radial-gradient(circle at 48% 66%,#F3D9B1 0 13%,transparent 14%),radial-gradient(circle at 76% 70%,#D98B4E 0 11%,transparent 12%),#FBF6F5;display:flex;align-items:flex-end;padding:8px;font-size:11px;color:#7A6162}
+.post h4{font-family:var(--fd);font-weight:700;text-transform:uppercase;font-size:28px;line-height:1;margin:10px 12px 0;color:#2A1516}
+.post .ft{background:var(--red);display:flex;align-items:center;justify-content:space-between;padding:8px 12px;margin-top:10px;color:#fff;font-size:12px;font-weight:600}
+.post .ft img{height:30px}
+.post .cap10{position:absolute;right:20px;bottom:62px;width:78px;height:78px}
+.post .cap10 b{font-size:24px}
+.call{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.call td,.call th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.call th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 footer{text-align:center;color:var(--muted);font-size:13px}
 .top{display:block;text-align:right;font-size:13px;color:var(--muted);text-decoration:none;margin-top:8px}
 </style>
@@ -88,18 +122,20 @@ footer{text-align:center;color:var(--muted);font-size:13px}
 <body>
 <header class="hero">
   <img src="brand/logo-putih.svg" alt="Pusat Jajanan Aa Jidun">
-  <h1>Brand Book</h1>
-  <p>Aturan memakai merek Pusat Jajanan Aa Jidun untuk lapak pusat, cabang, dan semua cetakan. Versi 1 · Desember 2026.</p>
+  <h1>Brand Identity</h1>
+  <p>Pegangan memakai merek Jidun untuk lapak pusat, cabang, Toko Jidun Plastik, dan semua cetakan. Versi 2 · Desember 2026.</p>
 </header>
 <main>
 
 <nav class="isi" id="isi"><b>Isi</b><ol>
   <li><a href="#merek">Siapa kita</a></li>
-  <li><a href="#logo">Logo</a></li>
+  <li><a href="#logo">1 · Logo</a></li>
+  <li><a href="#keluarga">Keluarga logo</a></li>
   <li><a href="#cabang">Logo cabang</a></li>
-  <li><a href="#warna">Warna</a></li>
-  <li><a href="#huruf">Huruf</a></li>
-  <li><a href="#suara">Cara bicara</a></li>
+  <li><a href="#warna">2 · Warna</a></li>
+  <li><a href="#huruf">3 · Huruf</a></li>
+  <li><a href="#grafis">4 · Elemen grafis</a></li>
+  <li><a href="#suara">5 · Cara bicara</a></li>
   <li><a href="#paket">Paket branding</a></li>
   <li><a href="#lapak">Standar lapak</a></li>
   <li><a href="#larangan">Yang tidak boleh</a></li>
@@ -115,10 +151,17 @@ footer{text-align:center;color:var(--muted);font-size:13px}
     <li><b>Rapi.</b> Barang tersusun, lapak bersih, petugas berseragam.</li>
     <li><b>Ramah.</b> Pembeli disapa, ditawari, dan diantar sampai selesai.</li>
   </ul>
+  <h3>Logo bukan merek</h3>
+  <div class="trio">
+    <div><b>Brand</b>Omongan orang tentang Jidun waktu kita tidak ada. Yang kita mau mereka bilang: <i>"Jajan di Jidun mah jelas: pilihannya banyak, sepuluh rebu, rapi, orangnya ramah."</i></div>
+    <div><b>Branding</b>Semua yang kita lakukan setiap hari supaya omongan itu terjadi: cara melayani, membalas WA, menyusun meja, menepati jam. Tidak pernah selesai.</div>
+    <div><b>Brand identity</b>Alat yang bisa dilihat dan didengar, dipakai sama persis di mana pun. Isinya lima:</div>
+  </div>
+  <div class="el"><a href="#logo">1 Logo</a><a href="#warna">2 Warna</a><a href="#huruf">3 Huruf</a><a href="#grafis">4 Elemen grafis</a><a href="#suara">5 Cara bicara</a></div>
 </section>
 
 <section id="logo">
-  <h2>Logo<small>Dua warna, tidak ada versi lain</small></h2>
+  <h2>1 · Logo<small>Wajah Jidun · dua warna, tidak ada versi lain</small></h2>
   <div class="tiles">
     <div><div class="tile white"><img src="brand/logo-merah.svg" alt="Logo merah di latar putih"></div><p class="cap">Merah di latar putih atau terang</p></div>
     <div><div class="tile red"><img src="brand/logo-putih.svg" alt="Logo putih di latar merah"></div><p class="cap">Putih di latar merah atau gelap</p></div>
@@ -138,6 +181,14 @@ footer{text-align:center;color:var(--muted);font-size:13px}
     <li>Cetakan: lebar logo minimal <b>3 cm</b> (stiker kecil, nota).</li>
     <li>Layar HP: lebar minimal <b>100 piksel</b>.</li>
   </ul>
+  <h3>Ikon kecil</h3>
+  <p>Kalau tempatnya kecil dan bulat (foto profil IG/TikTok/Maps/WA, stiker kecil, ikon aplikasi), tulisan "PUSAT JAJANAN" tidak terbaca. Pakai ikon bulat ini: <b>"Jidun" huruf sambung putih di lingkaran merah</b>.</p>
+  <div class="marks">
+    <div><div class="mark" style="width:120px;height:120px;font-size:44px">Jidun</div><p>Foto profil</p></div>
+    <div><div class="mark" style="width:64px;height:64px;font-size:23px">Jidun</div><p>Stiker kecil</p></div>
+    <div><div class="mark" style="width:32px;height:32px;font-size:12px">Jidun</div><p>Ikon</p></div>
+  </div>
+  <p class="ratio">Ikon bulat "Jidun" boleh dipakai semua keluarga (pusat, cabang, Toko Jidun Plastik) di apron, stiker, dan kresek.</p>
   <h3>Jangan diubah-ubah</h3>
   <div class="dont">
     <div><img src="brand/logo-merah.svg" alt="" style="transform:scaleX(1.5)">Diregangkan</div>
@@ -149,17 +200,33 @@ footer{text-align:center;color:var(--muted);font-size:13px}
   </div>
 </section>
 
+<section id="keluarga">
+  <h2>Keluarga logo<small>Semua usaha selalu membawa nama Jidun</small></h2>
+  <ul>
+    <li><b>Dipegang sendiri:</b> nama memuat Jidun, misalnya Pesanan Jidun, Toko Jidun Plastik.</li>
+    <li><b>Dikelola orang lain (cabang):</b> nama sendiri + "by Aa Jidun", supaya kalau ada masalah di cabang, nama pusat tidak ikut kena.</li>
+  </ul>
+  <div class="fam">
+    <div><div class="lk r"><img src="brand/logo-putih.svg" alt="Logo Pusat Jajanan Aa Jidun"></div><p class="cap">Lapak pusat (logo asli)</p></div>
+    <div><div class="lk w"><span class="n">Lapak Bu Rina</span><span class="by"><small>by</small> Aa Jidun</span></div><p class="cap">Cabang</p></div>
+    <div><div class="lk r"><span class="d">Toko</span><span class="j" style="margin-top:2px">Jidun</span><span class="d" style="font-size:18px;font-weight:700;margin-top:6px">Plastik</span></div><p class="cap">Toko Jidun Plastik</p></div>
+    <div><div class="lk w"><span class="d">Pesanan</span><span class="j">Jidun</span></div><p class="cap">Pesanan (layanan lapak, cukup di nota/WA)</p></div>
+  </div>
+  <p class="ratio">Grosir bahan belum dinamai. Nama cadangan usaha plastik: "Jipak Plastik by Aa Jidun".</p>
+</section>
+
 <section id="cabang">
-  <h2>Logo cabang<small>"[Nama] by Pusat Jajanan Aa Jidun"</small></h2>
-  <p>Cabang memakai <b>namanya sendiri</b>, dengan logo Aa Jidun sebagai penanda di bawahnya. Pembeli tahu barangnya dari Aa Jidun, dan nama cabang yang bertanggung jawab atas pelayanannya.</p>
+  <h2>Logo cabang<small>"[Nama] by Aa Jidun"</small></h2>
+  <p>Cabang memakai <b>namanya sendiri</b>, dengan "by Aa Jidun" sebagai penanda di bawahnya. Pembeli tahu barangnya dari Aa Jidun, dan nama cabang yang bertanggung jawab atas pelayanannya.</p>
   <div class="lock-in"><input id="nm" value="Lapak Bu Rina" maxlength="28" aria-label="Coba ketik nama cabang"></div>
   <p class="ratio">Coba ketik nama cabang di atas.</p>
-  <div class="lock w"><b class="ln">Lapak Bu Rina</b><span>by <img src="brand/logo-merah.svg" alt="Pusat Jajanan Aa Jidun"></span></div>
-  <div class="lock r"><b class="ln">Lapak Bu Rina</b><span>by <img src="brand/logo-putih.svg" alt="Pusat Jajanan Aa Jidun"></span></div>
+  <div class="lock w"><b class="ln">Lapak Bu Rina</b><span class="by"><small>by</small> Aa Jidun</span></div>
+  <div class="lock r"><b class="ln">Lapak Bu Rina</b><span class="by"><small>by</small> Aa Jidun</span></div>
   <h3>Aturannya</h3>
   <ul>
     <li><b>Nama cabang</b> ditulis huruf besar dengan huruf <b>Oswald</b> (lihat bagian Huruf), warna merah atau putih.</li>
-    <li>Tulisan <b>"by"</b> + logo Aa Jidun selalu ada <b>di bawah</b> nama cabang, tingginya sekitar <b>sepertiga</b> tinggi nama cabang. Logo Aa Jidun tidak boleh lebih besar dari nama cabang.</li>
+    <li><b>"by"</b> huruf biasa kecil + <b>"Aa Jidun"</b> huruf sambung Jidun Script, selalu <b>di bawah</b> nama cabang, tingginya sekitar <b>setengah</b> tinggi nama cabang. Tidak boleh lebih besar dari nama cabang.</li>
+    <li>Cabang <b>tidak memakai logo pusat apa adanya</b> (logo "Pusat Jajanan Aa Jidun" hanya untuk lapak pusat).</li>
     <li>Nama cabang maksimal <b>3 kata</b> dan tidak boleh memakai kata "Aa Jidun" atau "Pusat Jajanan" di dalamnya.</li>
     <li>Nama cabang <b>disetujui owner</b> dulu sebelum dicetak.</li>
     <li>File logo cabang <b>dibuatkan oleh pusat</b>, jangan dibuat sendiri, supaya semua cabang seragam.</li>
@@ -167,7 +234,7 @@ footer{text-align:center;color:var(--muted);font-size:13px}
 </section>
 
 <section id="warna">
-  <h2>Warna<small>Merah dan putih, sisanya pendukung</small></h2>
+  <h2>2 · Warna<small>Jiwa Jidun · merah dan putih, sisanya pendukung</small></h2>
   <div class="sw">
     <div><i style="background:#E81014"></i><p><b>Merah Jidun</b>HEX #E81014 · RGB 232 16 20<br>CMYK ± 0 95 90 0</p></div>
     <div><i style="background:#FFFFFF;border-bottom:1px solid #eee"></i><p><b>Putih</b>HEX #FFFFFF<br>Latar, tulisan di atas merah</p></div>
@@ -177,24 +244,65 @@ footer{text-align:center;color:var(--muted);font-size:13px}
     <div><i style="background:#FDECEC"></i><p><b>Merah muda</b>HEX #FDECEC<br>Kotak catatan, sorotan</p></div>
   </div>
   <ul>
-    <li>Komposisi: <b>putih paling banyak, merah sebagai aksen besar</b> (spanduk, apron), hitam hanya untuk tulisan.</li>
-    <li>Tidak ada warna lain di cetakan resmi: tidak ada hijau, biru, kuning, atau gradasi.</li>
+    <li><b>Kenapa merah:</b> energi, ramai, dan bikin lapar. Langsung kelihatan dari jauh di pinggir jalan. <b>Putih:</b> bersih dan rapi, cocok untuk makanan.</li>
+    <li>Porsi: <b>primer merah ±30%</b> (spanduk, apron, ikon), <b>sekunder putih/krem ±60%</b> (latar), <b>tersier hitam kecokelatan ±10%</b> (tulisan). Merah tua dan merah muda hanya pendukung kecil.</li>
+    <li>Tidak ada warna lain di cetakan resmi: tidak ada hijau, biru, kuning, atau gradasi. Pengecualian: aplikasi internal petugas sengaja toska tenang, karena tidak dilihat pembeli.</li>
     <li>Warna cetak bisa beda tiap percetakan. Minta <b>contoh cetak</b> dulu dan cocokkan dengan merah di logo.</li>
   </ul>
 </section>
 
 <section id="huruf">
-  <h2>Huruf<small>Dua jenis, gratis dari Google Fonts</small></h2>
+  <h2>3 · Huruf<small>Suara Jidun · tiga jenis, masing-masing ada tugasnya</small></h2>
+  <div class="type"><div style="font-family:var(--fs);font-size:44px;color:var(--red);line-height:1.2">Jidun Script</div><p class="ratio">Huruf sambung dari logo. Untuk nama merek, kata "Jidun", "by Aa Jidun", dan judul sangat pendek (maksimal 3–4 kata). <a href="font-jidun.html">Unduh & aturan lengkap</a></p></div>
   <div class="type"><div class="a">Oswald · Semua Rp 10.000</div><p class="ratio">Untuk judul, nama cabang, papan harga, spanduk. Selalu HURUF BESAR.</p></div>
   <div class="type"><div class="b"><b>Plus Jakarta Sans</b> · Untuk tulisan biasa: menu, keterangan, pesan WA, aplikasi.</div></div>
   <ul>
-    <li>Huruf sambung "Aa Jidun" <b>hanya ada di logo</b>. Jangan dipakai untuk tulisan lain.</li>
-    <li>Di HP atau percetakan yang tidak punya huruf ini, pakai pengganti yang mirip: <b>Bebas Neue</b> atau <b>Impact</b> untuk judul, <b>Arial</b> untuk tulisan biasa.</li>
+    <li>Jidun Script <b>jangan</b> untuk kalimat panjang, menu, harga, nota, atau aplikasi: huruf sambung susah dibaca kalau panjang.</li>
+    <li>Dipakai selama usaha masih di makanan. Kalau nanti pindah bidang, huruf ini boleh ditinjau ulang.</li>
+    <li>Di HP atau percetakan yang tidak punya Oswald/Plus Jakarta Sans, pakai pengganti yang mirip: <b>Bebas Neue</b> atau <b>Impact</b> untuk judul, <b>Arial</b> untuk tulisan biasa.</li>
   </ul>
 </section>
 
+<section id="grafis">
+  <h2>4 · Elemen grafis<small>Supaya semua cetakan dan posting langsung kelihatan Jidun</small></h2>
+  <div class="gx">
+    <figure><div class="tenda" style="width:100%"></div><figcaption><b>Garis tenda</b><br>Pinggiran tenda merah-putih. Dipasang di atas atau bawah posting, nota, stiker, spanduk.</figcaption></figure>
+    <figure><div class="cap10"><div><small>SEMUA</small><b>10RB</b></div></div><figcaption><b>Cap 10RB</b><br>Lingkaran merah bergaris putih. Satu harga = ciri utama Jidun. Hanya untuk jajanan titipan.</figcaption></figure>
+  </div>
+  <h3>Gaya foto</h3>
+  <ul class="cek">
+    <li>Foto <b>asli dari lapak</b>, cahaya siang, tidak pakai filter berat.</li>
+    <li>Paling bagus <b>dari atas</b> (tampak atas) di nampan/meja putih: kelihatan banyak pilihan sekaligus.</li>
+    <li>Boleh ada <b>tangan</b> petugas atau pembeli yang sedang mengambil/membungkus: terasa hangat.</li>
+  </ul>
+  <ul class="cek no">
+    <li>Foto ambil dari internet atau foto stok.</li>
+    <li>Wajah anak-anak atau wajah pembeli tanpa izin.</li>
+    <li>Kelihatan harga setor, catatan, atau nama mitra beserta harganya.</li>
+  </ul>
+  <h3>Ikon</h3>
+  <p>Kalau butuh ikon (WA, jam buka, lokasi): bentuk sederhana garis tebal ujung bulat, satu warna (merah atau putih). Di pesan WA cukup emoji seperlunya: 🙏 ✅ 📍.</p>
+  <h3>Contoh posting</h3>
+  <p>Satu cetakan untuk semua posting IG/TikTok: ganti foto dan judulnya saja.</p>
+  <div class="post" role="img" aria-label="Contoh posting Instagram: garis tenda di atas, foto jajanan, judul RISOL BARU DATANG, cap 10RB, bar merah dengan logo di bawah">
+    <div class="tenda"></div>
+    <h4>Risol baru datang</h4>
+    <div class="ph">foto asli · tampak atas · cahaya siang</div>
+    <div class="cap10"><div><small>SEMUA</small><b>10RB</b></div></div>
+    <div class="ft"><img src="brand/logo-putih.svg" alt=""><span>Pasir Koja · buka 06.00</span></div>
+  </div>
+</section>
+
 <section id="suara">
-  <h2>Cara bicara<small>Ramah, sopan, jelas</small></h2>
+  <h2>5 · Cara bicara<small>Tone of voice · santai, sopan, jelas, sedikit Sunda</small></h2>
+  <table class="call">
+    <tr><th>Ke siapa</th><th>Panggilan</th><th>Gaya</th></tr>
+    <tr><td>Pembeli di lapak</td><td>Teh, A, Bu, Pak</td><td>Santai, sopan, "mangga", "hatur nuhun"</td></tr>
+    <tr><td>Pembeli di WA / IG</td><td>Teh, A, Bu, Pak (kalau belum tahu: "Kak")</td><td>Santai, singkat, langsung jawab harga & jam</td></tr>
+    <tr><td>Mitra</td><td>Bu / Teh / A + nama</td><td>Hormat, "punten", jelas soal angka</td></tr>
+    <tr><td>Toko Jidun Plastik (warung, catering)</td><td>Bu, Pak, A, Teh</td><td>Sopan dan cepat: barang, jumlah, harga, kirim</td></tr>
+  </table>
+  <p class="ratio">Hindari "Sis", "Gan", "Juragan", dan bahasa kaku seperti "Dengan hormat" atau "Kami informasikan".</p>
   <ul>
     <li>Sapa pembeli: <b>"Mangga, Teh / A / Bu / Pak, mau jajan apa?"</b></li>
     <li>Tawarkan yang baru datang atau yang paling laku: <b>"Risolnya baru datang, masih anget."</b></li>
@@ -209,7 +317,7 @@ footer{text-align:center;color:var(--muted);font-size:13px}
   <h3>Pesan WA dan media sosial</h3>
   <ul>
     <li>Bahasa Indonesia santai, boleh diselipi Sunda yang sopan.</li>
-    <li>Selalu sebut nama lengkap merek di posting: <b>"[Nama cabang] by Pusat Jajanan Aa Jidun"</b>.</li>
+    <li>Selalu sebut nama merek di posting cabang: <b>"[Nama cabang] by Aa Jidun"</b>.</li>
     <li>Jangan pernah menyebut <b>harga setor</b> atau nama mitra beserta harganya di grup atau status.</li>
   </ul>
 </section>
@@ -218,41 +326,41 @@ footer{text-align:center;color:var(--muted);font-size:13px}
   <h2>Paket branding cabang<small>Dibeli cabang dari pusat · harga menyusul</small></h2>
   <div class="mock">
     <figure>
-      <svg viewBox="0 0 200 220" role="img" aria-label="Gambar apron merah dengan logo putih">
+      <svg viewBox="0 0 200 220" role="img" aria-label="Gambar apron merah dengan tulisan Jidun putih">
         <path d="M70 10h60v30l40 20v150H30V60l40-20z" fill="#E81014"/>
         <path d="M70 10C70 0 130 0 130 10" fill="none" stroke="#B60C10" stroke-width="6"/>
         <path d="M30 70H4M170 70h26" stroke="#B60C10" stroke-width="6" stroke-linecap="round"/>
         <rect x="55" y="145" width="90" height="42" rx="4" fill="#B60C10"/>
-        <image href="brand/logo-putih.svg" x="62" y="62" width="76" height="44"/>
+        <text x="100" y="96" font-family="Jidun Script,cursive" text-anchor="middle" font-size="34" fill="#fff">Jidun</text>
       </svg>
-      <figcaption><b>Apron</b>Merah, logo putih di dada, kantong depan. <span class="usul">usul</span> 2 apron per cabang.</figcaption>
+      <figcaption><b>Apron</b>Merah, ikon "Jidun" putih di dada, kantong depan. <span class="usul">usul</span> 2 apron per cabang.</figcaption>
     </figure>
     <figure>
       <svg viewBox="0 0 200 220" role="img" aria-label="Gambar papan harga semua sepuluh ribu">
         <rect x="20" y="20" width="160" height="150" rx="10" fill="#fff" stroke="#E81014" stroke-width="6"/>
         <text x="100" y="62" text-anchor="middle" font-family="Oswald,Impact,sans-serif" font-weight="700" font-size="24" fill="#2A1516">SEMUA</text>
         <text x="100" y="118" text-anchor="middle" font-family="Oswald,Impact,sans-serif" font-weight="700" font-size="50" fill="#E81014">10RB</text>
-        <image href="brand/logo-merah.svg" x="62" y="128" width="76" height="34"/>
+        <text x="100" y="156" font-family="Jidun Script,cursive" text-anchor="middle" font-size="24" fill="#E81014">Jidun</text>
         <path d="M60 170l-14 40M140 170l14 40" stroke="#2A1516" stroke-width="6" stroke-linecap="round"/>
       </svg>
       <figcaption><b>Papan harga</b>"Semua 10rb", diletakkan di meja paling depan.</figcaption>
     </figure>
     <figure class="wide">
-      <svg viewBox="0 0 400 110" role="img" aria-label="Gambar spanduk merah bertuliskan nama cabang by Pusat Jajanan Aa Jidun">
+      <svg viewBox="0 0 400 110" role="img" aria-label="Gambar spanduk merah bertuliskan nama cabang by Aa Jidun">
         <rect x="4" y="4" width="392" height="102" rx="4" fill="#E81014"/>
         <circle cx="14" cy="14" r="4" fill="#fff"/><circle cx="386" cy="14" r="4" fill="#fff"/><circle cx="14" cy="96" r="4" fill="#fff"/><circle cx="386" cy="96" r="4" fill="#fff"/>
         <text class="ln-svg" x="200" y="56" text-anchor="middle" font-family="Oswald,Impact,sans-serif" font-weight="700" font-size="40" fill="#fff">LAPAK BU RINA</text>
-        <text x="138" y="88" text-anchor="end" font-family="Plus Jakarta Sans,sans-serif" font-weight="600" font-size="13" fill="#fff">by</text>
-        <image href="brand/logo-putih.svg" x="146" y="66" width="62" height="36"/>
-        <text x="266" y="88" text-anchor="middle" font-family="Oswald,Impact,sans-serif" font-weight="500" font-size="15" fill="#fff">SEMUA 10RB</text>
+        <text x="150" y="90" text-anchor="end" font-family="Plus Jakarta Sans,sans-serif" font-weight="600" font-size="12" fill="#fff">by</text>
+        <text x="154" y="92" font-family="Jidun Script,cursive" font-size="24" fill="#fff">Aa Jidun</text>
+        <text x="330" y="88" text-anchor="middle" font-family="Oswald,Impact,sans-serif" font-weight="500" font-size="15" fill="#fff">SEMUA 10RB</text>
       </svg>
-      <figcaption><b>Spanduk tenda</b><span class="usul">usul</span> 300 × 80 cm untuk tenda 3×3, digantung di sisi depan. Nama cabang besar, "by Pusat Jajanan Aa Jidun" di bawahnya.</figcaption>
+      <figcaption><b>Spanduk tenda</b><span class="usul">usul</span> 300 × 80 cm untuk tenda 3×3, digantung di sisi depan. Nama cabang besar, "by Aa Jidun" di bawahnya.</figcaption>
     </figure>
     <figure>
       <svg viewBox="0 0 200 160" role="img" aria-label="Gambar stiker bulat untuk kresek dan dus">
         <circle cx="100" cy="80" r="70" fill="#E81014"/>
         <circle cx="100" cy="80" r="60" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 4"/>
-        <image href="brand/logo-putih.svg" x="52" y="50" width="96" height="56"/>
+        <text x="100" y="94" font-family="Jidun Script,cursive" text-anchor="middle" font-size="40" fill="#fff">Jidun</text>
         <text x="100" y="124" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="700" font-size="11" fill="#fff">WA cabang</text>
       </svg>
       <figcaption><b>Stiker</b>Untuk kresek dan dus pesanan, berisi nomor WA cabang. <span class="usul">usul</span></figcaption>
@@ -262,7 +370,7 @@ footer{text-align:center;color:var(--muted);font-size:13px}
         <path d="M45 40h110l-8 110H53z" fill="#fff" stroke="#d9cfcd" stroke-width="3"/>
         <path d="M70 40c0-30 60-30 60 0" fill="none" stroke="#d9cfcd" stroke-width="8"/>
         <circle cx="100" cy="95" r="26" fill="#E81014"/>
-        <image href="brand/logo-putih.svg" x="80" y="84" width="40" height="23"/>
+        <text x="100" y="101" font-family="Jidun Script,cursive" text-anchor="middle" font-size="17" fill="#fff">Jidun</text>
       </svg>
       <figcaption><b>Kresek</b>1 pak di awal, polos putih, diberi stiker. Selanjutnya dibeli A dari uang kresek tiap Jumat.</figcaption>
     </figure>
@@ -304,7 +412,7 @@ footer{text-align:center;color:var(--muted);font-size:13px}
 <section id="larangan">
   <h2>Yang tidak boleh<small>Pelanggaran bisa menghentikan kerja sama</small></h2>
   <ul class="cek no">
-    <li>Mengubah logo, warna, atau membuat logo cabang sendiri.</li>
+    <li>Mengubah logo, warna, atau membuat logo cabang sendiri. Memakai logo "Pusat Jajanan Aa Jidun" apa adanya di cabang.</li>
     <li>Menjual di atas atau di bawah Rp 10.000, atau tawar-menawar.</li>
     <li>Memakai nama atau logo Aa Jidun di luar lapak cabang yang disetujui (misalnya di usaha lain).</li>
     <li>Menjual barang yang bukan dari pusat di bawah spanduk Aa Jidun, kecuali ada izin owner.</li>
