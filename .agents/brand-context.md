@@ -42,7 +42,8 @@
 
 ## Brand Architecture (diputuskan 8 Des 2026)
 - Campuran: yang dipegang owner = "[penjelas] Jidun" (Pesanan Jidun); yang dikelola orang lain = "[Nama] by Aa Jidun" (semua cabang), supaya merek pusat tidak kena imbas.
-- Usaha plastik: nama belum dipilih (opsi di arsitektur-merek.html). Grosir bahan: ditunda.
+- Usaha plastik: **Toko Jidun Plastik** (cadangan: Jipak Plastik by Aa Jidun). Grosir bahan: ditunda.
+- Tulisan jaminan: "by" huruf biasa kecil + "Aa Jidun" huruf sambung.
 
 ## Values & Mission
 - **Core Values**: Jelas (harga & laporan terbuka), Rapi, Ramah, Adil ke mitra (satu harga, dibayar tepat waktu), Bertumbuh bareng UMKM
