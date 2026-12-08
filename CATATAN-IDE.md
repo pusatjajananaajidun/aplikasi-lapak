@@ -79,4 +79,5 @@ Status: **konsep, belum dibangun.** Owner minta konsepnya dimatangkan dulu, lalu
 
 ## Tata tertib mitra + lembar data — 8 Des 2026, draf
 - tata-tertib-mitra.html (link + pesan WA siap salin). Disusun dari aturan yang sudah tercatat; yang belum diputuskan ditandai "usul": libur kabari H-1, jam ambil sisa, iuran kresek, sanksi pelanggaran berulang.
-- lembar-data-mitra.html: kertas, 2 per A4, diisi mitra waktu setor, petugas input lewat Kelola → Mitra baru / Ubah data diri. Kolom mengikuti form aplikasi. Sengaja tanpa harga setor (lembar terlihat mitra lain); simpan di map tertutup karena ada no rekening.
+- Revisi owner 8 Des: harga jual tidak semua Rp 10.000 (ada 5.000, nanti 15.000) → brand book & context diganti "harga jelas", cap 10RB jadi cap harga. Setor tidak ada batas (siang boleh, risiko kurang laku); titip cabang paling lambat 05.30; tidak perlu kabari H-1; sisa diambil 12.00–13.00. Daftar data diganti model absen (16 baris per A4 mendatar), tanpa rekening & harga setor. Halaman calon mitra: jadi-mitra.html.
+- (lama) lembar-data-mitra.html: kertas, 2 per A4, diisi mitra waktu setor, petugas input lewat Kelola → Mitra baru / Ubah data diri. Kolom mengikuti form aplikasi. Sengaja tanpa harga setor (lembar terlihat mitra lain); simpan di map tertutup karena ada no rekening.

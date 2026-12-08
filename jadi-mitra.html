@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jadi Mitra Jidun</title>
+<meta name="description" content="Titip jajanan buatan rumah di Pusat Jajanan Aa Jidun, Pasir Koja, Bandung.">
+<meta name="theme-color" content="#E81014">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+<style>
+:root{--red:#E81014;--red-soft:#FDECEC;--cream:#FBF6F5;--ink:#2A1516;--muted:#7A6162;--line:#F0DEDD;--card:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--cream:#160E0F;--card:#211617;--ink:#F3E9E9;--muted:#B39C9D;--line:#3A2829;--red-soft:#3A1A1B}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+.hero{background:var(--red);color:#fff;padding:calc(24px + env(safe-area-inset-top,0px)) 16px 28px;text-align:center}
+.hero img{width:min(220px,62vw);display:block;margin:0 auto 12px}
+.hero h1{font-family:Oswald,Impact,sans-serif;font-weight:700;font-size:30px;letter-spacing:.04em;text-transform:uppercase;margin:0;line-height:1.1}
+.hero p{margin:6px auto 0;max-width:440px;opacity:.94;font-size:15px}
+main{max-width:620px;margin:0 auto;padding:14px 16px 60px}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 14px;margin-bottom:12px}
+h2{font-family:Oswald,Impact,sans-serif;font-weight:700;font-size:20px;letter-spacing:.03em;text-transform:uppercase;margin:0 0 8px;color:var(--red)}
+.untung{display:grid;gap:8px}
+.untung div{background:var(--cream);border-radius:12px;padding:10px 12px;font-size:14.5px}
+.untung b{display:block;font-size:15.5px}
+ol.step{list-style:none;margin:0;padding:0;counter-reset:s}
+ol.step li{counter-increment:s;position:relative;padding:0 0 14px 44px}
+ol.step li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;display:grid;place-items:center;font-size:15px}
+ol.step li:not(:last-child)::after{content:"";position:absolute;left:14px;top:32px;bottom:2px;width:2px;background:var(--line)}
+ul{margin:0;padding-left:20px}li{margin:5px 0}
+.cta{display:block;text-align:center;background:#1F7A43;color:#fff;font-weight:800;font-size:16px;border-radius:14px;padding:14px;text-decoration:none;margin-top:4px}
+.sm{font-size:13px;color:var(--muted);margin:8px 0 0}
+.wa{border:2px solid var(--red)}
+.wa pre{white-space:pre-wrap;font:inherit;font-size:14.5px;background:var(--cream);border-radius:10px;padding:12px;margin:8px 0}
+.wa button{font:inherit;font-weight:800;font-size:15px;background:var(--red);color:#fff;border:0;border-radius:12px;min-height:48px;width:100%;cursor:pointer}
+a{color:var(--red);font-weight:700}
+footer{text-align:center;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<header class="hero">
+  <img src="brand/logo-putih.svg" alt="Pusat Jajanan Aa Jidun">
+  <h1>Titip jajanan<br>di Jidun</h1>
+  <p>Punya jajanan buatan rumah yang enak? Titip di lapak kami di Pasir Koja, Bandung. Kami yang jualan, Ibu/Bapak fokus bikin.</p>
+</header>
+<main>
+
+<section>
+  <h2>Kenapa titip di Jidun</h2>
+  <div class="untung">
+    <div><b>Tidak perlu buka toko</b>Cukup antar jajanan pagi-pagi. Kami yang menata, melayani pembeli, dan mencatat.</div>
+    <div><b>Lapak ramai, puluhan mitra</b>Pembeli datang karena pilihannya banyak di satu tempat. Jajanan Ibu/Bapak ikut terlihat.</div>
+    <div><b>Laporan bisa dicek dari HP</b>Tiap mitra dapat link pribadi: jumlah masuk, laku, sisa, dan uangnya, kapan saja.</div>
+    <div><b>Dibayar jelas</b>Cash di lapak atau transfer, sesuai pilihan. Harga setor disepakati di awal.</div>
+    <div><b>Bisa ikut pesanan acara</b>Kalau ada pesanan arisan atau kantor, mitra yang cocok kami kabari.</div>
+  </div>
+</section>
+
+<section>
+  <h2>Cara jadi mitra</h2>
+  <ol class="step">
+    <li><b>Chat WA lapak</b><br>Ceritakan jajanan apa yang dibuat. Pakai tombol hijau di bawah.</li>
+    <li><b>Bawa contoh jajanan</b><br>Kami coba rasa, ukuran, dan kemasannya.</li>
+    <li><b>Sepakat harga</b><br>Harga jual ke pembeli dan harga setor ke Ibu/Bapak dibicarakan langsung dengan owner.</li>
+    <li><b>Tulis data di daftar mitra</b><br>Ada di meja setor: nama, no WA, jajanan yang dibuat.</li>
+    <li><b>Mulai titip</b><br>Link laporan pribadi dikirim lewat WA. Jajanan langsung bisa dijual hari itu.</li>
+  </ol>
+  <a class="cta" id="daftar" href="https://wa.me/628875700700" target="_blank" rel="noopener">Chat WA: saya mau titip jajanan</a>
+</section>
+
+<section>
+  <h2>Yang perlu diketahui</h2>
+  <ul>
+    <li>Sistem <b>titipan</b>: yang dibayar hanya yang laku, sisa ditanggung mitra dan diambil jam 12.00–13.00.</li>
+    <li>Harga jual ditetapkan owner sesuai jenis jajanan (mis. Rp 5.000, Rp 10.000, Rp 15.000), tetap dan tanpa tawar.</li>
+    <li>Setor sepagi mungkin, karena pembeli paling ramai pagi hari.</li>
+    <li>Jajanan buatan sendiri, baru, bersih, dan dikemas rapi.</li>
+  </ul>
+  <p class="sm">Aturan lengkap: <a href="tata-tertib-mitra.html">Tata tertib mitra</a>.</p>
+</section>
+
+<section class="wa">
+  <b>Pesan WA untuk calon mitra</b>
+  <p class="sm" style="margin:2px 0 0">Untuk owner/petugas: kirim ke orang yang tanya cara titip.</p>
+  <pre id="teks">Halo, terima kasih sudah tertarik titip jajanan di Pusat Jajanan Aa Jidun 🙏
+
+Caranya gampang:
+1. Bawa contoh jajanannya ke lapak, kami coba dulu.
+2. Harga jual dan harga setor dibicarakan langsung dengan owner.
+3. Tulis data di daftar mitra waktu setor.
+4. Mulai titip, laporan bisa dicek dari HP.
+
+Sistemnya titipan: yang dibayar yang laku, sisa diambil jam 12.00–13.00. Setor sepagi mungkin ya, pembeli paling ramai pagi.
+
+Info lengkap:
+https://pusatjajananaajidun.github.io/aplikasi-lapak/jadi-mitra.html
+
+Hatur nuhun 🙏</pre>
+  <button type="button" id="salin">Salin pesan</button>
+</section>
+
+<footer>Pusat Jajanan Aa Jidun · Pasir Koja, Bandung</footer>
+</main>
+<script>
+document.getElementById('daftar').href += '?text=' + encodeURIComponent('Halo, saya mau titip jajanan di Pusat Jajanan Aa Jidun.\nNama: \nJajanan yang dibuat: ');
+document.getElementById('salin').onclick=function(){var b=this,t=document.getElementById('teks').textContent;
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent='Tersalin ✓ Tempel di WA';},function(){b.textContent='Gagal, salin manual dari kotak di atas';});};
+</script>
+</body>
+</html>
