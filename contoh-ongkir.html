@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Contoh Pesanan Dikirim</title>
+<meta name="theme-color" content="#115E59">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+<style>
+:root{--bg:#F5F5F4;--card:#fff;--soft:#F0EFEE;--ink:#1C1917;--muted:#57534E;--line:#E7E5E4;--pri:#0F766E;--pri2:#115E59;--psoft:#E6F2F0;--neg:#B45309;--negs:#FEF3E2}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161413;--card:#211E1C;--soft:#2A2624;--ink:#F5F5F4;--muted:#A8A29E;--line:#36312E;--pri:#5EC4B6;--pri2:#134E48;--psoft:#16302C;--neg:#FCD34D;--negs:#2F2614}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+.note{background:var(--negs);font-size:13.5px;padding:10px 16px;text-align:center}
+main{max-width:480px;margin:0 auto;padding:12px 16px 50px}
+h1{font-size:20px;margin:6px 0 2px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+.card > b{display:block;font-size:15.5px;margin-bottom:8px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--muted);margin-top:10px}
+input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+textarea{min-height:64px;resize:vertical}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button,.chips button{font:inherit;font-weight:700;font-size:14px;min-height:44px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;cursor:pointer}
+.seg button.on,.chips button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chips button{min-height:38px;font-size:13px;padding:0 12px}
+.it{display:flex;justify-content:space-between;font-size:14.5px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.calc{margin-top:10px;background:var(--soft);border-radius:12px;padding:10px 12px}
+.calc .r{display:flex;justify-content:space-between;font-size:14.5px;padding:2px 0}
+.calc .tot{font-weight:800;font-size:17px;border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+.hint{font-size:12.5px;color:var(--muted);font-weight:600}
+.new{display:inline-block;background:var(--psoft);color:var(--pri);border-radius:6px;font-size:11px;font-weight:800;padding:0 6px;margin-left:6px;vertical-align:2px}
+/* nota (merah = branding) */
+.nota{background:#fff;color:#2A1516;border-radius:14px;overflow:hidden;border:1px solid #F0DEDD;margin-top:12px}
+.nota .hd{background:#E81014;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+.nota .hd img{height:38px}
+.nota .hd b{font-family:Oswald,sans-serif;font-size:20px;letter-spacing:.05em}
+.nota .bd{padding:12px 14px;font-size:14px}
+.nota .r{display:flex;justify-content:space-between;padding:3px 0}
+.nota .tot{font-weight:800;font-size:17px;border-top:2px solid #E81014;margin-top:6px;padding-top:6px}
+.nota .kirim{background:#FDECEC;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px}
+pre{white-space:pre-wrap;font:inherit;font-size:14px;background:var(--soft);border-radius:12px;padding:12px;margin:8px 0 0}
+.q{border:2px solid var(--neg);border-radius:14px;padding:12px 14px;margin-top:12px;background:var(--card)}
+.q b{color:var(--neg)}
+ul{margin:6px 0;padding-left:20px}li{margin:4px 0}
+</style>
+</head>
+<body>
+<div class="note">Contoh tampilan saja, belum masuk aplikasi.</div>
+<main>
+<h1>Pesanan bisa dikirim</h1>
+<p class="sub">Form pesanan dapat pilihan <b>Diambil</b> atau <b>Dikirim</b>. Kalau dikirim, ongkir ditambahkan ke total.</p>
+
+<div class="card">
+  <b>Pesanan baru</b>
+  <div class="it"><span>Risol mayo × 30 <small class="hint">· Teh Eris</small></span><span>Rp 300.000</span></div>
+  <div class="it"><span>Sandwich katsu × 20 <small class="hint">· Ibu Risma</small></span><span>Rp 200.000</span></div>
+
+  <label>Cara terima</label>
+  <div class="seg"><button type="button" data-c="ambil" class="on">Diambil di lapak</button><button type="button" data-c="kirim">Dikirim</button></div>
+
+  <div id="f-kirim" hidden>
+    <label>Alamat kirim<textarea id="alamat" placeholder="mis. Jl. Cijerah No 12, rumah pagar hijau">Komplek Bumi Asri Blok C 7, Cijerah</textarea></label>
+    <label>Kirim lewat</label>
+    <div class="chips" id="lewat"><button type="button" class="on">GoSend</button><button type="button">GrabExpress</button><button type="button">Kurir sendiri</button></div>
+    <label>Ongkir<input id="ongkir" inputmode="numeric" value="18.000" placeholder="Belum tahu"></label>
+    <p class="hint">Kalau belum tahu, kosongkan dulu. Bisa diisi nanti lewat Ubah, sebelum minta pelunasan.</p>
+  </div>
+
+  <div class="calc">
+    <div class="r"><span>Jajanan</span><span>Rp 500.000</span></div>
+    <div class="r" id="r-ongkir" hidden><span>Ongkir <span id="lw">GoSend</span></span><span id="v-ongkir">Rp 18.000</span></div>
+    <div class="r tot"><span>Total</span><span id="v-tot">Rp 500.000</span></div>
+  </div>
+</div>
+
+<div class="nota" aria-label="Contoh nota pesanan">
+  <div class="hd"><img src="brand/logo-putih.svg" alt="Pusat Jajanan Aa Jidun"><b>NOTA PESANAN</b></div>
+  <div class="bd">
+    <div class="r"><span>Bu Ani · arisan</span><span>Sab, 12 Des · 10.00</span></div>
+    <div class="kirim" id="n-kirim" hidden>🛵 <b>Dikirim</b> lewat <span class="lw2">GoSend</span> ke: <span id="n-alamat"></span></div>
+    <div class="r"><span>Risol mayo × 30</span><span>Rp 300.000</span></div>
+    <div class="r"><span>Sandwich katsu × 20</span><span>Rp 200.000</span></div>
+    <div class="r" id="n-ongkir" hidden><span>Ongkir <span class="lw2">GoSend</span></span><span class="v2">Rp 18.000</span></div>
+    <div class="r tot"><span>Total</span><span class="vt">Rp 500.000</span></div>
+    <div class="r"><span>Sudah dibayar (DP)</span><span>Rp 250.000</span></div>
+    <div class="r"><b>Sisa</b><b class="vs">Rp 250.000</b></div>
+  </div>
+</div>
+
+<div class="card">
+  <b>Pesan WA ke pemesan</b>
+  <pre id="wa"></pre>
+</div>
+
+<div class="card">
+  <b>Di laporan owner</b>
+  <ul>
+    <li>Ongkir <b>tidak dihitung sebagai penjualan</b>. Itu uang titipan untuk driver.</li>
+    <li>Laporan pesanan menampilkan baris terpisah: "Ongkir dari pemesan Rp 18.000" dan "Dibayar ke driver Rp 18.000".</li>
+    <li>Uang untuk mitra tetap dari harga jajanan saja, ongkir tidak ikut.</li>
+  </ul>
+</div>
+
+<div class="q">
+  <b>Perlu jawaban Aa</b>
+  <ul>
+    <li>Driver GoSend dibayar <b>pakai apa</b>? Saldo GoPay Aa, atau uang laci lapak (dicatat otomatis sebagai pengeluaran "Ongkir pesanan")?</li>
+    <li>Form pesanan pembeli (pesan.html) sudah punya pilihan "Diantar". Ongkirnya diisi petugas setelah cek di aplikasi GoSend. Setuju?</li>
+  </ul>
+</div>
+</main>
+<script>
+const rp=n=>'Rp '+n.toLocaleString('id-ID'),$=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+let kirim=false,lewat='GoSend';
+function hitung(){
+  const o=kirim?(+$('#ongkir').value.replace(/\D/g,'')||0):0,t=500000+o,sisa=t-250000,al=$('#alamat').value.trim();
+  $('#f-kirim').hidden=!kirim;$('#r-ongkir').hidden=!kirim;$('#n-kirim').hidden=!kirim;$('#n-ongkir').hidden=!kirim;
+  $('#v-ongkir').textContent=o?rp(o):'belum diisi';$('.v2').textContent=o?rp(o):'menyusul';
+  $('#v-tot').textContent=rp(t);$('.vt').textContent=rp(t);$('.vs').textContent=rp(sisa);$('#n-alamat').textContent=al;
+  $$('#lw,.lw2').forEach(e=>e.textContent=lewat);
+  $('#wa').textContent='Halo Bu Ani, pesanannya sudah kami catat ya 🙏\n\nSabtu, 12 Des · 10.00\n'+(kirim?'🛵 Dikirim lewat '+lewat+' ke: '+al+'\n':'📍 Diambil di lapak Pasir Koja\n')+'\nRisol mayo × 30 = Rp 300.000\nSandwich katsu × 20 = Rp 200.000\n'+(kirim?'Ongkir '+lewat+' = '+(o?rp(o):'menyusul')+'\n':'')+'\n*Total '+rp(t)+'*\nSudah dibayar Rp 250.000\nSisa '+rp(sisa)+'\n\nHatur nuhun!';
+}
+$$('[data-c]').forEach(b=>b.onclick=()=>{kirim=b.dataset.c==='kirim';$$('[data-c]').forEach(x=>x.classList.toggle('on',x===b));hitung()});
+$$('#lewat button').forEach(b=>b.onclick=()=>{lewat=b.textContent;$$('#lewat button').forEach(x=>x.classList.toggle('on',x===b));hitung()});
+$('#ongkir').oninput=hitung;$('#alamat').oninput=hitung;hitung();
+</script>
+</body>
+</html>
