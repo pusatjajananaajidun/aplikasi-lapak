@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Flowchart Bisnis</title>
+<meta name="theme-color" content="#F5F5F4">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+<style>
+:root{--bg:#F5F5F4;--card:#fff;--soft:#F0EFEE;--ink:#1C1917;--muted:#57534E;--line:#D6D3D1;--pri:#0F766E;--psoft:#E6F2F0;--dec:#FEF3E2;--decb:#B45309;--io:#EEF2FF;--iob:#4338CA;--end:#1C1917}
+@media (prefers-color-scheme:dark){:root{--bg:#161413;--card:#211E1C;--soft:#2A2624;--ink:#F5F5F4;--muted:#A8A29E;--line:#44403C;--pri:#5EC4B6;--psoft:#16302C;--dec:#33270F;--decb:#F0B054;--io:#1E1B3A;--iob:#A5B4FC;--end:#F5F5F4}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:calc(18px + env(safe-area-inset-top,0px)) 16px 16px;text-align:center}
+header h1{font-size:23px;font-weight:800;margin:0}
+header p{margin:4px auto 0;font-size:14px;color:var(--muted);max-width:460px}
+main{max-width:600px;margin:0 auto;padding:14px 16px 60px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+nav a{font-size:13.5px;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:8px 12px;text-decoration:none;min-height:38px;display:inline-flex;align-items:center}
+a:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 14px;margin-top:14px;scroll-margin-top:10px}
+h2{font-size:19px;font-weight:800;margin:0}
+h2 + p{margin:2px 0 14px;color:var(--muted);font-size:14px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.cmp div{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px}
+.cmp b{display:block;font-size:15px;margin-bottom:2px}
+.cmp ul{margin:4px 0 0;padding-left:16px}.cmp li{margin:3px 0}
+.leg{display:flex;flex-wrap:wrap;gap:10px 14px;font-size:13px;color:var(--muted);margin-top:12px;align-items:center}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg i{display:inline-block;width:26px;height:16px}
+.leg .s1{border-radius:99px;background:var(--end)}
+.leg .s2{border:1.5px solid var(--pri);background:var(--psoft);border-radius:3px}
+.leg .s3{background:var(--decb);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.leg .s4{background:var(--iob);transform:skewX(-18deg)}
+/* simbol flowchart */
+.f{display:flex;flex-direction:column;align-items:center}
+.st,.pr,.dc,.io{width:100%;max-width:340px;text-align:center;font-size:14.5px}
+.st{background:var(--end);color:var(--bg);border-radius:99px;padding:9px 16px;font-weight:700;max-width:260px}
+.pr{background:var(--psoft);border:1.5px solid var(--pri);border-radius:8px;padding:9px 12px}
+.pr small,.io small,.dc small{display:block;color:var(--muted);font-size:12.5px}
+.pr .app{display:inline-block;margin-top:4px;font-size:11.5px;font-weight:700;color:var(--pri);border:1px solid var(--pri);border-radius:6px;padding:0 6px}
+.dc{position:relative;padding:26px 56px;font-weight:700;max-width:320px;min-height:100px;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.dc::before{content:"";position:absolute;inset:0;background:var(--decb);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);z-index:0}
+.dc::after{content:"";position:absolute;inset:2px 3px;background:var(--dec);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);z-index:0}
+.dc > *{position:relative;z-index:1}.dc span{position:relative;z-index:1}
+.io{position:relative;padding:9px 22px}
+.io::before{content:"";position:absolute;inset:0;background:var(--io);border:1.5px solid var(--iob);transform:skewX(-14deg);border-radius:3px;z-index:0}
+.io > *{position:relative;z-index:1}.io span{position:relative;z-index:1}
+.ar{width:2px;height:20px;background:var(--muted);position:relative;margin:2px 0 6px}
+.ar::after{content:"";position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:5px solid transparent;border-top:7px solid var(--muted)}
+.ar.lbl span{position:absolute;left:10px;top:0;font-size:12px;font-weight:700;color:var(--decb);white-space:nowrap}
+.br{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:2px}
+.br > .f{border-top:2px solid var(--muted);padding-top:0}
+.br > .f > .tag{font-size:12px;font-weight:800;color:var(--decb);margin:4px 0 0}
+.br .pr,.br .io,.br .st{font-size:13.5px}
+.br .dc{font-size:13px;padding:20px 22px;min-height:76px}
+.join{width:100%;height:2px;background:var(--muted);margin-top:6px}
+.note{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:14px}
+.note b{display:block}
+.konsep{display:inline-block;background:var(--soft);color:var(--muted);font-weight:700;font-size:12px;border-radius:7px;padding:2px 8px;margin-bottom:8px}
+@media (max-width:380px){.br .pr,.br .io{font-size:12.5px;padding:8px}.br .dc{padding:18px 16px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Flowchart Bisnis Aa Jidun</h1>
+  <p>Langkah dan keputusan di lapak, dari jajanan datang sampai uang dibagi.</p>
+</header>
+<main>
+<nav>
+  <a href="#beda">Flowchart vs workflow</a><a href="#besar">Gambaran besar</a><a href="#mitra">Titipan mitra</a><a href="#kas">Uang harian</a><a href="#pesanan">Pesanan</a><a href="#pkg">Packaging</a><a href="#minggu">Jumat & bulanan</a>
+</nav>
+
+<section id="beda">
+  <h2>Flowchart dan workflow, bedanya apa?</h2>
+  <p>Dua-duanya menggambarkan proses, tapi menjawab pertanyaan yang beda.</p>
+  <div class="cmp">
+    <div><b>Flowchart</b>Menjawab: <i>"kalau begini, lalu apa?"</i>
+      <ul><li>Ada <b>keputusan</b> (ya/tidak) dan cabangnya.</li><li>Pakai simbol baku: oval, kotak, belah ketupat.</li><li>Cocok untuk cek aturan dan cari celah.</li></ul></div>
+    <div><b>Workflow</b>Menjawab: <i>"siapa mengerjakan apa, kapan?"</i>
+      <ul><li>Fokus ke <b>orang, urutan, jam</b>, dan alatnya.</li><li>Biasanya tanpa cabang yang detail.</li><li>Cocok untuk melatih petugas (SOP).</li></ul></div>
+  </div>
+  <p class="note" style="margin-bottom:0"><b>Di lapak kita</b>Halaman ini flowchart. <a href="diagram-alur.html">Diagram alur</a> yang sudah ada itu workflow: siapa mengerjakan apa dari jam 05.00 sampai tutup. Panduan petugas juga termasuk workflow.</p>
+  <div class="leg"><span><i class="s1"></i>Mulai / selesai</span><span><i class="s2"></i>Langkah</span><span><i class="s3"></i>Keputusan</span><span><i class="s4"></i>Uang / data masuk-keluar</span></div>
+</section>
+
+<section id="besar">
+  <h2>1. Gambaran besar</h2>
+  <p>Empat sumber uang, semua lewat satu aplikasi.</p>
+  <div class="f">
+    <div class="st">Lapak buka 05.00</div><div class="ar"></div>
+    <div class="dc"><span>Apa yang terjadi?</span></div><div class="ar"></div>
+    <div class="br" style="grid-template-columns:1fr 1fr">
+      <div class="f"><p class="tag">Mitra titip jajanan</p><div class="ar"></div><div class="pr">Jual Rp 10.000/pcs, mitra dibayar harga setor<small>untung = selisihnya</small></div><div class="ar"></div><div class="pr">Lihat bagian 2</div></div>
+      <div class="f"><p class="tag">Pembeli pesan</p><div class="ar"></div><div class="pr">Pesanan dibuat oleh mitra, diambil di lapak</div><div class="ar"></div><div class="pr">Lihat bagian 4</div></div>
+    </div>
+    <div class="br" style="margin-top:10px">
+      <div class="f"><p class="tag">Beli packaging</p><div class="ar"></div><div class="pr">Ke mitra atau pembeli luar<small>usaha terpisah</small></div><div class="ar"></div><div class="pr">Lihat bagian 5</div></div>
+      <div class="f"><p class="tag">Cabang (konsep)</p><div class="ar"></div><div class="pr">Cabang setor Rp 9.000/pcs laku ke pusat</div><div class="ar"></div><div class="pr">Masih rencana</div></div>
+    </div>
+    <div class="join"></div><div class="ar"></div>
+    <div class="io"><span>Semua tercatat di aplikasi → spreadsheet mingguan</span></div><div class="ar"></div>
+    <div class="st">Owner lihat Laporan</div>
+  </div>
+</section>
+
+<section id="mitra">
+  <h2>2. Titipan mitra (inti harian)</h2>
+  <p>Satu putaran untuk satu mitra, setiap hari.</p>
+  <div class="f">
+    <div class="st">Mitra datang bawa jajanan</div><div class="ar"></div>
+    <div class="pr">Petugas hitung dan catat jumlah masuk<br><span class="app">Masuk</span></div><div class="ar"></div>
+    <div class="dc"><span>Ada pesanan untuk mitra ini hari ini?</span></div>
+    <div class="br">
+      <div class="f"><p class="tag">Ya</p><div class="ar"></div><div class="pr">Jumlah pesanan ikut masuk otomatis</div></div>
+      <div class="f"><p class="tag">Tidak</p><div class="ar"></div><div class="pr">Lanjut</div></div>
+    </div>
+    <div class="join"></div><div class="ar"></div>
+    <div class="io"><span>Jual ke pembeli Rp 10.000 · cash ke laci / QRIS</span></div><div class="ar"></div>
+    <div class="pr">Jam 13.00 hitung sisa<br><span class="app">Sisa</span><small>laku = masuk − sisa · hak mitra = laku × harga setor</small></div><div class="ar"></div>
+    <div class="dc"><span>Mitra ambil packaging?</span></div>
+    <div class="br">
+      <div class="f"><p class="tag">Ya</p><div class="ar"></div><div class="pr">Dipotong dari hak mitra<small>hari ini atau besok</small></div></div>
+      <div class="f"><p class="tag">Tidak</p><div class="ar"></div><div class="pr">Lanjut</div></div>
+    </div>
+    <div class="join"></div><div class="ar"></div>
+    <div class="dc"><span>Hari Jumat?</span></div>
+    <div class="br">
+      <div class="f"><p class="tag">Ya</p><div class="ar"></div><div class="pr">Potong iuran kresek seminggu</div></div>
+      <div class="f"><p class="tag">Tidak</p><div class="ar"></div><div class="pr">Lanjut</div></div>
+    </div>
+    <div class="join"></div><div class="ar"></div>
+    <div class="dc"><span>Tagihan minus?</span><small>potongan lebih besar dari penjualan</small></div>
+    <div class="br">
+      <div class="f"><p class="tag">Ya</p><div class="ar"></div><div class="pr">Mitra bayar kurangnya cash, atau potong setoran besok</div></div>
+      <div class="f"><p class="tag">Tidak</p><div class="ar"></div><div class="dc"><span>Cash atau transfer?</span></div>
+        <div class="br">
+          <div class="f"><p class="tag">Cash</p><div class="ar"></div><div class="io"><span>Bayar dari laci/tas</span></div></div>
+          <div class="f"><p class="tag">Transfer</p><div class="ar"></div><div class="io"><span>Ditransfer Jumat</span></div></div>
+        </div></div>
+    </div>
+    <div class="join"></div><div class="ar"></div>
+    <div class="st">Selesai · mitra bisa cek di link laporannya</div>
+  </div>
+</section>
+
+<section id="kas">
+  <h2>3. Uang harian (laci & tas)</h2>
+  <p>Uang lapak dipisah: laci untuk transaksi, tas untuk simpanan.</p>
+  <div class="f">
+    <div class="st">Pagi</div><div class="ar"></div>
+    <div class="io"><span>Modal kembalian: tas → laci</span></div><div class="pr"><span class="app">Kas 1</span></div><div class="ar"></div>
+    <div class="io"><span>± 11.45 Batch 1: semua uang laci → tas</span></div><div class="pr"><span class="app">Kas 2</span></div><div class="ar"></div>
+    <div class="dc"><span>Ada belanja / pengeluaran?</span></div>
+    <div class="br">
+      <div class="f"><p class="tag">Ya</p><div class="ar"></div><div class="pr">Catat, pilih uangnya dari mana: laci, tas, atau dompet packaging</div></div>
+      <div class="f"><p class="tag">Tidak</p><div class="ar"></div><div class="pr">Lanjut</div></div>
+    </div>
+    <div class="join"></div><div class="ar"></div>
+    <div class="io"><span>Tutup · Batch 2: laci → tas, catat total QRIS</span></div><div class="pr"><span class="app">Kas 3</span></div><div class="ar"></div>
+    <div class="pr">Hitung isi tas<br><span class="app">Kas 4</span></div><div class="ar"></div>
+    <div class="dc"><span>Cocok dengan hitungan aplikasi?</span></div>
+    <div class="br">
+      <div class="f"><p class="tag">Ya</p><div class="ar"></div><div class="st">Selesai</div></div>
+      <div class="f"><p class="tag">Tidak</p><div class="ar"></div><div class="pr">Owner lihat selisihnya di Laporan, cari penyebab</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="pesanan">
+  <h2>4. Pesanan pembeli</h2>
+  <p>Dari chat pertama sampai pesanan diambil.</p>
+  <div class="f">
+    <div class="st">Pembeli chat WA</div><div class="ar"></div>
+    <div class="pr">Kirim link form, atau catat sendiri<br><span class="app">Pesanan → Salin link form</span></div><div class="ar"></div>
+    <div class="pr">Pesanan masuk · status <b>Baru</b></div><div class="ar"></div>
+    <div class="pr">Pilih mitra pembuat, lalu <b>Salin pesan ke mitra</b><small>"Hari ini / besok ada pesanan ya…"</small></div><div class="ar"></div>
+    <div class="dc"><span>Mitra sanggup?</span></div>
+    <div class="br">
+      <div class="f"><p class="tag">Tidak</p><div class="ar"></div><div class="pr">Ganti mitra, atau kabari pembeli tidak bisa</div></div>
+      <div class="f"><p class="tag">Ya</p><div class="ar"></div><div class="pr">Status <b>Dikonfirmasi</b></div></div>
+    </div>
+    <div class="join"></div><div class="ar"></div>
+    <div class="pr">Salin pesan konfirmasi ke pembeli<small>DP boleh diminta, boleh tidak</small></div><div class="ar"></div>
+    <div class="dc"><span>Minta DP?</span></div>
+    <div class="br">
+      <div class="f"><p class="tag">Ya</p><div class="ar"></div><div class="dc"><span>DP dibayar?</span></div>
+        <div class="br">
+          <div class="f"><p class="tag">Ya</p><div class="ar"></div><div class="io"><span>Catat DP, kirim nota</span></div></div>
+          <div class="f"><p class="tag">Tidak</p><div class="ar"></div><div class="st">Batal</div></div>
+        </div></div>
+      <div class="f"><p class="tag">Tidak</p><div class="ar"></div><div class="pr">Bayar penuh waktu ambil</div></div>
+    </div>
+    <div class="join"></div><div class="ar"></div>
+    <div class="pr">Hari H: mitra antar 1 jam sebelumnya · masuk setoran harian · status <b>Siap</b></div><div class="ar"></div>
+    <div class="dc"><span>Pembeli datang?</span></div>
+    <div class="br">
+      <div class="f"><p class="tag">Ya</p><div class="ar"></div><div class="io"><span>Lunasi sisa · status Diambil</span></div></div>
+      <div class="f"><p class="tag">Batal</p><div class="ar"></div><div class="pr">DP hangus · jumlah ditarik dari setoran</div></div>
+    </div>
+    <div class="join"></div><div class="ar"></div>
+    <div class="st">Mitra dibayar lewat menu Sisa</div>
+  </div>
+</section>
+
+<section id="pkg">
+  <h2>5. Packaging (usaha terpisah)</h2>
+  <p>Satu aplikasi, tapi uangnya punya dompet sendiri.</p>
+  <div class="f">
+    <div class="st">Ada yang beli packaging</div><div class="ar"></div>
+    <div class="dc"><span>Mitra atau pembeli luar?</span></div>
+    <div class="br">
+      <div class="f"><p class="tag">Mitra</p><div class="ar"></div><div class="pr">Pilih mitra & barang<br><span class="app">Ke mitra</span></div><div class="ar"></div>
+        <div class="dc"><span>Cara bayar?</span></div><div class="ar"></div>
+        <div class="pr">Potong hari ini / potong besok / lunas cash</div><div class="ar"></div>
+        <div class="io"><span>Uangnya di tas lapak</span></div><div class="ar"></div>
+        <div class="pr">Owner pindahkan ke dompet kapan saja</div></div>
+      <div class="f"><p class="tag">Pembeli luar</p><div class="ar"></div><div class="pr">Pilih barang, per pack / dus<br><span class="app">Pembeli luar</span></div><div class="ar"></div>
+        <div class="dc"><span>Lunas?</span></div>
+        <div class="br">
+          <div class="f"><p class="tag">Tidak</p><div class="ar"></div><div class="st">Tidak dijual</div></div>
+          <div class="f"><p class="tag">Ya</p><div class="ar"></div><div class="io"><span>Cash → dompet · transfer/QRIS → BCA</span></div></div>
+        </div><div class="ar"></div>
+        <div class="pr">Salin nota untuk WA</div></div>
+    </div>
+    <div class="join"></div><div class="ar"></div>
+    <div class="dc"><span>Stok tinggal sedikit?</span></div>
+    <div class="br">
+      <div class="f"><p class="tag">Ya</p><div class="ar"></div><div class="io"><span>Belanja stok dari dompet packaging</span></div><div class="ar"></div><div class="pr">Catat barang datang</div></div>
+      <div class="f"><p class="tag">Tidak</p><div class="ar"></div><div class="st">Selesai</div></div>
+    </div>
+  </div>
+  <p class="note"><b>Kenapa dipisah?</b>Supaya untung packaging kelihatan sendiri dan uangnya tidak terpakai untuk bayar mitra. Untung packaging tidak masuk laba jajanan.</p>
+</section>
+
+<section id="minggu">
+  <h2>6. Jumat & bulanan</h2>
+  <p>Putaran yang lebih panjang.</p>
+  <div class="f">
+    <div class="st">Setiap hari Jumat</div><div class="ar"></div>
+    <div class="pr">Potong iuran kresek seminggu dari tiap mitra</div><div class="ar"></div>
+    <div class="io"><span>Transfer ke mitra yang dibayar transfer</span></div><div class="ar"></div>
+    <div class="pr">Tutup buku minggu Sabtu–Jumat</div><div class="ar"></div>
+    <div class="dc"><span>Akhir bulan?</span></div>
+    <div class="br">
+      <div class="f"><p class="tag">Ya</p><div class="ar"></div><div class="io"><span>Hitung gaji dari absen</span></div><div class="ar"></div><div class="pr">Owner baca laba bersih bulanan</div></div>
+      <div class="f"><p class="tag">Tidak</p><div class="ar"></div><div class="pr">Sabtu: file minggu baru</div></div>
+    </div>
+    <div class="join"></div><div class="ar"></div>
+    <div class="st">Ulang lagi</div>
+  </div>
+</section>
+</main>
+</body>
+</html>
