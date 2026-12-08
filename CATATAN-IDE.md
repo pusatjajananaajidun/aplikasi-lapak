@@ -77,7 +77,12 @@ Status: **konsep, belum dibangun.** Owner minta konsepnya dimatangkan dulu, lalu
 - Laporan: ongkir tidak dihitung biaya operasional (uang pemesan diteruskan ke driver). Kas laci tetap pas.
 - Batas: kalau ongkir diubah setelah dibayar ke driver, pengeluaran lama tidak ikut berubah (betulkan manual di Kas).
 
-## Tata tertib mitra + lembar data — 8 Des 2026, draf
+## Tata tertib mitra + lembar data — 8 Des 2026, disetujui
 - tata-tertib-mitra.html (link + pesan WA siap salin). Disusun dari aturan yang sudah tercatat; yang belum diputuskan ditandai "usul": libur kabari H-1, jam ambil sisa, iuran kresek, sanksi pelanggaran berulang.
 - Revisi owner 8 Des: harga jual tidak semua Rp 10.000 (ada 5.000, nanti 15.000) → brand book & context diganti "harga jelas", cap 10RB jadi cap harga. Setor tidak ada batas (siang boleh, risiko kurang laku); titip cabang paling lambat 05.30; tidak perlu kabari H-1; sisa diambil 12.00–13.00. Daftar data diganti model absen (16 baris per A4 mendatar), tanpa rekening & harga setor. Halaman calon mitra: jadi-mitra.html.
 - (lama) lembar-data-mitra.html: kertas, 2 per A4, diisi mitra waktu setor, petugas input lewat Kelola → Mitra baru / Ubah data diri. Kolom mengikuti form aplikasi. Sengaja tanpa harga setor (lembar terlihat mitra lain); simpan di map tertutup karena ada no rekening.
+- Revisi 2 (8 Des): semua "usul" di-ACC owner (iuran kresek, sanksi) → tanda usul dan catatan draf dihapus. Daftar data mitra: tanpa paraf, tujuannya melengkapi data mitra yang sudah ada; petugas cukup centang "Diinput". jadi-mitra: form data dikasih online atau kertas tergantung calon mitra (bukan "di meja setor").
+
+## Halaman penjelasan cabang — 8 Des 2026: cabang-jidun.html
+- Bukan tata tertib, tapi "ohh gini kalau cabang tuh": singkatnya, nama "[Nama] by Aa Jidun", siapa siapin apa, sehari di cabang, kalau ada apa-apa, uang, pesanan, yang masih menyusul, tombol WA + pesan siap salin.
+- Sengaja tanpa angka (harga bayar cabang, harga mitra cabang): repo publik, "dibicarakan langsung dengan owner". Cek sisa ditulis umum ("dibalikin per mitra") karena cara ceknya masih usulan.

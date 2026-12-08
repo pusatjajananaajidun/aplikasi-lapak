@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cabang Jidun</title>
+<meta name="description" content="Gimana sih cabang Aa Jidun: siapa siapin apa, sehari di cabang, dan soal uangnya.">
+<meta name="theme-color" content="#E81014">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+<style>
+@font-face{font-family:"Jidun Script";src:url(brand/font/JidunScript.woff2) format("woff2"),url(brand/font/JidunScript.ttf) format("truetype");font-display:swap}
+:root{--red:#E81014;--red-soft:#FDECEC;--cream:#FBF6F5;--ink:#2A1516;--muted:#7A6162;--line:#F0DEDD;--card:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--cream:#160E0F;--card:#211617;--ink:#F3E9E9;--muted:#B39C9D;--line:#3A2829;--red-soft:#3A1A1B}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+.hero{background:var(--red);color:#fff;padding:calc(24px + env(safe-area-inset-top,0px)) 16px 28px;text-align:center}
+.hero img{width:min(220px,62vw);display:block;margin:0 auto 12px}
+.hero h1{font-family:Oswald,Impact,sans-serif;font-weight:700;font-size:30px;letter-spacing:.04em;text-transform:uppercase;margin:0;line-height:1.1}
+.hero p{margin:6px auto 0;max-width:440px;opacity:.94;font-size:15px}
+main{max-width:620px;margin:0 auto;padding:14px 16px 60px}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 14px;margin-bottom:12px}
+h2{font-family:Oswald,Impact,sans-serif;font-weight:700;font-size:20px;letter-spacing:.03em;text-transform:uppercase;margin:0 0 8px;color:var(--red)}
+.untung{display:grid;gap:8px}
+.untung div{background:var(--cream);border-radius:12px;padding:10px 12px;font-size:14.5px}
+.untung b{display:block;font-size:15.5px}
+ol.step{list-style:none;margin:0;padding:0;counter-reset:s}
+ol.step li{counter-increment:s;position:relative;padding:0 0 14px 44px}
+ol.step li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;display:grid;place-items:center;font-size:15px}
+ol.step li:not(:last-child)::after{content:"";position:absolute;left:14px;top:32px;bottom:2px;width:2px;background:var(--line)}
+ul{margin:0;padding-left:20px}li{margin:5px 0}
+.cta{display:block;text-align:center;background:#1F7A43;color:#fff;font-weight:800;font-size:16px;border-radius:14px;padding:14px;text-decoration:none;margin-top:4px}
+.sm{font-size:13px;color:var(--muted);margin:8px 0 0}
+.wa{border:2px solid var(--red)}
+.wa pre{white-space:pre-wrap;font:inherit;font-size:14.5px;background:var(--cream);border-radius:10px;padding:12px;margin:8px 0}
+.wa button{font:inherit;font-weight:800;font-size:15px;background:var(--red);color:#fff;border:0;border-radius:12px;min-height:48px;width:100%;cursor:pointer}
+a{color:var(--red);font-weight:700}
+footer{text-align:center;color:var(--muted);font-size:13px}
+.lk{background:var(--red);color:#fff;border-radius:14px;padding:16px 12px;text-align:center;margin:10px 0 4px}
+.lk .n{font-family:Oswald,Impact,sans-serif;font-weight:700;font-size:24px;letter-spacing:.04em;text-transform:uppercase;line-height:1.05}
+.lk .by{font-family:"Jidun Script",cursive;font-size:26px;line-height:1.2;margin-top:4px}
+.lk .by small{font-family:"Plus Jakarta Sans",sans-serif;font-weight:600;font-size:12px;letter-spacing:.04em;margin-right:4px;vertical-align:3px}
+.dua{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dua div{background:var(--cream);border-radius:12px;padding:10px 12px;font-size:14px}
+.dua b{display:block;font-family:Oswald,Impact,sans-serif;letter-spacing:.03em;text-transform:uppercase;font-size:15px;color:var(--red);margin-bottom:2px}
+.dua ul{padding-left:18px}
+.jam{display:grid;grid-template-columns:62px 1fr;gap:6px 10px;font-size:14.5px}
+.jam b{font-family:Oswald,Impact,sans-serif;color:var(--red);font-size:17px}
+.nanti{background:var(--red-soft);border-radius:12px;padding:10px 12px;font-size:14px}
+@media (max-width:380px){.dua{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <img src="brand/logo-putih.svg" alt="Pusat Jajanan Aa Jidun">
+  <h1>Gimana sih<br>cabang Jidun?</h1>
+  <p>Kamu buka lapak jajanan sendiri. Jajanannya dari mitra-mitra Jidun, sistem dan mereknya dari kami.</p>
+</header>
+<main>
+
+<section>
+  <h2>Singkatnya</h2>
+  <div class="untung">
+    <div><b>Lapaknya punya kamu</b>Tempat, tenda, meja, dan yang jualan: kamu.</div>
+    <div><b>Isinya dari Jidun</b>Jajanan rumahan dari mitra pilihan Jidun, plus aplikasi pencatatan dan merek.</div>
+    <div><b>Sistem titipan</b>Kamu tidak beli putus. Yang dibayar hanya yang laku, sisanya dibalikin.</div>
+  </div>
+</section>
+
+<section>
+  <h2>Namanya pakai "by Aa Jidun"</h2>
+  <p style="margin:0">Cabang dikelola sendiri oleh pemilik lapak, jadi namanya nama kamu, lalu diikuti <b>by Aa Jidun</b>. Pembeli tahu jajanannya dari Jidun, tapi lapaknya punya kamu.</p>
+  <div class="lk"><div class="n">Jajanan Teh Sari</div><div class="by"><small>by</small>Aa Jidun</div></div>
+  <p class="sm" style="text-align:center;margin-top:4px">Contoh nama. Logo, tenda, dan cap harga ikut aturan <a href="brand-book.html">brand identity</a>.</p>
+</section>
+
+<section>
+  <h2>Siapa siapin apa</h2>
+  <div class="dua">
+    <div><b>Jidun</b><ul><li>Jajanan dari mitra pilihan</li><li>Aplikasi pencatatan (PIN sendiri)</li><li>Merek + paket branding (apron, kresek awal, dll.)</li><li>Ngabarin mitra kalau cabang libur</li></ul></div>
+    <div><b>Kamu</b><ul><li>Tempat dan sewanya</li><li>Tenda (wajib) + minimal 2 meja</li><li>Jualan dan melayani pembeli</li><li>Catat penjualan dan sisa di aplikasi</li></ul></div>
+  </div>
+  <p class="sm">Paket branding berbayar.</p>
+</section>
+
+<section>
+  <h2>Sehari di cabang</h2>
+  <div class="jam">
+    <b>Pagi</b><span>Mitra pilihan bawa jajanan tambahan khusus cabang ke pusat, kreseknya sudah dipisah. Petugas pusat hitung per mitra.</span>
+    <b>05.30</b><span>Kamu ambil jajanan cabang di pusat, termasuk pesanan pagi kalau ada.</span>
+    <b>Jualan</b><span>Harga jual sama dengan di pusat, tetap dan tanpa tawar.</span>
+    <b>12.00</b><span>Sisa dibawa balik ke pusat per mitra, dan setoran diserahkan <b>cash</b> ke petugas pusat. Pusat yang membayar mitra.</span>
+    <b>Jumat</b><span>Iuran kresek dari mitra (untuk jajanan yang laku di cabang) diteruskan ke kamu, buat beli kresek sendiri.</span>
+  </div>
+</section>
+
+<section>
+  <h2>Kalau ada apa-apa</h2>
+  <ul>
+    <li><b>Jatuh atau rusak di cabang:</b> tanggungan kamu, tetap dibayar.</li>
+    <li><b>Basi atau masalah rasa:</b> foto dan kirim lewat WA ke owner. Kamu tidak bayar, tanggungannya ke mitra.</li>
+    <li><b>Sisa telat dibalikin lewat jam 12:</b> dianggap laku.</li>
+    <li><b>Mau libur:</b> bilang paling lambat <b>H-2</b>, supaya owner sempat ngabarin mitra.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Soal uang</h2>
+  <ul>
+    <li>Kamu dapat <b>untung dari tiap pcs yang laku</b>. Angkanya dibicarakan langsung dengan owner.</li>
+    <li>Yang tidak laku dibalikin, jadi kamu tidak rugi stok.</li>
+    <li>Diskon untuk pesanan besar dari cabang ditanggung cabang.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Pesanan</h2>
+  <ul>
+    <li>Pesanan di cabang pakai <b>menu yang ada</b>, harga sama. Disiapkan di pusat dan ikut diambil jam 05.30.</li>
+    <li>Pesanan <b>banyak atau custom</b> diarahkan ke pusat.</li>
+    <li>Pembeli batal atau tidak ambil: <b>DP hangus</b>.</li>
+    <li>Kalau diantar, <b>ongkir dibayar pembeli</b>.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Yang masih menyusul</h2>
+  <div class="nanti">Harga paket branding, jarak minimal dari pusat dan cabang lain, lama masa coba, dan uang jaminan masih diputuskan owner. Ditanya langsung saja.</div>
+  <a class="cta" id="tanya" href="https://wa.me/628875700700" target="_blank" rel="noopener" style="margin-top:12px">Chat WA: saya tertarik buka cabang</a>
+</section>
+
+<section class="wa">
+  <b>Pesan WA untuk yang tanya cabang</b>
+  <p class="sm" style="margin:2px 0 0">Untuk owner: kirim ke orang yang tertarik buka cabang.</p>
+  <pre id="teks">Halo, terima kasih sudah tertarik buka cabang Aa Jidun 🙏
+
+Singkatnya:
+• Lapaknya punya kamu (tempat, tenda, minimal 2 meja, kamu yang jualan).
+• Jajanannya dari mitra pilihan Jidun, sistem titipan: yang dibayar yang laku, sisa dibalikin jam 12.
+• Namanya "[Nama kamu] by Aa Jidun".
+• Ambil jajanan di pusat jam 05.30, setoran cash jam 12.
+
+Penjelasan lengkap:
+https://pusatjajananaajidun.github.io/aplikasi-lapak/cabang-jidun.html
+
+Untung per pcs dan paket branding kita obrolin langsung ya. Hatur nuhun 🙏</pre>
+  <button type="button" id="salin">Salin pesan</button>
+</section>
+
+<footer>Pusat Jajanan Aa Jidun · Pasir Koja, Bandung</footer>
+</main>
+<script>
+document.getElementById('tanya').href += '?text=' + encodeURIComponent('Halo, saya tertarik buka cabang Aa Jidun.\nNama: \nLokasi rencana: ');
+document.getElementById('salin').onclick=function(){var b=this,t=document.getElementById('teks').textContent;
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent='Tersalin ✓ Tempel di WA';},function(){b.textContent='Gagal, salin manual dari kotak di atas';});};
+</script>
+</body>
+</html>
