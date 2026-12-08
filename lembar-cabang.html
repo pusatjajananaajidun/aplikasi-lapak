@@ -64,8 +64,7 @@ tfoot td{font-weight:800;background:#FDECEC;height:34px}
   <table>
     <thead><tr>
       <th style="width:4%">No</th>
-      <th style="width:21%">Nama mitra</th>
-      <th style="width:21%">Jajanan</th>
+      <th style="width:38%">Nama mitra / jajanan<small>mis. Teh Eris risol</small></th>
       <th class="c" style="width:9%">Kirim<small>pagi</small></th>
       <th class="c" style="width:9%">Sisa<small>jam 12</small></th>
       <th class="c" style="width:9%">Laku<small>kirim − sisa</small></th>
@@ -73,7 +72,7 @@ tfoot td{font-weight:800;background:#FDECEC;height:34px}
       <th style="width:17%">Jumlah (Rp)<small>laku × harga</small></th>
     </tr></thead>
     <tbody id="rows"></tbody>
-    <tfoot><tr><td colspan="3" style="text-align:right">TOTAL</td><td></td><td></td><td></td><td></td><td></td></tr></tfoot>
+    <tfoot><tr><td colspan="2" style="text-align:right">TOTAL</td><td></td><td></td><td></td><td></td><td></td></tr></tfoot>
   </table>
   <ul class="atur">
     <li>Sisa dibalikin ke pusat paling lambat <b>jam 12.00</b>, dipisah per mitra. Sisa yang telat dihitung laku.</li>
@@ -83,7 +82,7 @@ tfoot td{font-weight:800;background:#FDECEC;height:34px}
   <div class="ttd"><div>Cabang (nama + paraf)</div><div>Petugas pusat (nama + paraf)</div></div>
 </div></div>
 <script>
-var h='';for(var i=1;i<=20;i++)h+='<tr><td class="no">'+i+'</td><td></td><td></td><td class="n"></td><td class="n"></td><td class="n x"></td><td class="h hg"></td><td class="x"></td></tr>';
+var h='';for(var i=1;i<=20;i++)h+='<tr><td class="no">'+i+'</td><td></td><td class="n"></td><td class="n"></td><td class="n x"></td><td class="h hg"></td><td class="x"></td></tr>';
 document.getElementById('rows').innerHTML=h;
 var inp=document.getElementById('hrg');
 function tulis(){var v=+inp.value.replace(/\D/g,'')||0,t=v?'Rp '+v.toLocaleString('id-ID'):'';
