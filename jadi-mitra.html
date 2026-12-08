@@ -10,103 +10,217 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
 <style>
-:root{--red:#E81014;--red-soft:#FDECEC;--cream:#FBF6F5;--ink:#2A1516;--muted:#7A6162;--line:#F0DEDD;--card:#fff}
+@font-face{font-family:"Jidun Script";src:url(brand/font/JidunScript.woff2) format("woff2"),url(brand/font/JidunScript.ttf) format("truetype");font-display:swap}
+:root{--red:#E81014;--red-dk:#B60C10;--red-soft:#FDECEC;--cream:#FBF6F5;--ink:#2A1516;--muted:#7A6162;--line:#F0DEDD;--card:#fff;--ok:#1F7A43;--fd:Oswald,Impact,sans-serif;--fs:"Jidun Script",cursive}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--cream:#160E0F;--card:#211617;--ink:#F3E9E9;--muted:#B39C9D;--line:#3A2829;--red-soft:#3A1A1B}}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
 body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
-.hero{background:var(--red);color:#fff;padding:calc(24px + env(safe-area-inset-top,0px)) 16px 28px;text-align:center}
-.hero img{width:min(220px,62vw);display:block;margin:0 auto 12px}
-.hero h1{font-family:Oswald,Impact,sans-serif;font-weight:700;font-size:30px;letter-spacing:.04em;text-transform:uppercase;margin:0;line-height:1.1}
-.hero p{margin:6px auto 0;max-width:440px;opacity:.94;font-size:15px}
-main{max-width:620px;margin:0 auto;padding:14px 16px 60px}
-section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 14px;margin-bottom:12px}
-h2{font-family:Oswald,Impact,sans-serif;font-weight:700;font-size:20px;letter-spacing:.03em;text-transform:uppercase;margin:0 0 8px;color:var(--red)}
-.untung{display:grid;gap:8px}
-.untung div{background:var(--cream);border-radius:12px;padding:10px 12px;font-size:14.5px}
-.untung b{display:block;font-size:15.5px}
-ol.step{list-style:none;margin:0;padding:0;counter-reset:s}
-ol.step li{counter-increment:s;position:relative;padding:0 0 14px 44px}
-ol.step li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;display:grid;place-items:center;font-size:15px}
-ol.step li:not(:last-child)::after{content:"";position:absolute;left:14px;top:32px;bottom:2px;width:2px;background:var(--line)}
-ul{margin:0;padding-left:20px}li{margin:5px 0}
-.cta{display:block;text-align:center;background:#1F7A43;color:#fff;font-weight:800;font-size:16px;border-radius:14px;padding:14px;text-decoration:none;margin-top:4px}
-.sm{font-size:13px;color:var(--muted);margin:8px 0 0}
-.wa{border:2px solid var(--red)}
-.wa pre{white-space:pre-wrap;font:inherit;font-size:14.5px;background:var(--cream);border-radius:10px;padding:12px;margin:8px 0}
-.wa button{font:inherit;font-weight:800;font-size:15px;background:var(--red);color:#fff;border:0;border-radius:12px;min-height:48px;width:100%;cursor:pointer}
-a{color:var(--red);font-weight:700}
-footer{text-align:center;color:var(--muted);font-size:13px}
+svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* hero */
+.hero{background:var(--red);color:#fff;padding:calc(20px + env(safe-area-inset-top,0px)) 20px 34px}
+.hero .in{max-width:620px;margin:0 auto}
+.hero img{width:132px;display:block;margin-bottom:28px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.hero h1{font-family:var(--fd);font-weight:700;font-size:clamp(28px,8.4vw,48px);line-height:1.05;text-transform:uppercase;letter-spacing:.01em;margin:8px 0 18px}
+.hero h1 em{font-family:var(--fs);font-style:normal;text-transform:none;font-weight:400;letter-spacing:0;font-size:1.05em;display:inline-block;transform:translateY(.04em)}
+.hero p{margin:0 0 22px;font-size:16px;opacity:.94;max-width:460px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:999px;font-weight:800;font-size:15px;text-decoration:none}
+.btn.w{background:#fff;color:var(--red)}
+.btn.g{color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6)}
+.tenda{height:28px;background:repeating-linear-gradient(90deg,#E81014 0 22px,#FDECEC 22px 44px);-webkit-mask:radial-gradient(circle 11px at 11px 17px,#000 97%,transparent 100%) 0 0/22px 28px,linear-gradient(#000,#000) top/100% 17px no-repeat;mask:radial-gradient(circle 11px at 11px 17px,#000 97%,transparent 100%) 0 0/22px 28px,linear-gradient(#000,#000) top/100% 17px no-repeat}
+
+main{max-width:620px;margin:0 auto;padding:28px 20px 60px}
+.blk{margin-bottom:40px}
+.kick{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--red);margin:0 0 4px}
+h2{font-family:var(--fd);font-weight:700;font-size:26px;line-height:1.1;text-transform:uppercase;letter-spacing:.01em;margin:0 0 14px}
+.lead{color:var(--muted);margin:-6px 0 16px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+
+/* 3 hal */
+.tiga{display:grid;gap:10px}
+.tiga .card{display:flex;gap:14px;align-items:flex-start;padding:16px}
+.ico{width:44px;height:44px;border-radius:12px;background:var(--red-soft);color:var(--red);display:grid;place-items:center;flex:none}
+.tiga b{display:block;font-size:16px;line-height:1.3;margin-bottom:2px}
+.tiga span{font-size:14.5px;color:var(--muted)}
+
+/* lockup */
+.lk{background:var(--red);color:#fff;border-radius:18px;padding:26px 16px 22px;text-align:center;position:relative;overflow:hidden}
+.lk .n{font-family:var(--fd);font-weight:700;font-size:28px;letter-spacing:.04em;text-transform:uppercase;line-height:1.05}
+.lk .by{font-family:var(--fs);font-size:30px;line-height:1.2;margin-top:2px}
+.lk .by small{font-family:"Plus Jakarta Sans",sans-serif;font-weight:600;font-size:12px;letter-spacing:.06em;margin-right:5px;vertical-align:4px}
+.lk .tag{position:absolute;top:10px;right:12px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.7}
+.why{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.why div{font-size:14px;color:var(--muted)}
+.why b{display:block;color:var(--ink);font-size:14.5px}
+
+/* alur barang */
+.alur{padding:20px 14px 16px}
+.alur>svg{display:block;width:100%;height:auto;color:var(--ink)}
+.alur .t{font-family:Plus Jakarta Sans,sans-serif}
+.biaya{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:14px;border-radius:14px;background:var(--red-soft)}
+.biaya .i{color:var(--red);margin-top:2px}
+.biaya p{margin:0;font-size:14.5px}
+
+/* siapa */
+.siapa{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.siapa .card{padding:16px 14px}
+.siapa .card.j{background:var(--ink);color:#fff;border-color:var(--ink)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .siapa .card.j{background:var(--red-dk);border-color:var(--red-dk)}}
+.siapa h3{font-family:var(--fd);font-size:18px;letter-spacing:.04em;text-transform:uppercase;margin:0 0 10px}
+.siapa .j h3{color:#fff}.siapa .k h3{color:var(--red)}
+.siapa ul{list-style:none;margin:0;padding:0;font-size:14px;line-height:1.4}
+.siapa li{display:flex;gap:8px;margin:0 0 10px}
+.siapa li svg{width:18px;height:18px;margin-top:1px}
+.siapa .j li svg{color:#FF8A8C}.siapa .k li svg{color:var(--red)}
+
+/* timeline */
+.tl{position:relative;margin:0;padding:0;list-style:none}
+.tl li{display:grid;grid-template-columns:76px 1fr;gap:14px;padding-bottom:18px;position:relative}
+.tl li:not(:last-child)::after{content:"";position:absolute;left:37px;top:34px;bottom:0;width:2px;background:var(--line)}
+.tl .jam{font-family:var(--fd);font-weight:700;font-size:16px;letter-spacing:.03em;background:var(--red);color:#fff;border-radius:999px;height:32px;display:grid;place-items:center;position:relative;z-index:1}
+.tl .jam.o{background:var(--card);color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red)}
+.tl b{display:block;line-height:1.3;margin-top:4px}
+.tl span{font-size:14.5px;color:var(--muted)}
+
+/* kasus */
+.kasus{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kasus .card{padding:14px;display:flex;flex-direction:column;gap:6px}
+.kasus .card .i{color:var(--red)}
+.kasus b{font-size:15px;line-height:1.3}
+.kasus span{font-size:13.5px;color:var(--muted);flex:1}
+.pill{align-self:flex-start;font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:3px 9px;background:var(--red-soft);color:var(--red)}
+.pill.m{background:#E3F3E8;color:var(--ok)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pill.m{background:#173A24;color:#7FD39C}}
+
+/* list sederhana */
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.45}
+.list li:first-child{border-top:0;padding-top:0}
+.list li:last-child{padding-bottom:0}
+.list li svg{color:var(--red);margin-top:1px}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{font-size:13.5px;font-weight:600;border:1.5px dashed var(--line);border-radius:999px;padding:6px 12px;color:var(--muted)}
+
+.ajak{background:var(--red);color:#fff;border-radius:22px;padding:26px 20px;text-align:center}
+.ajak h2{color:#fff;margin-bottom:6px}
+.ajak p{margin:0 0 18px;opacity:.92;font-size:15px}
+.ajak .btn{width:100%;background:#fff;color:var(--red)}
+
+a{color:var(--red)}
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:28px}
+@media (max-width:360px){.siapa,.kasus,.why{grid-template-columns:1fr}}
+.step{list-style:none;margin:0;padding:0;counter-reset:s}
+.step li{counter-increment:s;display:grid;grid-template-columns:36px 1fr;gap:14px;padding-bottom:16px;position:relative}
+.step li::before{content:counter(s);width:36px;height:36px;border-radius:50%;background:var(--red);color:#fff;font-family:var(--fd);font-weight:700;font-size:17px;display:grid;place-items:center;position:relative;z-index:1}
+.step li:not(:last-child)::after{content:"";position:absolute;left:17px;top:38px;bottom:0;width:2px;background:var(--line)}
+.step b{display:block;line-height:1.3;margin-top:6px}
+.step span{font-size:14.5px;color:var(--muted)}
+.harga{display:flex;gap:12px;justify-content:center;margin:4px 0 14px}
+.cap{width:80px;height:80px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-content:center;text-align:center;box-shadow:inset 0 0 0 5px var(--red),inset 0 0 0 7px #fff;font-family:var(--fd);line-height:1}
+.cap small{font-size:10px;letter-spacing:.18em;font-weight:500}
+.cap b{font-size:24px}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-toko" viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9M3 9h18M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M5 12v8h14v-8M10 20v-5h4v5"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></symbol>
+  <symbol id="i-balik" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></symbol>
+  <symbol id="i-cek" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-motor" viewBox="0 0 24 24"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6l-2-7h-3M13 10h3l2 7M16 7h2"/></symbol>
+  <symbol id="i-pecah" viewBox="0 0 24 24"><path d="M5 20h14M7 20l1-9h8l1 9M11 11l1-3-2-2 3-3"/></symbol>
+  <symbol id="i-kamera" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-jam" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-kal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-koin" viewBox="0 0 24 24"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></symbol>
+  <symbol id="i-tas" viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+  <symbol id="i-wa" viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c.3 2.5 2.5 4.7 5 5l1.2-1.2-2-1-.8.8c-.8-.4-1.5-1.1-1.9-1.9l.8-.8-1-2z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+  <symbol id="i-hp" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18.5h4M9 10l2 2 4-4"/></symbol>
+</svg>
+
 <header class="hero">
-  <img src="brand/logo-putih.svg" alt="Pusat Jajanan Aa Jidun">
-  <h1>Titip jajanan<br>di Jidun</h1>
-  <p>Punya jajanan buatan rumah yang enak? Titip di lapak kami di Pasir Koja, Bandung. Kami yang jualan, Ibu/Bapak fokus bikin.</p>
+  <div class="in">
+    <img src="brand/logo-putih.svg" alt="Pusat Jajanan Aa Jidun">
+    <div class="eyebrow">Untuk yang suka bikin jajanan</div>
+    <h1>Ibu/Bapak yang bikin,<br>yang jualin <em>Aa Jidun</em></h1>
+    <p>Titip jajanan buatan rumah di lapak kami di Pasir Koja, Bandung. Kami yang menata, melayani pembeli, dan mencatat.</p>
+    <div class="btns">
+      <a class="btn w" id="tanya1" href="https://wa.me/628875700700" target="_blank" rel="noopener"><svg class="i"><use href="#i-wa"/></svg>Chat WA</a>
+      <a class="btn g" href="#cara">Cara jadi mitra</a>
+    </div>
+  </div>
 </header>
+<div class="tenda" aria-hidden="true"></div>
+
 <main>
 
-<section>
-  <h2>Kenapa titip di Jidun</h2>
-  <div class="untung">
-    <div><b>Tidak perlu buka toko</b>Cukup antar jajanan pagi-pagi. Kami yang menata, melayani pembeli, dan mencatat.</div>
-    <div><b>Lapak ramai, puluhan mitra</b>Pembeli datang karena pilihannya banyak di satu tempat. Jajanan Ibu/Bapak ikut terlihat.</div>
-    <div><b>Laporan bisa dicek dari HP</b>Tiap mitra dapat link pribadi: jumlah masuk, laku, sisa, dan uangnya, kapan saja.</div>
-    <div><b>Dibayar jelas</b>Cash di lapak atau transfer, sesuai pilihan. Harga setor disepakati di awal.</div>
-    <div><b>Bisa ikut pesanan acara</b>Kalau ada pesanan arisan atau kantor, mitra yang cocok kami kabari.</div>
+<section class="blk">
+  <p class="kick">Kenapa titip di Jidun</p>
+  <h2>Fokus bikin, sisanya kami</h2>
+  <div class="tiga">
+    <div class="card"><div class="ico"><svg class="i"><use href="#i-toko"/></svg></div><div><b>Tidak perlu buka toko</b><span>Cukup antar jajanan pagi-pagi. Tidak ada sewa tempat.</span></div></div>
+    <div class="card"><div class="ico"><svg class="i"><use href="#i-tas"/></svg></div><div><b>Lapak ramai, puluhan mitra</b><span>Pembeli datang karena pilihannya banyak di satu tempat. Jajanan Ibu/Bapak ikut terlihat.</span></div></div>
+    <div class="card"><div class="ico"><svg class="i"><use href="#i-hp"/></svg></div><div><b>Laporan bisa dicek dari HP</b><span>Link pribadi: jumlah masuk, laku, sisa, dan uangnya, kapan saja.</span></div></div>
+    <div class="card"><div class="ico"><svg class="i"><use href="#i-koin"/></svg></div><div><b>Dibayar jelas</b><span>Cash di lapak atau transfer. Harga setor disepakati di awal.</span></div></div>
+    <div class="card"><div class="ico"><svg class="i"><use href="#i-kal"/></svg></div><div><b>Bisa ikut pesanan acara</b><span>Ada pesanan arisan atau kantor, mitra yang cocok kami kabari.</span></div></div>
   </div>
 </section>
 
-<section>
+<section class="blk" id="cara">
+  <p class="kick">Langkahnya</p>
   <h2>Cara jadi mitra</h2>
   <ol class="step">
-    <li><b>Chat WA lapak</b><br>Ceritakan jajanan apa yang dibuat. Pakai tombol hijau di bawah.</li>
-    <li><b>Bawa contoh jajanan</b><br>Kami coba rasa, ukuran, dan kemasannya.</li>
-    <li><b>Sepakat harga</b><br>Harga jual ke pembeli dan harga setor ke Ibu/Bapak dibicarakan langsung dengan owner.</li>
-    <li><b>Isi form data mitra</b><br>Formnya kami kasih online atau di kertas, mana yang enak buat kamu: nama, no WA, jajanan yang dibuat.</li>
-    <li><b>Mulai titip</b><br>Link laporan pribadi dikirim lewat WA. Jajanan langsung bisa dijual hari itu.</li>
+    <li><div><b>Chat WA lapak</b><span>Ceritakan jajanan apa yang dibuat.</span></div></li>
+    <li><div><b>Bawa contoh jajanan</b><span>Kami coba rasa, ukuran, dan kemasannya.</span></div></li>
+    <li><div><b>Sepakat harga</b><span>Harga jual dan harga setor dibicarakan langsung dengan owner.</span></div></li>
+    <li><div><b>Isi form data mitra</b><span>Formnya kami kasih online atau di kertas, mana yang lebih enak.</span></div></li>
+    <li><div><b>Mulai titip</b><span>Link laporan pribadi dikirim lewat WA. Jajanan bisa langsung dijual.</span></div></li>
   </ol>
-  <a class="cta" id="daftar" href="https://wa.me/628875700700" target="_blank" rel="noopener">Chat WA: saya mau titip jajanan</a>
 </section>
 
-<section>
-  <h2>Yang perlu diketahui</h2>
-  <ul>
-    <li>Sistem <b>titipan</b>: yang dibayar hanya yang laku, sisa ditanggung mitra dan diambil jam 12.00–13.00.</li>
-    <li>Harga jual ditetapkan owner sesuai jenis jajanan (mis. Rp 5.000, Rp 10.000, Rp 15.000), tetap dan tanpa tawar.</li>
-    <li>Setor sepagi mungkin, karena pembeli paling ramai pagi hari.</li>
-    <li>Jajanan buatan sendiri, baru, bersih, dan dikemas rapi.</li>
-  </ul>
-  <p class="sm">Aturan lengkap: <a href="tata-tertib-mitra.html">Tata tertib mitra</a>.</p>
+<section class="blk">
+  <p class="kick">Rutinitas</p>
+  <h2>Sehari jadi mitra</h2>
+  <ol class="tl">
+    <li><span class="jam">Pagi</span><div><b>Setor sepagi mungkin</b><span>Pembeli paling ramai pagi. Datang siang boleh, tapi risikonya kurang laku.</span></div></li>
+    <li><span class="jam o">Jualan</span><div><b>Kami yang jualin</b><span>Menata, melayani pembeli, dan mencatat yang laku.</span></div></li>
+    <li><span class="jam">12.00</span><div><b>Ambil sisa jam 12.00–13.00</b><span>Yang tidak laku dibawa pulang lagi.</span></div></li>
+    <li><span class="jam o">24 jam</span><div><b>Cek laporan dari HP</b><span>Lewat link pribadi masing-masing.</span></div></li>
+  </ol>
 </section>
 
-<section class="wa">
-  <b>Pesan WA untuk calon mitra</b>
-  <p class="sm" style="margin:2px 0 0">Untuk owner/petugas: kirim ke orang yang tanya cara titip.</p>
-  <pre id="teks">Halo, terima kasih sudah tertarik titip jajanan di Pusat Jajanan Aa Jidun 🙏
+<section class="blk">
+  <p class="kick">Yang perlu diketahui</p>
+  <h2>Aturan singkat</h2>
+  <div class="harga" aria-label="Contoh harga jual: 5 ribu, 10 ribu, 15 ribu">
+    <div class="cap"><small>HARGA</small><b>5RB</b></div><div class="cap"><small>HARGA</small><b>10RB</b></div><div class="cap"><small>HARGA</small><b>15RB</b></div>
+  </div>
+  <div class="card">
+    <ul class="list">
+      <li><svg class="i"><use href="#i-koin"/></svg><span><b>Harga jual dari owner.</b> Sesuai jenis jajanan, tetap dan tanpa tawar.</span></li>
+      <li><svg class="i"><use href="#i-balik"/></svg><span><b>Sistem titipan.</b> Yang dibayar hanya yang laku, sisa ditanggung mitra.</span></li>
+      <li><svg class="i"><use href="#i-cek"/></svg><span><b>Buatan sendiri.</b> Baru, bersih, dan dikemas rapi.</span></li>
+    </ul>
+  </div>
+  <p style="font-size:14px;color:var(--muted);margin:12px 0 0">Aturan lengkap: <a href="tata-tertib-mitra.html">Tata tertib mitra</a>.</p>
+</section>
 
-Caranya gampang:
-1. Bawa contoh jajanannya ke lapak, kami coba dulu.
-2. Harga jual dan harga setor dibicarakan langsung dengan owner.
-3. Isi form data mitra (kami kirim online atau kasih di kertas).
-4. Mulai titip, laporan bisa dicek dari HP.
-
-Sistemnya titipan: yang dibayar yang laku, sisa diambil jam 12.00–13.00. Setor sepagi mungkin ya, pembeli paling ramai pagi.
-
-Info lengkap:
-https://pusatjajananaajidun.github.io/aplikasi-lapak/jadi-mitra.html
-
-Hatur nuhun 🙏</pre>
-  <button type="button" id="salin">Salin pesan</button>
+<section class="ajak">
+  <h2>Mau mulai titip?</h2>
+  <p>Chat dulu, ceritakan jajanannya. Nanti kami atur waktu coba.</p>
+  <a class="btn" id="tanya2" href="https://wa.me/628875700700" target="_blank" rel="noopener"><svg class="i"><use href="#i-wa"/></svg>Chat WA lapak</a>
 </section>
 
 <footer>Pusat Jajanan Aa Jidun · Pasir Koja, Bandung</footer>
 </main>
 <script>
-document.getElementById('daftar').href += '?text=' + encodeURIComponent('Halo, saya mau titip jajanan di Pusat Jajanan Aa Jidun.\nNama: \nJajanan yang dibuat: ');
-document.getElementById('salin').onclick=function(){var b=this,t=document.getElementById('teks').textContent;
-  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent='Tersalin ✓ Tempel di WA';},function(){b.textContent='Gagal, salin manual dari kotak di atas';});};
+var q='?text='+encodeURIComponent('Halo, saya mau titip jajanan di Pusat Jajanan Aa Jidun.\nNama: \nJajanan yang dibuat: ');
+['tanya1','tanya2'].forEach(function(id){document.getElementById(id).href+=q;});
 </script>
 </body>
 </html>

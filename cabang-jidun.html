@@ -110,11 +110,6 @@ h2{font-family:var(--fd);font-weight:700;font-size:26px;line-height:1.1;text-tra
 .ajak p{margin:0 0 18px;opacity:.92;font-size:15px}
 .ajak .btn{width:100%;background:#fff;color:var(--red)}
 
-.wa{border:1px dashed var(--muted);border-radius:18px;padding:16px;margin-top:40px}
-.wa b{font-size:15px}
-.wa .sm{font-size:13px;color:var(--muted);margin:2px 0 0}
-.wa pre{white-space:pre-wrap;font:inherit;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
-.wa button{font:inherit;font-weight:800;font-size:15px;background:var(--ink);color:var(--cream);border:0;border-radius:999px;min-height:48px;width:100%;cursor:pointer}
 a{color:var(--red)}
 footer{text-align:center;color:var(--muted);font-size:13px;margin-top:28px}
 @media (max-width:360px){.siapa,.kasus,.why{grid-template-columns:1fr}}
@@ -264,31 +259,12 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:28px}
   <a class="btn" id="tanya2" href="https://wa.me/628875700700" target="_blank" rel="noopener"><svg class="i"><use href="#i-wa"/></svg>Chat WA owner</a>
 </section>
 
-<section class="wa">
-  <b>Pesan WA untuk yang tanya cabang</b>
-  <p class="sm">Untuk owner: salin, lalu kirim ke orang yang tertarik.</p>
-  <pre id="teks">Halo, terima kasih sudah tertarik buka cabang Aa Jidun 🙏
-
-Singkatnya:
-• Lapaknya punya kamu (tempat, tenda, minimal 2 meja, kamu yang jualan).
-• Jajanannya dari mitra pilihan Jidun, sistem titipan: yang dibayar yang laku, sisa dibalikin.
-• Namanya "[Nama kamu] by Aa Jidun".
-• Ambil jajanan sendiri ke pusat jam 05.30, antar balik sisa + setoran cash jam 12. Kalau mau diantar/dijemput, ada biaya tambahan.
-
-Penjelasan lengkap:
-https://pusatjajananaajidun.github.io/aplikasi-lapak/cabang-jidun.html
-
-Untung per pcs dan paket branding kita obrolin langsung ya. Hatur nuhun 🙏</pre>
-  <button type="button" id="salin">Salin pesan</button>
-</section>
 
 <footer>Pusat Jajanan Aa Jidun · Pasir Koja, Bandung</footer>
 </main>
 <script>
 var q='?text='+encodeURIComponent('Halo, saya tertarik buka cabang Aa Jidun.\nNama: \nLokasi rencana: ');
 ['tanya1','tanya2'].forEach(function(id){document.getElementById(id).href+=q;});
-document.getElementById('salin').onclick=function(){var b=this,t=document.getElementById('teks').textContent;
-  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent='Tersalin ✓ Tempel di WA';},function(){b.textContent='Gagal, salin manual dari kotak di atas';});};
 </script>
 </body>
 </html>
