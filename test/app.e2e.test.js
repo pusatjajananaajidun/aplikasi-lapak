@@ -178,6 +178,12 @@ const srv = http.createServer((req, res) => {
   await p.waitForSelector('#ps-baru', { timeout: 5000 });
   await p.click('#ps-baru');
   await p.fill('#pf2-nm', 'Bu Ani'); await p.fill('#pf2-wa', '0813 2244 5566');
+  // Mitra tanpa produk di katalog (nama laporan tanpa "(produk)", seperti Teh Eris) tetap bisa dipilih
+  await p.fill('#pf2-cari', 'yoga');
+  await p.waitForSelector('[data-am]', { timeout: 5000 });
+  await p.click('[data-am]');
+  assert.ok((await p.innerText('.ps-it')).includes('Pa Yoga'), 'mitra tanpa katalog bisa dipilih di pesanan');
+  await p.click('[data-ix="0"]');
   await p.fill('#pf2-cari', 'katsu');
   await p.waitForSelector('[data-ad="0"]', { timeout: 5000 });
   await p.click('[data-ad="0"]');

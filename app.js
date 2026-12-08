@@ -11,7 +11,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
-  var VERSI_APP = "63 (7 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "64 (8 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek sama dengan Apps Script: < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -1347,6 +1347,8 @@
   function formPesanan(box) {
     var F2 = PS.form, baru = !F2.id, total = F2.items.reduce(function (a, x) { return a + x.qty * x.harga; }, 0);
     var q = normProduk(PS.cari), hasil = q && PR.data ? PR.data.produk.filter(function (x) { return x.status !== "Berhenti" && (normProduk(x.produk).indexOf(q) >= 0 || normProduk(x.mitra).indexOf(q) >= 0); }).slice(0, 8) : [];
+    // mitra yang belum punya produk di katalog tetap harus bisa dipilih
+    var adaDiHasil = hasil.map(function (x) { return x.mitra; }), hasilM = q ? (S.data.mitra || []).map(function (m, j) { return [m, j]; }).filter(function (z) { var dasar = z[0].nama.replace(/\s*\(.*\)\s*$/, "").trim(); return normProduk(z[0].nama).indexOf(q) >= 0 && adaDiHasil.indexOf(dasar) < 0; }).slice(0, 6) : [];
     var h = '<div class="m"><button type="button" class="btn-s" id="pf2-kembali" style="align-self:flex-start">‹ Kembali</button><b>' + (baru ? "Pesanan baru" : "Ubah pesanan") + '</b>' +
       '<div class="frm"><label class="w15">Nama pemesan<input id="pf2-nm" value="' + esc(F2.nama) + '" placeholder="mis. Bu Ani (arisan)"></label><label class="w15">No WA<input id="pf2-wa" inputmode="tel" value="' + esc(F2.wa) + '"></label>' +
       '<label class="w15">Diambil tanggal<input type="date" id="pf2-tg" value="' + esc(F2.tgl) + '"></label><label class="w15">Jam<input type="time" id="pf2-jm" value="' + esc(F2.jam) + '"></label></div>' +
@@ -1362,6 +1364,7 @@
     });
     h += '<input type="search" id="pf2-cari" placeholder="Cari mitra atau produk, mis. risma / risol" value="' + esc(PS.cari) + '" autocomplete="off">';
     if (q) h += '<div class="pk-hasil">' + (hasil.length ? hasil.map(function (x, i) { return '<button type="button" data-ad="' + i + '"><span>' + esc(x.produk) + '<br><small class="hint">' + esc(x.mitra) + ' · ' + esc(x.status) + (x.harga ? " · " + rp(x.harga) : "") + '</small></span><span class="tag ok">+ Tambah</span></button>'; }).join("") : '') +
+      hasilM.map(function (z) { return '<button type="button" data-am="' + z[1] + '"><span>' + esc(z[0].nama) + '<br><small class="hint">mitra · belum ada produk di katalog · setor ' + rp(z[0].harga) + '</small></span><span class="tag ok">+ Pilih</span></button>'; }).join("") +
       '<button type="button" id="pf2-manual"><span>Tambah "' + esc(PS.cari) + '" (belum ada di katalog)</span></button></div>';
     h += '<div class="calc"><div class="r tot"><span>Total</span><span>' + rp(total) + '</span></div></div>';
     if (baru) h += '<div class="step on1"><span>DP<br><small class="hint">kosongkan kalau belum bayar</small></span><input type="text" inputmode="numeric" id="pf2-dp" placeholder="Belum DP" value="' + (F2.dp ? F2.dp.toLocaleString("id-ID") : "") + '" aria-label="DP"></div>' +
@@ -1386,6 +1389,9 @@
     box.querySelectorAll("[data-ad]").forEach(function (b) { b.onclick = function () { ambil(); var x = hasil[+b.dataset.ad]; var kategori = x.produk === golNama(x.mitra) || x.produk === x.mitra;
         F2.items.push({ produk: kategori ? "" : x.produk, mitra: x.mitra, qty: 10, harga: x.harga || 0, setor: setorDari(x.mitra) }); PS.cari = ""; render();
         var n = document.querySelector('[data-ip="' + (F2.items.length - 1) + '"]'); if (n && !n.value) n.focus(); }; });
+    box.querySelectorAll("[data-am]").forEach(function (b) { b.onclick = function () { ambil(); var m = S.data.mitra[+b.dataset.am];
+        F2.items.push({ produk: "", mitra: m.nama.replace(/\s*\(.*\)\s*$/, "").trim(), mitraNama: m.nama, qty: 10, harga: 0, setor: m.harga }); PS.cari = ""; render();
+        var n = document.querySelector('[data-ip="' + (F2.items.length - 1) + '"]'); if (n) n.focus(); }; });
     var mn = box.querySelector("#pf2-manual"); if (mn) mn.onclick = function () { ambil(); F2.items.push({ produk: PS.cari.trim(), mitra: "", qty: 10, harga: 0, setor: 0 }); PS.cari = ""; render(); };
     var dp = box.querySelector("#pf2-dp"); if (dp) dp.onchange = function () { ambil(); F2.dp = Math.min(angka(dp.value), total); render(); };
     box.querySelectorAll("[data-dq]").forEach(function (b) { b.onclick = function () { ambil(); F2.dp = +b.dataset.dq; render(); }; });
