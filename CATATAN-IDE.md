@@ -100,3 +100,4 @@ Status: **konsep, belum dibangun.** Owner minta konsepnya dimatangkan dulu, lalu
 - Fokus sekarang **perbanyak cabang dulu ("tancap bendera")**. Branding cabang **bertahap** sesuai kesanggupan (level 1 mulai tanpa nama Jidun, level 2 papan + cap harga, level 3 tenda/apron/kresek). Paket branding tidak lagi "bayar di awal".
 - Tujuan: Pusat Jajanan Aa Jidun banyak cabang → Toko Jidun Plastik berdiri sendiri → grosir. Urutan, bukan tanggal.
 - Halaman untuk tim (Teh Indah & Rama): peran harian pusat + tugas baru cabang (pagi hitung kresek CABANG, jam 12 terima sisa + setoran cash). Pembagian tugas Teh Indah vs Rama belum dirinci.
+- 8 Des: sosmed/branding belum jalan. Owner mau nambah orang tapi setelah rapi. Ditambahkan di peta jalan: syarat nambah orang (pusat rapi tanpa owner 2 minggu, cabang cocok, sosmed dicoba sendiri dulu, tugas jelas, uang cukup).
