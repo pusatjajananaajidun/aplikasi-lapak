@@ -65,4 +65,5 @@ Status: **konsep, belum dibangun.** Owner minta konsepnya dimatangkan dulu, lalu
 ## Keluarga merek Jidun — 8 Des 2026, usulan: arsitektur-merek.html
 - Owner: nama inti semua usaha adalah **Jidun** (bukan "Aa").
 - Usulan: satu rumah merek, rumus "[penjelas] + Jidun": Pusat Jajanan Aa Jidun (lapak pusat), Jajanan Jidun [Daerah] (cabang), Pesanan Jidun, Kemasan Jidun, Grosir Jidun.
+- 8 Des: owner minta huruf sambung logo tetap jadi identitas (bukan Oswald minimalis) selama masih usaha makanan. Dibuat font **Jidun Script** (font-jidun.html, brand/font/buat-font.py). Lockup: penjelas kapital + "Jidun" sambung.
 - Belum diputuskan: nama cabang ("Jajanan Jidun [Daerah]" vs "[Nama] by Jidun"), kata penjelas packaging, grosir bahan.
