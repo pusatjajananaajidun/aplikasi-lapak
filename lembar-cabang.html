@@ -35,32 +35,26 @@ td.ptg{background:#F6F1F0;text-align:center}
 .kotak{display:inline-block;width:18px;height:18px;border:2px solid var(--muted);border-radius:4px;vertical-align:middle}
 .ft{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px}
 @page{size:A4 portrait;margin:8mm}
-@media print{body{background:#fff}.bar{display:none}.wrap{padding:0;overflow:visible}.page{box-shadow:none;width:auto;padding:0}td{height:33px}}
+@media print{body{background:#fff}.bar{display:none}.wrap{padding:0;overflow:visible}.page{box-shadow:none;width:auto;padding:0}td{height:34px}th,td.x,tfoot td{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 td.n{text-align:center}
 td.h{text-align:right;color:var(--muted);white-space:nowrap;font-size:11.5px}
 td.x{background:#F6F1F0}
 th.c{text-align:center}
-.bar label{font-size:14px;font-weight:700;display:flex;flex-direction:column;gap:4px}
-.bar input{font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:10px}
 .isi{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px 14px;font-size:12px;margin:0 0 8px}
 .isi span{border-bottom:1px dotted var(--muted);padding:6px 0 2px;color:var(--muted)}
 tfoot td{font-weight:800;background:#FDECEC;height:34px}
-.ttd{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:14px;font-size:12px;color:var(--muted)}
-.ttd div{border-top:1px solid var(--line);padding-top:4px;margin-top:38px}
 .atur{font-size:11px;color:var(--muted);margin:8px 0 0;padding-left:16px}
 .atur li{margin:1px 0}
 </style>
 </head>
 <body>
 <div class="bar">
-  <p><b>Lembar cabang</b> · 1 lembar per hari. Diisi pagi waktu ambil (kolom Kirim) dan jam 12 waktu balik (kolom Sisa). Laku = kirim − sisa, lalu dikali harga setor cabang.</p>
-  <label>Harga setor cabang per pcs (dicetak di lembar)<input id="hrg" inputmode="numeric" placeholder="mis. 9.000"></label>
-  <p style="font-size:12.5px;color:#7A6162">Angka harga tidak disimpan di halaman ini (halamannya bisa dibuka siapa saja). Isi sekali, HP ini akan mengingatnya. Kosongkan kalau mau ditulis tangan.</p>
+  <p><b>Lembar cabang</b> · 1 lembar per hari. Diisi pagi waktu ambil (kolom Kirim) dan jam 12 waktu balik (kolom Sisa). Laku = kirim − sisa, lalu dikali Rp 9.000. Ukuran A4 berdiri.</p>
   <button type="button" onclick="print()">Cetak</button>
 </div>
 <div class="wrap"><div class="page">
   <div class="hd"><img src="brand/logo-merah.svg" alt="Pusat Jajanan Aa Jidun"><div><b>Lembar Cabang</b><small>Tanggal: ..........................</small></div></div>
-  <div class="isi"><span>Cabang:</span><span>Diambil jam:</span><span>Dibalikin jam:</span><span>Harga setor/pcs: <b id="hrg-k"></b></span></div>
+  <div class="isi"><span>Cabang:</span><span>Diambil jam:</span><span>Dibalikin jam:</span><span>Harga setor/pcs: <b>Rp 9.000</b></span></div>
   <table>
     <thead><tr>
       <th style="width:4%">No</th>
@@ -79,18 +73,10 @@ tfoot td{font-weight:800;background:#FDECEC;height:34px}
     <li>Jatuh/rusak di cabang tetap dihitung laku. Basi/masalah rasa: foto dan kirim WA ke owner, tidak dihitung.</li>
     <li>Setoran <b>cash</b> ke petugas pusat sesuai TOTAL Jumlah.</li>
   </ul>
-  <div class="ttd"><div>Cabang (nama + paraf)</div><div>Petugas pusat (nama + paraf)</div></div>
 </div></div>
 <script>
-var h='';for(var i=1;i<=20;i++)h+='<tr><td class="no">'+i+'</td><td></td><td class="n"></td><td class="n"></td><td class="n x"></td><td class="h hg"></td><td class="x"></td></tr>';
+var h='';for(var i=1;i<=24;i++)h+='<tr><td class="no">'+i+'</td><td></td><td class="n"></td><td class="n"></td><td class="n x"></td><td class="h">Rp 9.000</td><td class="x"></td></tr>';
 document.getElementById('rows').innerHTML=h;
-var inp=document.getElementById('hrg');
-function tulis(){var v=+inp.value.replace(/\D/g,'')||0,t=v?'Rp '+v.toLocaleString('id-ID'):'';
-  document.getElementById('hrg-k').textContent=t;document.querySelectorAll('.hg').forEach(function(td){td.textContent=t;});
-  try{localStorage.setItem('hargaCabang',v?String(v):'');}catch(e){}}
-try{inp.value=localStorage.getItem('hargaCabang')||'';}catch(e){}
-if(inp.value)inp.value=(+inp.value).toLocaleString('id-ID');
-inp.oninput=tulis;inp.onchange=function(){if(+inp.value.replace(/\D/g,''))inp.value=(+inp.value.replace(/\D/g,'')).toLocaleString('id-ID');};tulis();
 </script>
 </body>
 </html>
