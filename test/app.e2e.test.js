@@ -192,6 +192,15 @@ const srv = http.createServer((req, res) => {
   if (!(await ip.inputValue())) { await ip.fill('Sandwich katsu'); await ip.dispatchEvent('change'); }
   await p.fill('[data-iq="0"]', '20'); await p.locator('[data-iq="0"]').dispatchEvent('change');
   await p.fill('[data-ih="0"]', '10000'); await p.locator('[data-ih="0"]').dispatchEvent('change');
+  // Dikirim: alamat + ongkir masuk total; balik ke Diambil menghapus ongkir
+  await p.click('[data-kr="k"]');
+  await p.fill('#pf2-al', 'Jl. Cijerah 12');
+  await p.fill('#pf2-ok', '15000'); await p.locator('#pf2-ok').dispatchEvent('change');
+  assert.ok((await p.innerText('.calc')).includes('215.000'), 'ongkir ditambahkan ke total');
+  assert.strictEqual(await p.inputValue('#pf2-al'), 'Jl. Cijerah 12', 'alamat tidak hilang saat ongkir diisi');
+  await p.screenshot({ path: path.join(__dirname, 'layar-form-kirim.png'), fullPage: true });
+  await p.click('[data-kr=""]');
+  assert.ok(!(await p.innerText('.calc')).includes('215.000'), 'diambil: tanpa ongkir');
   assert.strictEqual(await p.inputValue('#pf2-dp'), '', 'DP kosong kalau belum diisi');
   await p.fill('#pf2-dp', '75000'); await p.locator('#pf2-dp').dispatchEvent('change');
   await p.click('#pf2-simpan');

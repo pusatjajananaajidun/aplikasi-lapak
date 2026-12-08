@@ -70,3 +70,9 @@ Status: **konsep, belum dibangun.** Owner minta konsepnya dimatangkan dulu, lalu
 - Usaha plastik/packaging: owner ingin pola lokal "... Plastik" atau nama sendiri + by Jidun. Diputuskan: tampil sebagai **Toko Jidun Plastik**. Cadangan disimpan: "Jipak Plastik by Aa Jidun". Tulisan "by" pakai huruf biasa (owner: "by" huruf sambung jelek), "Aa Jidun" tetap sambung.
 - Grosir bahan: ditunda, dinamai nanti.
 - Pesanan Jidun: layanan lapak pusat, tanpa logo sendiri.
+
+## Pesanan dikirim + ongkir — 8 Des 2026, masuk v65
+- Form pesanan: Diambil di lapak / Dikirim (alamat, GoSend/GrabExpress/Kurir sendiri, ongkir). Ongkir boleh kosong dulu, diisi lewat Ubah.
+- Ongkir ditambahkan ke total (DP & sisa ikut). Keputusan: driver dibayar **tunai dari laci**; saat ditandai Terkirim, server mencatat pengeluaran "Ongkir pesanan …" dari Laci kasir sekali saja.
+- Laporan: ongkir tidak dihitung biaya operasional (uang pemesan diteruskan ke driver). Kas laci tetap pas.
+- Batas: kalau ongkir diubah setelah dibayar ke driver, pengeluaran lama tidak ikut berubah (betulkan manual di Kas).

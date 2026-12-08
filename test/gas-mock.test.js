@@ -765,3 +765,29 @@ console.log('Uji menu Kelola lulus');
   assert.strictEqual(sp.getRange(25, 1, 200, 9).getValues().filter(x => String(x[1]).startsWith('Luar: ')).length, 1, 'penjualan luar bisa dibatalkan');
   console.log('Uji packaging pembeli luar lulus');
 }
+
+// 37. Pesanan dikirim: ongkir masuk total, dicatat keluar dari laci sekali saat Terkirim, bukan biaya operasional
+{
+  const { portal: l37, setNow: sn37, lupaLaporan: lL37, lupaMingguIni: lM37 } = require('./gas-mock');
+  sn37(new Date(2026, 11, 4, 12, 0));
+  const O = post({ aksi: 'login', pin: '123456' }), it = [{ produk: 'Nasi bakar', mitra: 'Pa Yoga', mitraNama: 'Pa Yoga', qty: 3, harga: 10000, setor: 9000 }];
+  assert.strictEqual(post({ aksi: 'pesananSet', token: O.token, op: 'simpan', p: { nama: 'Bu Lia', tgl: '2026-12-04', items: it, kirim: { alamat: 'x', ongkir: 2000000 } } }).ok, false, 'ongkir kebesaran ditolak');
+  const k = post({ aksi: 'pesananSet', token: O.token, op: 'simpan', p: { nama: 'Bu Lia', tgl: '2026-12-04', items: it, kirim: { alamat: ' Jl. Cijerah 12 ', lewat: 'GoSend', ongkir: 0 } } });
+  assert.ok(k.ok, k.pesan);
+  let o = post({ aksi: 'pesanan', token: O.token }).pesanan.find(x => x.id === k.id);
+  assert.deepStrictEqual([o.total, o.kirim.alamat, o.kirim.lewat], [30000, 'Jl. Cijerah 12', 'GoSend'], 'ongkir belum tahu: total jajanan saja');
+  assert.ok(post({ aksi: 'pesananSet', token: O.token, op: 'simpan', p: { id: k.id, nama: 'Bu Lia', tgl: '2026-12-04', items: it, kirim: { alamat: 'Jl. Cijerah 12', lewat: 'Kurir aneh', ongkir: 18000 } } }).ok);
+  o = post({ aksi: 'pesanan', token: O.token }).pesanan.find(x => x.id === k.id);
+  assert.deepStrictEqual([o.total, o.kirim.ongkir, o.kirim.lewat], [48000, 18000, 'GoSend'], 'ongkir diisi lewat Ubah, masuk total');
+  const peng = () => l37.getSheetByName('Pengeluaran').getDataRange().getValues().filter(r => String(r[1]).includes(k.id));
+  assert.ok(post({ aksi: 'pesananSet', token: O.token, op: 'status', id: k.id, status: 'Dikonfirmasi' }).ok);
+  assert.ok(post({ aksi: 'pesananSet', token: O.token, op: 'status', id: k.id, status: 'Diambil', bayar: 48000, lewat: 'Cash' }).ok);
+  assert.ok(post({ aksi: 'pesananSet', token: O.token, op: 'status', id: k.id, status: 'Diambil' }).ok);
+  assert.deepStrictEqual(peng().map(r => [r[2], r[3]]), [[18000, 'Laci kasir']], 'ongkir keluar dari laci sekali saja');
+  lL37(); lM37();
+  const d = post({ aksi: 'kelolaLaporan', token: O.token }).hari['2026-12-04'];
+  assert.strictEqual(d.ongkir, 18000, 'laporan tahu ongkir, supaya tidak dihitung operasional');
+  const tanpa = post({ aksi: 'pesananSet', token: O.token, op: 'simpan', p: { nama: 'Bu Ani', tgl: '2026-12-04', items: it, kirim: { alamat: '  ', ongkir: 5000 } } });
+  assert.strictEqual(post({ aksi: 'pesanan', token: O.token }).pesanan.find(x => x.id === tanpa.id).kirim, null, 'tanpa alamat = diambil di lapak');
+  console.log('Uji pesanan dikirim + ongkir lulus');
+}
