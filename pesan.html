@@ -31,10 +31,6 @@ textarea{min-height:72px;resize:vertical}
 input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #F59E0B;outline-offset:2px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .row label.f{margin-top:0}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-.seg button{font:inherit;font-size:15px;font-weight:600;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:11px;padding:10px 6px;cursor:pointer;min-height:48px}
-.seg button small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
-.seg button[aria-pressed="true"]{border-color:var(--ink);background:var(--soft)}
 .it{display:grid;grid-template-columns:1fr 88px 44px;gap:8px;align-items:end;margin-top:10px}
 .it:first-child{margin-top:0}
 .it label.f{margin-top:0}
@@ -78,12 +74,8 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:18px}
   </div>
   <div class="card"><b>Kapan diambil?</b>
     <div class="row"><label class="f">Tanggal<input type="date" id="tg" required></label><label class="f">Jam<input type="time" id="jm" value="07:00"></label></div>
-    <p class="hint">Pesan paling lambat 1 hari sebelumnya.</p>
-    <div class="seg" role="group" aria-label="Cara ambil">
-      <button type="button" data-a="0" aria-pressed="true">Ambil di lapak<small>Pasir Koja</small></button>
-      <button type="button" data-a="1" aria-pressed="false">Diantar<small>ongkir sesuai GoSend, dikabari lewat WA</small></button>
-    </div>
-    <label class="f" id="al-box" hidden>Alamat antar<textarea id="al" maxlength="200" placeholder="Alamat lengkap + patokan"></textarea></label>
+    <p class="hint">Pesan paling lambat 1 hari sebelumnya. Untuk diambil <b>di atas jam 10.00</b>, minimal <b>20 pcs</b>.</p>
+    <p class="hint">Diambil di lapak, Pasir Koja. Mau pakai GoSend/Grab? Boleh, pesan sendiri ya setelah kami kabari pesanan siap.</p>
   </div>
   <div class="card"><b>Mau pesan apa?</b>
     <div id="items"></div>
@@ -128,7 +120,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:18px}
   var rp = function (n) { return "Rp " + n.toLocaleString("id-ID"); };
   var iso = function (d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
   var besok = new Date(); besok.setDate(besok.getDate() + 1); $("tg").min = iso(besok); $("tg").value = iso(besok);
-  var antar = false, items = [{ produk: "", qty: "" }];
+  var items = [{ produk: "", qty: "" }];
   function gambarItem() {
     $("items").innerHTML = items.map(function (x, i) {
       return '<div class="it"><label class="f">Nama jajanan<input data-p="' + i + '" value="' + x.produk.replace(/"/g, "&quot;") + '" placeholder="mis. Sandwich katsu" maxlength="60"></label>' +
@@ -141,17 +133,16 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:18px}
   }
   function hitung() { var n = items.reduce(function (a, x) { return a + (+x.qty || 0); }, 0); $("pcs").textContent = n + " pcs × " + rp(HARGA); $("total").textContent = rp(n * HARGA); return n; }
   $("tambah").onclick = function () { if (items.length >= 15) return; items.push({ produk: "", qty: "" }); gambarItem(); var l = $("items").querySelectorAll("[data-p]"); l[l.length - 1].focus(); };
-  document.querySelectorAll("[data-a]").forEach(function (b) { b.onclick = function () { antar = b.dataset.a === "1"; document.querySelectorAll("[data-a]").forEach(function (x) { x.setAttribute("aria-pressed", x === b); }); $("al-box").hidden = !antar; }; });
   function salah(t) { $("err").textContent = t; $("err").hidden = false; $("err").scrollIntoView({ block: "center", behavior: "smooth" }); }
   $("form").onsubmit = function (e) {
     e.preventDefault(); $("err").hidden = true;
     var isi = items.filter(function (x) { return x.produk.trim() && +x.qty > 0; }).map(function (x) { return { produk: x.produk.trim(), qty: +x.qty }; });
-    var p = { nama: $("nm").value.trim(), wa: $("wa").value.trim(), tgl: $("tg").value, jam: $("jm").value, antar: antar, alamat: $("al").value.trim(), items: isi, catatan: $("ct").value.trim() };
+    var p = { nama: $("nm").value.trim(), wa: $("wa").value.trim(), tgl: $("tg").value, jam: $("jm").value, items: isi, catatan: $("ct").value.trim() };
     if (!p.nama) return salah("Isi nama dulu ya.");
     if (p.wa.replace(/\D/g, "").length < 10) return salah("Nomor WhatsApp belum benar.");
     if (!p.tgl || p.tgl < $("tg").min) return salah("Tanggal ambil paling cepat besok.");
-    if (antar && !p.alamat) return salah("Isi alamat antar dulu ya.");
     if (!isi.length) return salah("Isi minimal satu jajanan dan jumlahnya.");
+    if (p.jam > "10:00" && isi.reduce(function (a, x) { return a + x.qty; }, 0) < 20) return salah("Pesanan di atas jam 10.00 minimal 20 pcs ya. Tambah jumlahnya atau pilih jam lebih pagi.");
     if (items.some(function (x) { return (x.produk.trim() && !(+x.qty > 0)) || (!x.produk.trim() && +x.qty > 0); })) return salah("Ada baris yang nama jajanan atau jumlahnya belum diisi.");
     $("kirim").disabled = true; $("kirim").textContent = "Mengirim…";
     fetch(window.API_URL, { method: "POST", body: JSON.stringify({ aksi: "pesanForm", p: p, web: $("web").value }) })
@@ -170,7 +161,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:18px}
     $("s-sum").innerHTML = p.items.map(function (x) { return "<div><span>" + x.produk.replace(/</g, "&lt;") + " × " + x.qty + "</span><span>" + rp(x.qty * HARGA) + "</span></div>"; }).join("") +
       '<div class="t"><span>Total</span><span>' + rp(tot) + "</span></div><div><span>Diambil</span><span>" + tgl + (p.jam ? " · " + p.jam : "") + "</span></div>";
     var teks = "Halo Pusat Jajanan Aa Jidun, saya " + p.nama + " sudah isi form pesanan (no. " + res.id + "):\n" + p.items.map(function (x) { return "• " + x.produk + " × " + x.qty; }).join("\n") +
-      "\nTotal " + rp(tot) + "\nDiambil " + tgl + (p.jam ? " jam " + p.jam : "") + (p.antar ? "\nDiantar ke: " + p.alamat : "") + "\nMohon konfirmasinya ya. Terima kasih.";
+      "\nTotal " + rp(tot) + "\nDiambil " + tgl + (p.jam ? " jam " + p.jam : "") + "\nMohon konfirmasinya ya. Terima kasih.";
     $("s-wa").href = "https://wa.me/" + WA_LAPAK + "?text=" + encodeURIComponent(teks);
     $("form").hidden = true; $("sukses").hidden = false; window.scrollTo(0, 0);
   }

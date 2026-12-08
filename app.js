@@ -11,7 +11,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
-  var VERSI_APP = "65 (8 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "66 (8 Des)";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek sama dengan Apps Script: < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -1080,6 +1080,7 @@
 
   /* ---------- Pesanan pembeli (semua petugas) ---------- */
   var PS = { data: null, busy: false, pesan: "", f: "h", form: null, cari: "", lunas: null, lewat: "Cash" };
+  var JAM_MIN_PESAN = "10:00", MIN_PCS_SIANG = 20;   // sama dengan Code.gs
   var ST_PS = { "Baru": "baru", "Dikonfirmasi": "konf", "Siap": "siap", "Diambil": "ambil", "Batal": "ambil" };
   var NEXT_PS = { "Baru": "Dikonfirmasi", "Dikonfirmasi": "Siap", "Siap": "Diambil" };
   function muatPesanan() {
@@ -1123,7 +1124,7 @@
       "\n\nBisa? Mohon dibalas ya. Hatur nuhun 🙏";
   }
   // Pesanan dikirim: alamat + ongkir (ongkir sudah termasuk di o.total)
-  function teksAmbil(o) { return o.kirim ? "Dikirim: " + tglPanjang(o.tgl) + (o.jam ? " jam " + o.jam : "") + " lewat " + o.kirim.lewat + "\nAlamat: " + o.kirim.alamat : "Diambil: " + tglPanjang(o.tgl) + (o.jam ? " jam " + o.jam : "") + " di Pusat Jajanan Aa Jidun, Pasir Koja"; }
+  function teksAmbil(o) { return o.kirim ? "Dikirim: " + tglPanjang(o.tgl) + (o.jam ? " jam " + o.jam : "") + " lewat " + o.kirim.lewat + "\nAlamat: " + o.kirim.alamat : "Diambil: " + tglPanjang(o.tgl) + (o.jam ? " jam " + o.jam : "") + " di Pusat Jajanan Aa Jidun, Pasir Koja\nMau pakai GoSend/Grab? Boleh, pesan sendiri ya setelah kami kabari pesanan siap."; }
   function barisOngkir(o) { return o.kirim ? "\n• Ongkir " + o.kirim.lewat + " = " + (o.kirim.ongkir ? rp(o.kirim.ongkir) : "menyusul") : ""; }
   // Konfirmasi pesanan + minta DP (jumlah DP bebas, diisi petugas). Info rekening/QRIS disimpan di HP ini saja.
   function infoBayar() { return (PS.data && PS.data.infoBayar) || "Pembayaran bisa transfer atau QRIS di lapak."; }
@@ -1374,7 +1375,11 @@
     if (q) h += '<div class="pk-hasil">' + (hasil.length ? hasil.map(function (x, i) { return '<button type="button" data-ad="' + i + '"><span>' + esc(x.produk) + '<br><small class="hint">' + esc(x.mitra) + ' · ' + esc(x.status) + (x.harga ? " · " + rp(x.harga) : "") + '</small></span><span class="tag ok">+ Tambah</span></button>'; }).join("") : '') +
       hasilM.map(function (z) { return '<button type="button" data-am="' + z[1] + '"><span>' + esc(z[0].nama) + '<br><small class="hint">mitra · belum ada produk di katalog · setor ' + rp(z[0].harga) + '</small></span><span class="tag ok">+ Pilih</span></button>'; }).join("") +
       '<button type="button" id="pf2-manual"><span>Tambah "' + esc(PS.cari) + '" (belum ada di katalog)</span></button></div>';
-    h += '<b class="lbl-k">Cara terima</b><div class="seg3" style="grid-template-columns:1fr 1fr">' + [["", "Diambil di lapak"], ["k", "Dikirim"]].map(function (x) { return '<button type="button" data-kr="' + x[0] + '" class="' + (!!F2.kirim === !!x[0] ? "on" : "") + '">' + x[1] + '</button>'; }).join("") + '</div>';
+    var pcs = F2.items.reduce(function (a, x) { return a + (x.qty || 0); }, 0), kurang = (F2.jam || "") > JAM_MIN_PESAN && pcs < MIN_PCS_SIANG;
+    h += '<p class="hint">Diambil di lapak. Pembeli yang mau pakai GoSend/Grab pesan sendiri; kita kasih alamat lapak waktu pesanan siap.</p>';
+    if (kurang) h += '<p class="banner" style="margin:0"><b>Di atas jam 10.00 minimal ' + MIN_PCS_SIANG + ' pcs</b> (sekarang ' + pcs + '). Lewat jam itu mitra harus bikin lagi. Ke pembeli cukup bilang minimalnya, alasannya tidak usah.</p>';
+    // shortcut: pilihan Dikirim cuma muncul untuk pesanan lama yang sudah terlanjur dikirim; hapus kalau sudah tidak ada
+    if (F2.kirim) h += '<b class="lbl-k">Cara terima</b><div class="seg3" style="grid-template-columns:1fr 1fr">' + [["", "Diambil di lapak"], ["k", "Dikirim"]].map(function (x) { return '<button type="button" data-kr="' + x[0] + '" class="' + (!!F2.kirim === !!x[0] ? "on" : "") + '">' + x[1] + '</button>'; }).join("") + '</div>';
     if (F2.kirim) h += '<label class="datepick" style="flex-direction:column;align-items:stretch">Alamat kirim<input id="pf2-al" value="' + esc(F2.kirim.alamat) + '" placeholder="mis. Jl. Cijerah No 12, pagar hijau"' + (F2.kirim.alamat ? '' : ' class="kosong"') + '></label>' +
       '<div class="who-k"><span class="hint" style="align-self:center">Lewat</span>' + ["GoSend", "GrabExpress", "Kurir sendiri"].map(function (x) { return '<button type="button" data-kl="' + x + '" class="' + (F2.kirim.lewat === x ? "on" : "") + '">' + x + '</button>'; }).join("") + '</div>' +
       '<div class="step on1"><span>Ongkir<br><small class="hint">kosongkan kalau belum tahu</small></span><input type="text" inputmode="numeric" id="pf2-ok" placeholder="Belum tahu" value="' + (F2.kirim.ongkir ? F2.kirim.ongkir.toLocaleString("id-ID") : "") + '" aria-label="Ongkir"></div>' +
@@ -1389,6 +1394,7 @@
     var ambil = function () { var al = box.querySelector("#pf2-al"); if (al && F2.kirim) F2.kirim.alamat = al.value; F2.nama = box.querySelector("#pf2-nm").value; F2.wa = box.querySelector("#pf2-wa").value; F2.tgl = box.querySelector("#pf2-tg").value; F2.jam = box.querySelector("#pf2-jm").value; F2.catatan = box.querySelector("#pf2-ct").value; };
     var angka = function (v) { return +String(v).replace(/\D/g, "") || 0; };
     box.querySelector("#pf2-kembali").onclick = function () { PS.form = null; render(); };
+    box.querySelector("#pf2-jm").onchange = function () { ambil(); render(); };
     box.querySelectorAll("[data-ims]").forEach(function (inp) {
       inp.oninput = function () { ambil(); PS.cm = PS.cm || {}; PS.cm[inp.dataset.ims] = inp.value; var pos = inp.selectionStart, k = inp.dataset.ims; render(); var n = document.querySelector('[data-ims="' + k + '"]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } };
     });
@@ -1417,6 +1423,7 @@
       if (!F2.nama.trim() || !F2.tgl || !F2.items.length) { toast("Isi nama pemesan, tanggal ambil, dan minimal satu produk."); return; }
       if (F2.items.some(function (x) { return !String(x.produk || "").trim(); })) { toast("Isi nama produk yang dipesan (mis. Sandwich katsu) di setiap baris."); return; }
       if (F2.kirim && !String(F2.kirim.alamat || "").trim()) { toast("Isi alamat kirim, atau pilih Diambil di lapak."); return; }
+      if (kurang && !confirm("Pesanan jam " + F2.jam + " cuma " + pcs + " pcs. Di atas jam 10.00 minimal " + MIN_PCS_SIANG + " pcs.\n\nTetap simpan (pengecualian)?")) return;
       kirimPesanan({ op: "simpan", p: { id: F2.id || "", nama: F2.nama.trim(), wa: F2.wa.trim(), tgl: F2.tgl, jam: F2.jam, items: F2.items, catatan: F2.catatan.trim(), dp: baru ? F2.dp : 0, lewat: F2.lewat, kirim: F2.kirim } },
         baru ? "Pesanan " + F2.nama.trim() + " disimpan" : "Pesanan diubah", function (res) { PS.form = null; if (baru && res && res.id) { if (F2.dp) PS.nota = res.id; else { PS.konf = res.id; PS.kDp = null; PS.gulir = res.id; } } PS.f = F2.tgl <= PS.data.hariIni ? "h" : F2.tgl === geserHari(PS.data.hariIni, 1) ? "b" : "a"; });
     };

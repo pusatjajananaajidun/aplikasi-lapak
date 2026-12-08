@@ -192,15 +192,14 @@ const srv = http.createServer((req, res) => {
   if (!(await ip.inputValue())) { await ip.fill('Sandwich katsu'); await ip.dispatchEvent('change'); }
   await p.fill('[data-iq="0"]', '20'); await p.locator('[data-iq="0"]').dispatchEvent('change');
   await p.fill('[data-ih="0"]', '10000'); await p.locator('[data-ih="0"]').dispatchEvent('change');
-  // Dikirim: alamat + ongkir masuk total; balik ke Diambil menghapus ongkir
-  await p.click('[data-kr="k"]');
-  await p.fill('#pf2-al', 'Jl. Cijerah 12');
-  await p.fill('#pf2-ok', '15000'); await p.locator('#pf2-ok').dispatchEvent('change');
-  assert.ok((await p.innerText('.calc')).includes('215.000'), 'ongkir ditambahkan ke total');
-  assert.strictEqual(await p.inputValue('#pf2-al'), 'Jl. Cijerah 12', 'alamat tidak hilang saat ongkir diisi');
-  await p.screenshot({ path: path.join(__dirname, 'layar-form-kirim.png'), fullPage: true });
-  await p.click('[data-kr=""]');
-  assert.ok(!(await p.innerText('.calc')).includes('215.000'), 'diambil: tanpa ongkir');
+  // Di atas jam 10.00 minimal 20 pcs: peringatan muncul kalau kurang, tidak ada pilihan Dikirim lagi
+  assert.strictEqual(await p.locator('[data-kr="k"]').count(), 0, 'pesanan baru tidak ada pilihan Dikirim');
+  await p.fill('[data-iq="0"]', '12'); await p.locator('[data-iq="0"]').dispatchEvent('change');
+  await p.fill('#pf2-jm', '11:00'); await p.locator('#pf2-jm').dispatchEvent('change');
+  assert.ok((await p.innerText('.m')).includes('minimal 20 pcs'), 'peringatan minimal 20 pcs muncul');
+  await p.fill('[data-iq="0"]', '20'); await p.locator('[data-iq="0"]').dispatchEvent('change');
+  assert.ok(!(await p.innerText('.m')).includes('minimal 20 pcs'), 'cukup 20 pcs: tanpa peringatan');
+  await p.fill('#pf2-jm', ''); await p.locator('#pf2-jm').dispatchEvent('change');
   assert.strictEqual(await p.inputValue('#pf2-dp'), '', 'DP kosong kalau belum diisi');
   await p.fill('#pf2-dp', '75000'); await p.locator('#pf2-dp').dispatchEvent('change');
   await p.click('#pf2-simpan');

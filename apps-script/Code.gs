@@ -1247,6 +1247,8 @@ function pesananData_() {
 // Pesanan dari form web pembeli: nama jajanan diketik pembeli sendiri, harga Rp 10.000/pcs, mitra dipilih petugas nanti.
 // Pengaman: kotak jebakan (bot), maksimal 3 pesanan per nomor WA per hari, 40 pesanan form per jam.
 var HARGA_FORM = 10000;
+// Lewat jam 10 mitra harus bikin lagi (bukan bareng setoran pagi), jadi minimal 20 pcs. Alasan ini internal.
+var JAM_MIN_PESAN = '10:00', MIN_PCS_SIANG = 20;
 function pesanForm_(req) {
   if (req.web) return { ok: true, id: 'OK' };   // kotak tersembunyi terisi = bot, pura-pura berhasil
   var p = req.p || {}, tz = Session.getScriptTimeZone(), hari = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
@@ -1258,12 +1260,14 @@ function pesanForm_(req) {
   if (wa.length < 10 || wa.length > 15) return { ok: false, pesan: 'Nomor WhatsApp belum benar.' };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(p.tgl)) || p.tgl < besok || p.tgl > batas) return { ok: false, pesan: 'Tanggal ambil paling cepat besok (pesan minimal H-1).' };
   if (!items.length) return { ok: false, pesan: 'Isi minimal satu jajanan dan jumlahnya.' };
+  var jam = /^\d{2}:\d{2}$/.test(String(p.jam || '')) ? String(p.jam) : '';
+  if (jam > JAM_MIN_PESAN && items.reduce(function (a, x) { return a + x.qty; }, 0) < MIN_PCS_SIANG) return { ok: false, pesan: 'Pesanan di atas jam 10.00 minimal ' + MIN_PCS_SIANG + ' pcs ya.' };
   var cache = CacheService.getScriptCache(), kWa = 'pf:' + wa + ':' + hari, nWa = Number(cache.get(kWa) || 0), nJam = Number(cache.get('pfJam') || 0);
   if (nWa >= 3) return { ok: false, pesan: 'Nomor ini sudah mengirim 3 pesanan hari ini. Lanjutkan lewat WhatsApp ya.' };
   if (nJam >= 40) return { ok: false, pesan: 'Sedang banyak pesanan. Coba lagi sebentar, atau pesan lewat WhatsApp.' };
-  var antar = p.antar ? 'Diantar ke: ' + String(p.alamat || '').trim().slice(0, 200) : 'Ambil di lapak';
-  var catatan = ('[dari form] ' + antar + (String(p.catatan || '').trim() ? ' · ' + String(p.catatan).trim() : '')).slice(0, 200);
-  var r = pesananSet_({ nama: 'Form web', peran: 'form' }, { op: 'simpan', p: { nama: nama, wa: wa, tgl: p.tgl, jam: String(p.jam || '').slice(0, 5), items: items, catatan: catatan, dp: 0, kirim: p.antar ? { alamat: p.alamat, lewat: 'GoSend', ongkir: 0 } : null } });
+  // Semua pesanan diambil di lapak; ojol (GoSend/Grab) dipesan sendiri oleh pembeli
+  var catatan = ('[dari form]' + (String(p.catatan || '').trim() ? ' ' + String(p.catatan).trim() : '')).slice(0, 200);
+  var r = pesananSet_({ nama: 'Form web', peran: 'form' }, { op: 'simpan', p: { nama: nama, wa: wa, tgl: p.tgl, jam: jam, items: items, catatan: catatan, dp: 0, kirim: null } });
   if (!r.ok) return r;
   cache.put(kWa, String(nWa + 1), 86400); cache.put('pfJam', String(nJam + 1), 3600);
   return { ok: true, id: r.id, total: items.reduce(function (a, x) { return a + x.qty * x.harga; }, 0) };
@@ -1632,7 +1636,7 @@ function rapikanKresek() {
 // mengambil Code.gs + appsscript.json terbaru dari GitHub; kalau berubah, dipasang sebagai versi baru di deployment yang sama.
 // Kalau versi baru butuh izin (scope) tambahan, tidak dipasang otomatis: tercatat di Log Aplikasi, jalankan pasangUpdateOtomatis lagi.
 
-var VERSI_SERVER = '8 Des 2026 (21) · update otomatis';
+var VERSI_SERVER = '8 Des 2026 (22) · update otomatis';
 var SCRIPT_ID = '1yKveWWHQn8Va1SIzAkyn01zWuG85_eZEwxStU4dsCvKDswFNKnCWT4CR';
 var DEPLOY_ID = 'AKfycbwBGb-2bQ49bkpJsfw6Fg86zynTLScMQVYHlRF14OXDwTFbeZtSW1JWHNtev81ESwQIsg';
 var SUMBER_GITHUB = 'https://raw.githubusercontent.com/pusatjajananaajidun/aplikasi-lapak/main/apps-script/';
