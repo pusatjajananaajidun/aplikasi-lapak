@@ -66,4 +66,7 @@ Status: **konsep, belum dibangun.** Owner minta konsepnya dimatangkan dulu, lalu
 - Owner: nama inti semua usaha adalah **Jidun** (bukan "Aa").
 - Usulan: satu rumah merek, rumus "[penjelas] + Jidun": Pusat Jajanan Aa Jidun (lapak pusat), Jajanan Jidun [Daerah] (cabang), Pesanan Jidun, Kemasan Jidun, Grosir Jidun.
 - 8 Des: owner minta huruf sambung logo tetap jadi identitas (bukan Oswald minimalis) selama masih usaha makanan. Dibuat font **Jidun Script** (font-jidun.html, brand/font/buat-font.py). Lockup: penjelas kapital + "Jidun" sambung.
-- Belum diputuskan: nama cabang ("Jajanan Jidun [Daerah]" vs "[Nama] by Jidun"), kata penjelas packaging, grosir bahan.
+- **Diputuskan 8 Des:** cabang = "[Nama] by Aa Jidun". Alasan owner: cabang dikelola orang lain, pusat hanya memasok makanan + sistem; supaya merek pusat tidak kena imbas.
+- Usaha plastik/packaging: owner ingin pola lokal "... Plastik" atau nama sendiri + by Jidun. Opsi di arsitektur-merek.html: Jidun Plastik, Jipak Plastik (usulan), Ringkes Plastik, Wadahna. Belum dipilih.
+- Grosir bahan: ditunda, dinamai nanti.
+- Pesanan Jidun: layanan lapak pusat, tanpa logo sendiri.

@@ -40,6 +40,10 @@
 - Huruf sambung merek: **Jidun Script** (brand/font/, font-jidun.html). A a J i d u n persis dari logo, sisanya turunan Kaushan Script (OFL). Owner: dipakai selama usaha masih di makanan. Hanya untuk nama merek / "Jidun" / judul pendek; rumus lockup = penjelas Oswald kapital + "Jidun" sambung.
 - Aplikasi internal petugas sengaja tidak merah (toska netral); merah untuk semua yang dilihat pembeli dan mitra (nota, laporan mitra, cetakan, cabang).
 
+## Brand Architecture (diputuskan 8 Des 2026)
+- Campuran: yang dipegang owner = "[penjelas] Jidun" (Pesanan Jidun); yang dikelola orang lain = "[Nama] by Aa Jidun" (semua cabang), supaya merek pusat tidak kena imbas.
+- Usaha plastik: nama belum dipilih (opsi di arsitektur-merek.html). Grosir bahan: ditunda.
+
 ## Values & Mission
 - **Core Values**: Jelas (harga & laporan terbuka), Rapi, Ramah, Adil ke mitra (satu harga, dibayar tepat waktu), Bertumbuh bareng UMKM
 - **Mission** (draf): Jadi tempat jajan rumahan yang paling gampang dipercaya di Bandung: pembeli dapat banyak pilihan dengan satu harga, mitra rumahan dapat tempat jualan yang ramai dan laporan yang jelas.
