@@ -95,3 +95,8 @@ Status: **konsep, belum dibangun.** Owner minta konsepnya dimatangkan dulu, lalu
 - Belum ada: alamat lengkap / link Google Maps lapak untuk dikirim ke pembeli yang pesan ojol. Pesan WA sekarang baru menulis "Pusat Jajanan Aa Jidun, Pasir Koja".
 - 8 Des: lembar-cabang.html, form kertas harian cabang (mitra, jajanan, kirim, sisa, laku, × harga, jumlah, total, paraf). Revisi: harga Rp 9.000 langsung tercetak (keputusan owner), tanpa paraf, 24 baris A4.
 - 8 Des: cetakan dibuat hitam putih (printer lapak hitam putih). PDF siap cetak di `cetak/` (lembar-cabang.pdf, daftar-data-mitra.pdf). Kalau HTML-nya diubah, PDF dibuat ulang.
+
+## Peta jalan + branding bertahap — 8 Des 2026: peta-jalan.html
+- Fokus sekarang **perbanyak cabang dulu ("tancap bendera")**. Branding cabang **bertahap** sesuai kesanggupan (level 1 mulai tanpa nama Jidun, level 2 papan + cap harga, level 3 tenda/apron/kresek). Paket branding tidak lagi "bayar di awal".
+- Tujuan: Pusat Jajanan Aa Jidun banyak cabang → Toko Jidun Plastik berdiri sendiri → grosir. Urutan, bukan tanggal.
+- Halaman untuk tim (Teh Indah & Rama): peran harian pusat + tugas baru cabang (pagi hitung kresek CABANG, jam 12 terima sisa + setoran cash). Pembagian tugas Teh Indah vs Rama belum dirinci.
