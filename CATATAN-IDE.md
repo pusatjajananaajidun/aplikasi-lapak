@@ -61,3 +61,8 @@ Status: **konsep, belum dibangun.** Owner minta konsepnya dimatangkan dulu, lalu
 - Uang: **kas terpisah** (dompet packaging + rekening), tidak campur tas/laci lapak; tidak masuk omset/laba lapak.
 - Pencatat penjualan pembeli luar: semua petugas. Pembeli luar **harus lunas** (cash/transfer/QRIS), tanpa utang.
 - Diputuskan 7 Des: harga luar = harga mitra (awal-awal); transfer/QRIS ke BCA yang sama; uang potong setoran dipindah dari tas ke dompet kapan saja (tombol owner); belanja stok dari dompet packaging. Satu aplikasi, menu packaging lebih fokus. **Sudah dibuat (versi 63).**
+
+## Keluarga merek Jidun — 8 Des 2026, usulan: arsitektur-merek.html
+- Owner: nama inti semua usaha adalah **Jidun** (bukan "Aa").
+- Usulan: satu rumah merek, rumus "[penjelas] + Jidun": Pusat Jajanan Aa Jidun (lapak pusat), Jajanan Jidun [Daerah] (cabang), Pesanan Jidun, Kemasan Jidun, Grosir Jidun.
+- Belum diputuskan: nama cabang ("Jajanan Jidun [Daerah]" vs "[Nama] by Jidun"), kata penjelas packaging, grosir bahan.
