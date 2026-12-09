@@ -104,3 +104,11 @@ Status: **konsep, belum dibangun.** Owner minta konsepnya dimatangkan dulu, lalu
 - 8 Des: pembagian tim: **Rama** pegang packaging + stok; **Teh Indah** pegang keuangan; kalau Teh Indah libur, Rama pegang keuangan. Sudah dipasang di peta jalan.
 - 9 Des: ikon aplikasi diganti dari keranjang hijau ke ikon kecil brand ("Jidun" huruf sambung putih di merah), sesuai brand book. v67.
 - 9 Des: tampilan desktop (layar ≥1024px): menu pindah ke samping kiri (menu utama + menu lainnya selalu terlihat), isi melebar sampai 860px. Tampilan HP tidak berubah. v68.
+
+## 9 Des 2026: arah merek, bukan "serba 10 ribu" (usulan, menunggu owner)
+- Owner: serba 10 ribu sudah banyak. Jidun beda karena lebih teratur, mitranya pilihan, makanannya enak dan bersih. Harga ada 5rb dan 10rb, nanti 15rb.
+- Usulan (arah-merek.html): penjelas "Jajanan rumahan pilihan", tagline "Udah dipilihin yang enak", versi Sunda "Nu raos-raos wae".
+- 4 alasan: Pilihan, Enak, Bersih, Teratur, masing-masing dengan bukti.
+- Harga: cap harga tetap dipakai, tulis "mulai 5 ribu", jangan "serba" atau "semua 10 ribu".
+- Standar yang perlu jalan dulu (usul): rasa dicoba sebelum mitra masuk, evaluasi bulanan jajanan jarang laku, kemasan tertutup, dibuat hari itu, kebersihan meja.
+- Setelah disetujui: ganti janji di brand-book, cabang/jadi-mitra, pesan.html, arsitektur-merek ("semua Rp 10.000"), bio sosmed, tata tertib.
