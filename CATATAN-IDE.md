@@ -102,3 +102,4 @@ Status: **konsep, belum dibangun.** Owner minta konsepnya dimatangkan dulu, lalu
 - Halaman untuk tim (Teh Indah & Rama): peran harian pusat + tugas baru cabang (pagi hitung kresek CABANG, jam 12 terima sisa + setoran cash). Pembagian tugas Teh Indah vs Rama belum dirinci.
 - 8 Des: sosmed/branding belum jalan. Owner mau nambah orang tapi setelah rapi. Ditambahkan di peta jalan: syarat nambah orang (pusat rapi tanpa owner 2 minggu, cabang cocok, sosmed dicoba sendiri dulu, tugas jelas, uang cukup).
 - 8 Des: pembagian tim: **Rama** pegang packaging + stok; **Teh Indah** pegang keuangan; kalau Teh Indah libur, Rama pegang keuangan. Sudah dipasang di peta jalan.
+- 9 Des: ikon aplikasi diganti dari keranjang hijau ke ikon kecil brand ("Jidun" huruf sambung putih di merah), sesuai brand book. v67.
