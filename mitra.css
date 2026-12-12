@@ -16,7 +16,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
 header h1{font-size:24px;margin:0;line-height:1.15}
 header p{margin:2px 0 0;color:var(--muted);font-size:13px}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
 .tab{border:0;background:none;color:var(--muted);border-radius:9px;padding:9px 4px;font-weight:600;font-size:14px}
 .tab[aria-selected="true"]{background:var(--leaf-soft);color:var(--leaf)}
 .nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px}
@@ -105,3 +105,12 @@ header.band h1{font-size:19px;font-weight:700}
 .own-l small{display:block;opacity:.7;font-size:12px}
 .own-l .q{margin:0;opacity:.75;font-size:13px}
 .wrap > .own > *{animation:none}
+
+/* Tab Tanggal: pilih rentang + nota pembayaran (12 Des 2026) */
+.tab{font-size:13px}
+.rng{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rng label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.rng input{font:inherit;font-weight:500;color:var(--ink);padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);width:100%;min-width:0}
+.nota{display:flex;flex-direction:column;gap:6px}
+.nota + .nota{border-top:1px solid var(--fri-line)}
+.nota button.wk{border-top:0}

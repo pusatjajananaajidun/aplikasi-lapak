@@ -113,7 +113,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:18px}
 </section>
 <footer>Pusat Jajanan Aa Jidun · Pasir Koja, Bandung</footer>
 </main>
-<script src="config.js"></script>
+<script src="config.js?v=69"></script>
 <script>
 (function () {
   var HARGA = 10000, WA_LAPAK = "628875700700", $ = function (id) { return document.getElementById(id); };
@@ -145,7 +145,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:18px}
     if (p.jam > "10:00" && isi.reduce(function (a, x) { return a + x.qty; }, 0) < 20) return salah("Pesanan di atas jam 10.00 minimal 20 pcs ya. Tambah jumlahnya atau pilih jam lebih pagi.");
     if (items.some(function (x) { return (x.produk.trim() && !(+x.qty > 0)) || (!x.produk.trim() && +x.qty > 0); })) return salah("Ada baris yang nama jajanan atau jumlahnya belum diisi.");
     $("kirim").disabled = true; $("kirim").textContent = "Mengirim…";
-    fetch(window.API_URL, { method: "POST", body: JSON.stringify({ aksi: "pesanForm", p: p, web: $("web").value }) })
+    window.kirimAPI({ aksi: "pesanForm", p: p, web: $("web").value })
       .then(function (r) { return r.json(); })
       .then(function (res) {
         $("kirim").disabled = false; $("kirim").textContent = "Kirim pesanan";
@@ -167,7 +167,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:18px}
   }
   $("lagi").onclick = function () { items = [{ produk: "", qty: "" }]; gambarItem(); hitung(); $("ct").value = ""; $("sukses").hidden = true; $("form").hidden = false; window.scrollTo(0, 0); };
   // Info rekening dari server (disimpan owner di aplikasi), supaya nomor rekening tidak tertulis di kode
-  if (window.API_URL) fetch(window.API_URL, { method: "POST", body: JSON.stringify({ aksi: "formInfo" }) }).then(function (r) { return r.json(); })
+  if (window.API_URL) window.kirimAPI({ aksi: "formInfo" }).then(function (r) { return r.json(); })
     .then(function (res) { if (res.ok && res.infoBayar) $("s-rek").textContent = res.infoBayar; }).catch(function () {});
   gambarItem(); hitung();
   window.__pesan = { items: function () { return items; } };
