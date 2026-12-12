@@ -1,11 +1,11 @@
-/* Laporan mitra (link rahasia ?k=KODE). Data diambil dari spreadsheet lewat Apps Script.
+/* Laporan mitra (link rahasia ?k=KODE). Data diambil dari server (Supabase).
  * Versi terakhir disimpan di HP supaya langsung tampil, lalu diperbarui di belakang. */
 (function () {
   "use strict";
   var K = (new URLSearchParams(location.search).get("k") || "").trim();
   var P_SIMPAN = window.SIMPAN_AWAL || "lapak.";   // awalan data tersimpan di HP (lihat config.js)
   var SIMPAN = P_SIMPAN + "mitra." + K;
-  var S = { D: null, tab: "minggu", wi: -1, bln: null, lama: false, pesan: "" };
+  var S = { D: null, tab: null, wi: -1, bln: null, lama: false, pesan: "" };
   // Mode owner: kalau HP ini sedang masuk aplikasi lapak dengan PIN owner, laporan bisa ganti-ganti mitra.
   // HP mitra tidak punya sesi owner, jadi bagi mitra tetap satu link satu orang.
   var SESI = null; try { SESI = JSON.parse(localStorage.getItem(P_SIMPAN + "sesi")); } catch (e) {}
@@ -242,7 +242,7 @@
   }
   function ganti(kode) {
     K = kode; SIMPAN = P_SIMPAN + "mitra." + K; O.q = "";
-    S.D = null; S.pesan = ""; S.wi = -1; S.tab = "minggu"; S.rDari = S.rSampai = null; S.nota = null; S.hitung = false; S.lama = false;
+    S.D = null; S.pesan = ""; S.wi = -1; S.tab = null; S.rDari = S.rSampai = null; S.nota = null; S.hitung = false; S.lama = false;
     try { history.replaceState(null, "", "?k=" + encodeURIComponent(K)); } catch (e) {}
     window.scrollTo(0, 0); render(); muat();
   }
@@ -278,6 +278,8 @@
     if (!S.D) { a.appendChild(el("div", "err", "<h1>Laporan Mitra</h1><p class=\"q\">" + esc(S.pesan) + "</p>")); return; }
     a.appendChild(el("header", "band", '<img src="logo-putih.png" alt="Pusat Jajanan Aa Jidun"><div><h1>' + esc(S.D.nama) + "</h1><p>" + (S.D.tipe === "transfer" ? "dibayar transfer tiap Jumat" : "dibayar cash tiap hari") + "</p></div>"));
     if (S.lama) a.appendChild(el("p", "note", "Tidak ada sinyal. Ini data terakhir yang tersimpan di HP."));
+    // Mitra cash dibayar tiap hari, jadi langsung buka "Hari ini"; mitra transfer buka "Mingguan"
+    if (!S.tab) S.tab = S.D.tipe === "cash" ? "hari" : "minggu";
     var tabs = el("div", "tabs", '<button class="tab" type="button" data-t="hari">Hari ini</button><button class="tab" type="button" data-t="minggu">Mingguan</button><button class="tab" type="button" data-t="bulan">Bulanan</button><button class="tab" type="button" data-t="tgl">Tanggal</button>');
     tabs.setAttribute("role", "tablist");
     tabs.querySelectorAll(".tab").forEach(function (t) {

@@ -486,3 +486,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   .toast{left:calc(50% + 120px)}
 }
 @media (min-width:1024px) and (hover:hover){.bnav button:hover:not(.on),.mi:hover:not(.on){background:var(--bg)}}
+.versi-baru{display:block;width:100%;text-align:left;border:0;margin:8px 0;font:inherit;font-size:13.5px;cursor:pointer}
+.semua-mitra{display:block;width:100%;margin:10px 0 4px;padding:12px}
+.mh .ke-lap{margin-left:auto;padding:3px 9px;font-size:12px;flex:none}
+.rk-tab .rk-lt,.rk-tab .rk-lb{padding:3px 8px;font-size:12px;margin-left:4px}
+.rk-tab .rk-lt{border-color:var(--ok);color:#1f7a43}
+.rk-semua{display:block;width:100%;margin-top:10px;border-color:var(--ok);color:#1f7a43;font-weight:600}
