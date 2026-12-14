@@ -25,6 +25,9 @@
   function produk(n) { return S.D.produk.length > 1 ? (n.match(/\(([^)]*)\)\s*$/) || [0, n])[1] + " · " : ""; }
 
   /* ---------- Hitungan per minggu ---------- */
+  // Baris selisih harga pesanan dari server: "Nama (Produk) · pesanan Samuel" (rp = selisih, laku kosong)
+  function psnB(it) { return / · pesanan /.test(it.nama); }
+  function psnTeks(it) { var bg = it.nama.split(" · pesanan "); return produk(bg[0]) + "pesanan " + bg[1] + " · harga pesanan " + (it.rp < 0 ? "lebih murah" : "lebih mahal") + " dari titip"; }
   function hitung(w) {
     var peta = {}, jual = 0, laku = {}, kres = 0, kresItem = {}, pkgPotong = 0;
     w.hari.forEach(function (h) {
@@ -45,7 +48,7 @@
     var frag = document.createDocumentFragment();
     if (!h.item.length) frag.appendChild(el("div", "day off", '<span class="d">' + pendek(i) + '</span><span class="q">Tidak setor</span><span class="v">–</span>'));
     h.item.forEach(function (it, n) {
-      var q = produk(it.nama) + "kirim " + (it.kirim || 0) + (it.laku == null ? " · sisa belum diinput" : " · sisa " + (it.sisa || 0));
+      var q = psnB(it) ? psnTeks(it) : produk(it.nama) + "kirim " + (it.kirim || 0) + (it.laku == null ? " · sisa belum diinput" : " · sisa " + (it.sisa || 0));
       var v = it.rp == null ? "–" : rp(it.rp) + (S.D.tipe === "cash" && it.status === "Lunas Cash" ? '<span class="tick">✓</span>' : "");
       frag.appendChild(el("div", "day", '<span class="d">' + (n ? "" : pendek(i)) + '</span><span class="q">' + esc(q) + '</span><span class="v">' + v + '</span>'));
     });
@@ -76,6 +79,7 @@
     if (w.jumat > S.D.hariIni) { b.innerHTML = h + '<p class="q">Belum sampai hari Jumat. Kresek minggu ini dihitung dan dipotong hari Jumat.</p>'; return b; }
     var jualJumat = 0, pending = false;
     if (f) f.item.forEach(function (it) {
+      if (psnB(it)) { jualJumat += it.rp || 0; h += '<p class="q">' + esc(psnTeks(it) + " · " + rp(it.rp)) + "</p>"; return; }
       if (it.laku == null) pending = true;
       if (it.rp != null) jualJumat += it.rp;
       if (it.kirim != null) h += '<p class="q">' + esc(produk(it.nama) + "kirim " + it.kirim + (it.laku == null ? " · sisa belum diinput" : " · sisa " + (it.sisa || 0) + " · laku " + it.laku)) + "</p>";

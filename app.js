@@ -12,7 +12,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
-  var VERSI_APP = "73 (13 Des, tombol Lunas di Rekap)", VERSI_NO = "73";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "73.1 (14 Des, harga pesanan + chat WA)", VERSI_NO = "73.1";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek (sama dengan server): < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -173,8 +173,8 @@
     ketik(d, function (n) { catat(x, "kirim", n, x.nama + " kirim " + n); });
     return d;
   }
-  function rowSisa(x) {
-    var c = hitung(x), d = document.createElement("div"), st = x.status;
+  function rowSisa(x, sendiri) {
+    var c = hitung(x), d = document.createElement("div"), st = x.status, ps = psnDi(x);
     var bayar = st === "Lunas Cash", tahan = st === "Belum Bayar";
     d.className = "m" + (bayar || tahan ? " done" : "");
     var tag = x.tipe === "transfer" ? '<span class="tag tr">Transfer</span>' : bayar ? '<span class="tag ok">' + (c.bayar < 0 ? "Lunas ✓" : "Dibayar ✓") + '</span>' : tahan ? '<span class="tag wt">' + (c.bayar < 0 ? "Potong besok" : "Ditahan ke besok") + '</span>' : st ? '<span class="tag wt">' + esc(st) + '</span>' : '';
@@ -182,8 +182,12 @@
       '<div class="step"><span>Sisa (kirim ' + (x.kirim || 0) + ')</span><button type="button" aria-label="Kurangi">−</button>' + kotak(x.sisa, "Sisa " + x.nama) + '<button type="button" aria-label="Tambah">+</button></div>';
     if (c.laku != null || (!x.kirim && x.saldo)) {
       h += '<div class="calc">';
-      if (x.saldo) h += '<div class="r"><span>' + (x.saldo > 0 ? "Belum diambil sebelumnya" : "Potongan packaging/kresek") + '</span><span>' + rp(x.saldo) + '</span></div>';
-      if (c.laku != null) h += '<div class="r"><span>Laku ' + c.laku + ' × ' + rp(x.harga) + '</span><span>' + rp(c.hak) + '</span></div>';
+      var lama = (x.saldo || 0) - ps.sel;
+      if (lama) h += '<div class="r"><span>' + (lama > 0 ? "Belum diambil sebelumnya" : "Potongan packaging/kresek") + '</span><span>' + rp(lama) + '</span></div>';
+      if (c.laku != null && ps.qty && c.laku >= ps.qty) {
+        if (c.laku > ps.qty) h += '<div class="r"><span>Titipan laku ' + (c.laku - ps.qty) + ' × ' + rp(x.harga) + '</span><span>' + rp((c.laku - ps.qty) * x.harga) + '</span></div>';
+        ps.L.forEach(function (p) { h += '<div class="r"><span>Pesanan ' + esc(p.o.nama) + ' ' + p.qty + ' × ' + rp(p.satuan) + (p.sel ? '<small class="hint"> · harga pesanan</small>' : '') + '</span><span>' + rp(p.rp) + '</span></div>'; });
+      } else if (c.laku != null) h += '<div class="r"><span>Laku ' + c.laku + ' × ' + rp(x.harga) + '</span><span>' + rp(c.hak) + '</span></div>';
       if (c.pk) h += '<div class="r minus"><span>Packaging diambil pagi</span><span>' + rp(-c.pk) + '</span></div>';
       if (c.kr) h += '<div class="fribox"><div class="r minus"><span>Kresek minggu ini</span><span>' + rp(-c.kres) + '</span></div><small>Ukuran ' + c.kr.uk + ' · ' + c.kr.laku + ' pcs × Rp' + c.kr.harga + ' = Rp' + c.kr.mentah.toLocaleString("id-ID") + ' → ' + rp(c.kres) + '</small></div>';
       h += x.tipe === "transfer"
@@ -204,6 +208,7 @@
       if (x.tipe === "cash" && st) h += '<button type="button" class="hold" data-batal>Batalkan</button>';
       var pk = potongHariIni(x.nama, "potong");
       if (pk) h += '<p class="hint">Packaging ' + rp(pk) + ' (ambil sore) dipotong dari setoran besok.</p>';
+      if (ps.qty && c.laku != null && sendiri) h += '<button type="button" class="wa-btn" data-cs>Salin chat setoran + pesanan</button>';
     } else {
       h += '<div class="habis-r"><span class="hint">Isi sisa, atau kalau terjual semua:</span><button type="button" class="btn-s habis">Habis (sisa 0)</button></div>';
     }
@@ -216,8 +221,48 @@
     var p = d.querySelector(".pay:not([disabled])"); if (p) p.onclick = function () { catat(x, "bayar", null, c.bayar < 0 ? x.nama + " bayar kurangnya " + rp(-c.bayar) : x.nama + " dibayar " + rp(c.bayar)); };
     var t = d.querySelector(".hold:not([data-batal])"); if (t) t.onclick = function () { catat(x, "tahan", null, c.bayar < 0 ? rp(-c.bayar) + " dipotong dari setoran besok" : x.nama + " ditahan ke besok"); };
     var u = d.querySelector("[data-batal]"); if (u) u.onclick = function () { catat(x, "batal", null, x.nama + " dibatalkan"); };
+    var cs = d.querySelector("[data-cs]"); if (cs) cs.onclick = function () { salinTeks(chatSetoran([x]), "Chat tersalin. Tempel di WA " + x.nama.replace(/\s*\(.*\)\s*$/, "") + "."); };
     ikatLaporan(d, x);
     return d;
+  }
+  // Pesanan pembeli yang masuk setoran baris ini di tanggal yang dibuka (dari data menu Pesanan)
+  function psnDi(x) {
+    var t = S.data && S.data.tanggal, L = [];
+    ((PS.data || {}).pesanan || []).forEach(function (o) {
+      if (o.status === "Batal") return;
+      (o.masuk || []).forEach(function (m) {
+        if (+m.row !== +x.row || String(m.tgl).slice(0, 10) !== t) return;
+        var sel = +m.selisih || 0, jml = m.qty * x.harga + sel;
+        L.push({ o: o, qty: m.qty, sel: sel, rp: jml, satuan: m.qty ? Math.round(jml / m.qty) : 0 });
+      });
+    });
+    return { L: L, qty: L.reduce(function (a, p) { return a + p.qty; }, 0), sel: L.reduce(function (a, p) { return a + p.sel; }, 0), rp: L.reduce(function (a, p) { return a + p.rp; }, 0) };
+  }
+  // Data pesanan untuk kartu Sisa: dimuat diam-diam sekali per tanggal (tanpa pesan error)
+  function muatPsnSisa() {
+    if (PS.busy || PS.sisaT === S.data.tanggal) return;
+    PS.sisaT = S.data.tanggal;
+    if (!PS.data) { var c = baca(P_SIMPAN + "c.pesanan"); if (c) PS.data = c; }
+    api("pesanan", {}).then(function (res) { if (res && res.ok) { PS.data = res; tulis(P_SIMPAN + "c.pesanan", res); renderLatar(); } }).catch(function () { PS.sisaT = null; });
+  }
+  function sapaMitra(m) { return /^(bu|ibu|pa|pak|teh|aa|a|mas|mbak|kak|om|neng|kang|mang|bi|ceu)\b/i.test(m) ? m : "Kak " + m; }
+  // Chat WA ke mitra: setoran titipan + pesanan hari itu dalam satu pesan (L = produk-produk satu mitra)
+  function chatSetoran(L) {
+    var nama = L[0].nama.replace(/\s*\(.*\)\s*$/, "").trim(), banyak = L.length > 1, baris = [], total = 0, st = [];
+    L.forEach(function (x) {
+      var c = hitung(x), ps = psnDi(x), lama = (x.saldo || 0) - ps.sel, pr = banyak ? (x.nama.match(/\(([^)]*)\)\s*$/) || [0, x.nama])[1] + ": " : "";
+      if (c.laku == null) return;
+      var titip = c.laku - (c.laku >= ps.qty ? ps.qty : 0);
+      if (titip) baris.push("• " + pr + "Setoran titipan laku " + titip + " × " + rp(x.harga) + " = " + rp(titip * x.harga));
+      if (c.laku >= ps.qty) ps.L.forEach(function (p) { baris.push("• " + pr + "Pesanan " + p.o.nama + " " + p.qty + " × " + rp(p.satuan) + " = " + rp(p.rp)); });
+      if (lama) baris.push("• " + pr + (lama > 0 ? "Belum diambil sebelumnya" : "Potongan packaging/kresek sebelumnya") + " = " + rp(lama));
+      if (c.pk) baris.push("• " + pr + "Packaging diambil pagi = " + rp(-c.pk));
+      if (c.kres) baris.push("• " + pr + "Kresek minggu ini = " + rp(-c.kres));
+      total += c.bayar; st.push(x.status);
+    });
+    var ket = L[0].tipe === "transfer" ? "Ditransfer ya." : st.every(function (s) { return s === "Lunas Cash"; }) ? "Sudah dibayar cash ✓" : "Bisa diambil di lapak ya.";
+    return "Halo " + sapaMitra(nama) + ", punten 🙏\nRincian " + tglPanjang(S.data.tanggal) + " dari *Pusat Jajanan Aa Jidun*:\n\n" + baris.join("\n") +
+      "\n\n*Total " + (total < 0 ? "kurang " + rp(-total) : rp(total)) + "*\n" + ket + "\n\nKalau ada yang beda dengan catatan, kabari ya. Hatur nuhun 🙏";
   }
   // Jalan pintas owner: dari kartu mitra langsung ke Laporan mitra (minggu ini) dengan kartu Bayar terbuka
   function tombolLaporan(x) {
@@ -243,9 +288,11 @@
       var jml = buka.reduce(function (a, x) { return a + hitung(x).bayar; }, 0);
       h += '<div class="acts"><button type="button" class="pay">Sudah dibayar ' + rp(jml) + '</button><button type="button" class="hold">Belum diambil</button></div>';
     } else h += '<p class="hint">Semua produk sudah diproses.</p>';
+    if (!belumIsi && L.some(function (x) { return psnDi(x).qty; })) h += '<button type="button" class="wa-btn" data-cs>Salin chat setoran + pesanan</button>';
     d.innerHTML = h;
     var p = d.querySelector(".pay"); if (p) p.onclick = function () { buka.forEach(function (x, i) { catat(x, "bayar", null, i === buka.length - 1 ? nama + " dibayar semua " + rp(jml) : null); }); };
     var t = d.querySelector(".hold"); if (t) t.onclick = function () { buka.forEach(function (x, i) { catat(x, "tahan", null, i === buka.length - 1 ? nama + " ditahan ke besok" : null); }); };
+    var cs = d.querySelector("[data-cs]"); if (cs) cs.onclick = function () { salinTeks(chatSetoran(L), "Chat tersalin. Tempel di WA " + nama + "."); };
     ikatLaporan(d, L[0]);
     return d;
   }
@@ -1334,6 +1381,7 @@
     if (!PR.data && !PR.busy) muatProduk();
   }
   function kirimPesanan(isi, pesan, sesudah) {
+    if (isi.op === "status") isi.hargaPesanan = true;   // server v12: harga ke mitra di pesanan dipakai waktu masuk setoran
     PS.busy = true; render();
     api("pesananSet", isi).then(function (res) {
       PS.busy = false; if (sesiHabis(res)) return;
@@ -1361,13 +1409,21 @@
     var jamTeks = function (m) { var j = Math.floor(m / 60); return ("0" + j).slice(-2) + "." + ("0" + m % 60).slice(-2) + " (" + (j < 11 ? "pagi" : j < 15 ? "siang" : j < 18 ? "sore" : "malam") + ")"; };
     var antar = mnt > 300 ? "paling lambat jam " + jamTeks(mnt) : "bareng setoran pagi jam 05.00";
     var hi = PS.data && PS.data.hariIni, kapan = o.tgl === hi ? "hari ini" : o.tgl === geserHari(hi || o.tgl, 1) ? "besok" : "tanggal " + tglPanjang(o.tgl);
-    var sapa = /^(bu|ibu|pa|pak|teh|aa|a|mas|mbak|kak|om|neng|kang|mang|bi|ceu)\b/i.test(m) ? m : "Kak " + m;
+    var sapa = sapaMitra(m);
     return "Halo " + sapa + ", punten 🙏\n" + kapan.charAt(0).toUpperCase() + kapan.slice(1) + " ada pesanan ya dari *Pusat Jajanan Aa Jidun*:\n\n" +
-      it.map(function (x) { return "• " + x.produk + " × " + x.qty; }).join("\n") +
+      it.map(function (x) { return "• " + x.produk + " × " + x.qty + (x.setor ? " × " + rp(x.setor) + " = " + rp(x.qty * x.setor) : ""); }).join("\n") +
       "\n\nUntuk: " + tglPanjang(o.tgl) + (o.jam ? ", diambil pembeli jam " + o.jam : "") +
       "\nMohon diantar ke lapak " + antar + ", dipisah dan ditulis *Pesanan " + o.nama + "*." +
-      (hak ? "\nDibayar " + rp(hak) + " setelah pesanan diambil." : "") + (o.catatan ? "\nCatatan: " + o.catatan : "") +
+      (hak ? "\n*Total untuk " + m + " " + rp(hak) + "*, dibayar setelah pesanan diambil." : "") + (o.catatan ? "\nCatatan: " + o.catatan : "") +
       "\n\nBisa? Mohon dibalas ya. Hatur nuhun 🙏";
+  }
+  // Chat WA ke mitra: rincian bayar pesanan saja (harga ke mitra per pcs + total)
+  function pesanBayarMitra(o, m) {
+    var it = o.items.filter(function (x) { return x.mitra === m; }), hak = it.reduce(function (a, x) { return a + x.qty * x.setor; }, 0);
+    var masuk = (o.masuk || [])[0], kapan = masuk ? "Dibayar bareng setoran " + tglPanjang(String(masuk.tgl).slice(0, 10)) + "." : o.mitraBayar ? "Sudah dibayar " + tglPanjang(o.mitraBayar) + " ✓" : "Dibayar setelah pesanan diambil.";
+    return "Halo " + sapaMitra(m) + ", punten 🙏\nRincian pesanan *" + o.nama + "* (" + tglPanjang(o.tgl) + ") dari *Pusat Jajanan Aa Jidun*:\n\n" +
+      it.map(function (x) { return "• " + x.produk + " × " + x.qty + " × " + rp(x.setor) + " = " + rp(x.qty * x.setor); }).join("\n") +
+      "\n\n*Total pesanan " + rp(hak) + "*\n" + kapan + "\n\nHatur nuhun 🙏";
   }
   // Pesanan dikirim: alamat + ongkir (ongkir sudah termasuk di o.total)
   function teksAmbil(o) { return o.kirim ? "Dikirim: " + tglPanjang(o.tgl) + (o.jam ? " jam " + o.jam : "") + " lewat " + o.kirim.lewat + "\nAlamat: " + o.kirim.alamat : "Diambil: " + tglPanjang(o.tgl) + (o.jam ? " jam " + o.jam : "") + " di Pusat Jajanan Aa Jidun, Pasir Koja\nMau pakai GoSend/Grab? Boleh, pesan sendiri ya setelah kami kabari pesanan siap."; }
@@ -1525,6 +1581,7 @@
         (o.status !== "Diambil" && o.status !== "Batal" && sisa > 0 && PS.konf !== o.id ? '<button type="button" class="btn-s next-ps" data-kf="' + o.id + '">' + (dibayar ? "Pesan minta pelunasan" : "Pesan konfirmasi + minta bayar") + '</button>' : '') +
         (o.status !== "Batal" && sisa > 0 && PS.dpId !== o.id && PS.lunas !== o.id ? '<button type="button" class="btn-s" data-dp="' + o.id + '">' + (dibayar ? "+ Bayar lagi" : "+ Catat bayar") + '</button>' : '') +
         (o.status !== "Diambil" && o.status !== "Batal" ? mitras.map(function (m) { return '<button type="button" class="wa-btn" data-cm="' + encodeURIComponent(pesanMitra(o, m)) + '" data-ke="' + esc(m) + '">Salin pesan ke ' + esc(m) + '</button>'; }).join("") : "") +
+        ((o.status === "Siap" || o.status === "Diambil") && hak ? mitras.map(function (m) { return '<button type="button" class="wa-btn" data-cm="' + encodeURIComponent(pesanBayarMitra(o, m)) + '" data-ke="' + esc(m) + '">Salin rincian bayar ke ' + esc(m) + '</button>'; }).join("") : "") +
         (NEXT_PS[o.status] && PS.lunas !== o.id ? '<button type="button" class="btn-s next-ps" data-nx="' + o.id + '">→ ' + (NEXT_PS[o.status] === "Siap" ? (o.kirim ? "Siap dikirim" : "Siap diambil") : NEXT_PS[o.status] === "Dikonfirmasi" ? "Dikonfirmasi mitra" : o.kirim ? "Terkirim" + (o.kirim.ongkir ? " · ongkir dari laci" : "") : "Diambil") + '</button>' : '') +
         (o.masuk ? '<span class="hint">✓ Masuk setoran harian: ' + o.masuk.map(function (m) { return esc(m.nama) + " +" + m.qty; }).join(", ") + ' (dibayar lewat menu Sisa)</span>' : '') +
         (o.status === "Diambil" && hak && !o.mitraBayar && !o.masuk ? '<button type="button" class="btn-s next-ps" data-mb="' + o.id + '">Mitra sudah dibayar ' + rp(hak) + '</button>' : '') +
@@ -1599,6 +1656,15 @@
       };
     });
   }
+  // Harga titip biasa mitra itu vs harga ke mitra untuk pesanan ini (pesanan borongan bisa beda)
+  function petunjukHarga(x) {
+    if (!x.mitra) return "";
+    var biasa = 0; (S.data.mitra || []).forEach(function (m) { if (!biasa && (x.mitraNama ? m.nama === x.mitraNama : m.nama.replace(/\s*\(.*\)\s*$/, "").trim() === x.mitra)) biasa = m.harga; });
+    if (!biasa) return '<p class="hint">Harga ke mitra bisa diubah khusus pesanan ini (mis. borongan, nasi ditambah).</p>';
+    return x.setor && x.setor !== biasa
+      ? '<p class="hint">Harga titip biasa ' + rp(biasa) + '. Pesanan ini ' + rp(x.setor) + '/pcs (' + (x.setor < biasa ? "−" : "+") + rp(Math.abs(x.setor - biasa)).replace("Rp ", "Rp") + '), dipakai waktu bayar mitra.</p>'
+      : '<p class="hint">Sama dengan harga titip (' + rp(biasa) + '). Ubah kalau pesanan ini beda harga.</p>';
+  }
   function formPesanan(box) {
     var F2 = PS.form, baru = !F2.id, jajan = F2.items.reduce(function (a, x) { return a + x.qty * x.harga; }, 0), total = jajan + (F2.kirim ? F2.kirim.ongkir || 0 : 0);
     var q = normProduk(PS.cari), hasil = q && PR.data ? PR.data.produk.filter(function (x) { return x.status !== "Berhenti" && (normProduk(x.produk).indexOf(q) >= 0 || normProduk(x.mitra).indexOf(q) >= 0); }).slice(0, 8) : [];
@@ -1607,7 +1673,8 @@
     var h = '<div class="m"><button type="button" class="btn-s" id="pf2-kembali" style="align-self:flex-start">‹ Kembali</button><b>' + (baru ? "Pesanan baru" : "Ubah pesanan") + '</b>' +
       '<div class="frm"><label class="w15">Nama pemesan<input id="pf2-nm" value="' + esc(F2.nama) + '" placeholder="mis. Bu Ani (arisan)"></label><label class="w15">No WA<input id="pf2-wa" inputmode="tel" value="' + esc(F2.wa) + '"></label>' +
       '<label class="w15">Tanggal ambil / kirim<input type="date" id="pf2-tg" value="' + esc(F2.tgl) + '"></label><label class="w15">Jam<input type="time" id="pf2-jm" value="' + esc(F2.jam) + '"></label></div>' +
-      '<b class="lbl-k">Isi pesanan</b>';
+      '<b class="lbl-k">Isi pesanan</b>' +
+      (F2.masuk ? '<p class="banner" style="margin:0">Pesanan ini sudah masuk setoran ' + F2.masuk.map(function (m) { return esc(m.nama) + " +" + m.qty; }).join(", ") + '. Ubah jumlah atau harga di sini tidak mengubah setoran yang sudah tercatat.</p>' : '');
     F2.items.forEach(function (x, i) {
       h += '<div class="ps-it"><div class="mh"><span><b>' + (x.mitra ? esc(x.mitra) : "Mitra belum dipilih") + '</b></span><button type="button" class="btn-s" data-ix="' + i + '" aria-label="Hapus ' + esc(x.produk || x.mitra) + '">✕</button></div>' +
         (x.mitra ? '<button type="button" class="btn-s" data-img="' + i + '" style="align-self:flex-start">Ganti mitra</button>' : (function () {
@@ -1615,7 +1682,7 @@
           return '<input type="search" data-ims="' + i + '" placeholder="Cari mitra pembuat, mis. risma" value="' + esc((PS.cm || {})[i] || "") + '" autocomplete="off" aria-label="Cari mitra pembuat">' +
             (q ? '<div class="pk-hasil">' + (hasil.length ? hasil.map(function (z) { return '<button type="button" data-imp="' + i + '|' + z[1] + '"><span>' + esc(z[0].nama) + '<br><small class="hint">setor ' + rp(z[0].harga) + '</small></span><span class="tag ok">Pilih</span></button>'; }).join("") : '<p class="hint" style="padding:8px">Tidak ada mitra dengan nama itu.</p>') + '</div>' : '');
         })()) +
-        '<div class="frm"><label class="w3">Nama produk yang dipesan<input data-ip="' + i + '" value="' + esc(x.produk) + '" placeholder="mis. Sandwich katsu"' + (x.produk ? '' : ' class="kosong"') + '></label><label>Jumlah<input inputmode="numeric" data-iq="' + i + '" value="' + x.qty + '"></label><label>Harga jual/pcs<input inputmode="numeric" data-ih="' + i + '" value="' + x.harga + '"></label><label>Setor ke mitra/pcs<input inputmode="numeric" data-is="' + i + '" value="' + x.setor + '"></label></div></div>';
+        '<div class="frm"><label class="w3">Nama produk yang dipesan<input data-ip="' + i + '" value="' + esc(x.produk) + '" placeholder="mis. Sandwich katsu"' + (x.produk ? '' : ' class="kosong"') + '></label><label>Jumlah<input inputmode="numeric" data-iq="' + i + '" value="' + x.qty + '"></label><label>Harga jual/pcs<input inputmode="numeric" data-ih="' + i + '" value="' + x.harga + '"></label><label>Harga ke mitra/pcs<input inputmode="numeric" data-is="' + i + '" value="' + x.setor + '"></label></div>' + petunjukHarga(x) + '</div>';
     });
     h += '<input type="search" id="pf2-cari" placeholder="Cari mitra atau produk, mis. risma / risol" value="' + esc(PS.cari) + '" autocomplete="off">';
     if (q) h += '<div class="pk-hasil">' + (hasil.length ? hasil.map(function (x, i) { return '<button type="button" data-ad="' + i + '"><span>' + esc(x.produk) + '<br><small class="hint">' + esc(x.mitra) + ' · ' + esc(x.status) + (x.harga ? " · " + rp(x.harga) : "") + '</small></span><span class="tag ok">+ Tambah</span></button>'; }).join("") : '') +
@@ -2166,6 +2233,7 @@
         l.appendChild(bt);
       }
     } else {
+      muatPsnSisa();
       var aktif = D.mitra.filter(function (x) { return x.kirim || x.saldo; });
       var isi = aktif.filter(function (x) { return !x.kirim || x.sisa != null; }).length;
       document.getElementById("prog").innerHTML = '<span>Sisa terisi ' + isi + ' dari ' + aktif.length + '</span><span>' + (isi < aktif.length ? "Belum lengkap" : "Lengkap ✓") + '</span>';
@@ -2174,9 +2242,9 @@
       var tampil = urutan(aktif, function (x) { var c = hitung(x); return x.kirim && x.sisa == null ? 0 : x.tipe === "cash" && !x.status && c.bayar !== 0 ? 1 : 2; }).filter(cari), urut = [], sudah = {};
       tampil.forEach(function (x) { var g = x.grup || x.nama; if (sudah[g]) return; sudah[g] = 1; tampil.forEach(function (y) { if ((y.grup || y.nama) === g) urut.push(y); }); });
       urut.forEach(function (x, i) {
-        l.appendChild(rowSisa(x));
         var g = x.grup || x.nama, akhir = !urut[i + 1] || (urut[i + 1].grup || urut[i + 1].nama) !== g;
         var anggota = urut.filter(function (y) { return (y.grup || y.nama) === g; });
+        l.appendChild(rowSisa(x, anggota.length === 1));
         if (akhir && anggota.length > 1) l.appendChild(rowGrup(anggota));
       });
     }
