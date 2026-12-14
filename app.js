@@ -12,7 +12,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
-  var VERSI_APP = "73.1 (14 Des, harga pesanan + chat WA)", VERSI_NO = "73.1";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "73.2 (14 Des, nota DP tidak ketimpa)", VERSI_NO = "73.2";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek (sama dengan server): < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -1494,11 +1494,21 @@
         garis(y + 24); y += 24;
       });
       if (o.kirim) { y += 52; tx("Ongkir " + o.kirim.lewat, P, y, 28, 400); tx(o.kirim.ongkir ? rp(o.kirim.ongkir) : "menyusul", W - P, y, 28, 400, "#2A1516", "right"); garis(y + 24); y += 24; }
-      y += 64; tx("Total", 560, y, 40, 800); tx(rp(o.total), W - P, y, 40, 800, "#2A1516", "right");
-      o.bayar.forEach(function (b) { y += 52; tx((b.jenis || "Bayar") + " · " + b.lewat + " · " + tglPendek(b.tgl), 560, y, 24, 400, "#7A6162"); tx("− " + rp(b.jumlah), W - P, y, 28, 700, "#1F7A43", "right"); });
-      y += 30; g.fillStyle = "#2A1516"; g.fillRect(560, y, W - P - 560, 3); y += 52;
+      // Kolom total mulai di x=560, tapi geser ke kiri kalau keterangan DP + angkanya tidak muat (supaya tidak ketimpa)
+      var lebar = function (t, sz, w) { g.font = w + " " + sz + "px " + F; return g.measureText(t).width; };
+      var ketB = function (b) { return (b.jenis || "Bayar") + " · " + b.lewat + " · " + tglPendek(b.tgl); };
+      var X = 560;
+      o.bayar.forEach(function (b) { X = Math.min(X, W - P - lebar("− " + rp(b.jumlah), 28, 700) - 32 - lebar(ketB(b), 24, 400)); });
+      X = Math.max(X, P);
+      y += 64; tx("Total", X, y, 40, 800); tx(rp(o.total), W - P, y, 40, 800, "#2A1516", "right");
+      o.bayar.forEach(function (b) {
+        y += 52; var ket = ketB(b), muat = W - P - lebar("− " + rp(b.jumlah), 28, 700) - 32 - X;
+        while (ket.length > 4 && lebar(ket, 24, 400) > muat) ket = ket.replace(/…$/, "").slice(0, -1).trim() + "…";
+        tx(ket, X, y, 24, 400, "#7A6162"); tx("− " + rp(b.jumlah), W - P, y, 28, 700, "#1F7A43", "right");
+      });
+      y += 30; g.fillStyle = "#2A1516"; g.fillRect(X, y, W - P - X, 3); y += 52;
       if (!sisa) { tx("LUNAS ✓", W - P, y, 36, 800, "#1F7A43", "right"); }
-      else { tx(dibayar ? "Sisa bayar" : "Belum DP", 560, y, 30, 700, "#E81014"); tx(rp(sisa), W - P, y, 36, 800, "#E81014", "right"); }
+      else { tx(dibayar ? "Sisa bayar" : "Belum DP", X, y, 30, 700, "#E81014"); tx(rp(sisa), W - P, y, 36, 800, "#E81014", "right"); }
       if (o.catatan) { y += 70; tx("Catatan: " + o.catatan.slice(0, 60), P, y, 24, 400, "#7A6162"); }
       y = H - 90; garis(y);
       tx("Terima kasih sudah memesan!", P, y + 50, 24, 400, "#7A6162");
