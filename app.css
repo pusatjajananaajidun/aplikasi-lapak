@@ -492,3 +492,4 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .rk-tab .rk-lt,.rk-tab .rk-lb{padding:3px 8px;font-size:12px;margin-left:4px}
 .rk-tab .rk-lt{border-color:var(--ok);color:#1f7a43}
 .rk-semua{display:block;width:100%;margin-top:10px;border-color:var(--ok);color:#1f7a43;font-weight:600}
+.no-m{display:inline-block;min-width:22px;padding:0 5px;margin-right:6px;border-radius:6px;background:var(--pri);color:#fff;font-size:12px;font-weight:700;line-height:18px;text-align:center;vertical-align:1px;font-variant-numeric:tabular-nums}
