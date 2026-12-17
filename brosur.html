@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brosur Pusat Jajanan Aa Jidun</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#e3191e">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--merah:#e3191e;--merah-tua:#b5070b;--kuning:#ffd23f;--bg:#fff6ec;--kartu:#ffffff;--ink:#1d1b1a;--abu:#5f5a56;--garis:#eedfd0}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1a1514;--kartu:#262020;--ink:#f6efe9;--abu:#c2b8b0;--garis:#3a302e}}
+:root[data-theme=dark]{--bg:#1a1514;--kartu:#262020;--ink:#f6efe9;--abu:#c2b8b0;--garis:#3a302e}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:hidden}
+header{background:var(--merah);color:#fff;padding:24px 18px 30px}
+.isi{max-width:640px;margin:0 auto}
+header img{width:120px;height:auto;display:block;margin-bottom:18px}
+h1{font-size:34px;line-height:1.05;font-weight:800;margin:0 0 12px;letter-spacing:-.5px}
+h1 span{color:var(--kuning)}
+.cara{margin:0;font-size:16px;color:#fff}
+.cara b{color:var(--kuning)}
+main{padding:8px 14px 40px}
+h2{font-size:15px;font-weight:600;color:var(--abu);margin:26px 4px 10px}
+.kartu{display:block;width:100%;text-align:left;text-decoration:none;background:var(--kartu);border:1px solid var(--garis);border-radius:16px;padding:12px;margin-bottom:12px;color:var(--ink);font:inherit;cursor:pointer;-webkit-appearance:none;appearance:none;overflow:hidden}
+.kartu:focus{outline:3px solid var(--kuning);outline-offset:2px}
+.kartu .baris{display:table;width:100%}
+.kartu .gbr,.kartu .teks{display:table-cell;vertical-align:middle}
+.kartu .gbr{width:92px;padding-right:14px}
+.kartu .gbr img{width:92px;height:auto;display:block;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.kartu .judul{font-size:19px;font-weight:800;line-height:1.2;margin:0 0 4px}
+.kartu .sub{font-size:14px;color:var(--abu);margin:0}
+.kartu .tanda{display:inline-block;margin-top:8px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:#fff1c2;color:#6b4b00;margin-right:8px}
+.kartu .buka{display:inline-block;margin-top:8px;font-size:14px;font-weight:700;color:var(--merah)}
+:root[data-theme=dark] .kartu .buka{color:#ff6b6e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .kartu .buka{color:#ff6b6e}}
+.kaki{font-size:14px;color:var(--abu);margin:24px 4px 0}
+#lihat{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:#111;color:#fff;z-index:10;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#lihat.buka{display:block}
+.atas{position:-webkit-sticky;position:sticky;top:0;background:#111;padding:10px 12px;display:table;width:100%;z-index:2;border-bottom:1px solid #333}
+.atas .nama{display:table-cell;vertical-align:middle;font-weight:800;font-size:16px;padding-right:10px}
+.atas .tutup{display:table-cell;vertical-align:middle;width:1%;white-space:nowrap}
+button.btn{font:inherit;font-weight:700;font-size:16px;border:0;border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer;-webkit-appearance:none;appearance:none}
+.btn.putih{background:#fff;color:#111}
+.btn.hijau{background:#25d366;color:#08310f}
+a.btn{display:inline-block;text-decoration:none;line-height:44px;text-align:center}
+.dua{display:table;width:100%;table-layout:fixed;margin-bottom:10px}
+.dua .btn{display:table-cell;width:50%;border-right:8px solid #111}
+.dua .btn:last-child{border-right:0}
+.kecil{font-size:14px;color:#cfc7c0}
+[hidden]{display:none!important}
+.btn.kuning{background:var(--kuning);color:#3a2a00;width:100%}
+.panduan{max-width:640px;margin:0 auto;padding:14px 14px 6px;font-size:16px}
+.panduan p{margin:0 0 10px}
+.panduan b{color:var(--kuning)}
+.pesan{background:#1f2c20;border:1px solid #2f4a31;border-radius:12px;padding:12px;margin:0 0 10px;font-size:15px;white-space:pre-wrap}
+.info{min-height:22px;font-size:14px;color:#9be7a2;margin:6px 0 0}
+#besar{display:block;width:100%;max-width:640px;height:auto;margin:6px auto 30px;-webkit-touch-callout:default}
+</style>
+</head>
+<body>
+<header><div class="isi">
+<img src="brand/logo-putih.svg" alt="Pusat Jajanan Aa Jidun">
+<h1>Brosur siap kirim, <span>tinggal pilih</span></h1>
+<p class="cara">Pilih situasinya, buka brosurnya, lalu tekan <b>Kirim ke WA</b> atau <b>Download</b>.</p>
+</div></header>
+<main><div class="isi" id="daftar"></div>
+<p class="kaki isi">Nomor WhatsApp Aa Jidun: 088 2000 6000 12<br>Simpan halaman ini di HP: tekan Bagikan lalu Tambah ke Layar Utama.</p>
+</main>
+
+<div id="lihat" role="dialog" aria-modal="true" aria-labelledby="lihatNama">
+<div class="atas"><span class="nama" id="lihatNama"></span><span class="tutup"><button class="btn putih" id="tutup" type="button">Tutup</button></span></div>
+<div class="panduan">
+<div class="dua"><button class="btn hijau" id="kirim" type="button" hidden>Kirim ke WA</button><a class="btn putih" id="unduh" href="#">Download</a></div>
+<p class="kecil" id="caraSimpan">Kalau tombol Download tidak jalan: <b>tekan lama gambar di bawah</b>, lalu pilih Simpan ke Foto.</p>
+<p style="margin-bottom:6px">Pesan untuk dikirim bareng gambar:</p>
+<div class="pesan" id="lihatPesan"></div>
+<button class="btn kuning" id="salin" type="button">Salin pesan</button>
+<p class="info" id="info" aria-live="polite"></p>
+</div>
+<img id="besar" alt="">
+</div>
+
+<script>
+(function () {
+var grup = [
+  { judul: "Pelanggan", isi: [
+    { id: "pesan", judul: "Pelanggan mau pesan", sub: "Cara pesan jajanan lewat WA, 4 langkah",
+      pesan: "Ini cara pesannya ya, Kak. Tinggal isi nama, pesanan dan jumlahnya, lalu tanggal dan jam ambil, terus kirim ke sini." },
+    { id: "umum", judul: "Pelanggan mau kenal lapak", sub: "Info Pusat Jajanan Aa Jidun buat siapa aja",
+      pesan: "Ini info Pusat Jajanan Aa Jidun ya, Kak. Buka tiap pagi di Pasir Koja, Bandung." }
+  ]},
+  { judul: "Calon partner", isi: [
+    { id: "cabang", judul: "Ada yang mau buka cabang", sub: "Buka cabang tanpa modal stok",
+      pesan: "Ini info buka cabang Pusat Jajanan Aa Jidun ya. Kalau tertarik, chat Aa Jidun di 088 2000 6000 12." },
+    { id: "mitra", judul: "Ada yang mau nitip jualan", sub: "Jadi mitra Pusat Jajanan Aa Jidun",
+      pesan: "Ini info jadi mitra Pusat Jajanan Aa Jidun ya. Kalau mau nitip jajanan, chat Aa Jidun di 088 2000 6000 12." }
+  ]},
+  { judul: "Packaging", isi: [
+    { id: "pkg-mitra", judul: "Mitra mau beli packaging", sub: "Daftar harga packaging khusus mitra", tanda: "Khusus mitra",
+      pesan: "Ini daftar harga packaging khusus mitra ya. Bisa diambil bareng setoran pagi." }
+  ]},
+  { judul: "Untuk cabang", isi: [
+    { id: "cabang-pesanan", judul: "Cabang dapat pesanan", sub: "Cara terima pesanan dan kirim ke pusat", tanda: "Kirim ke cabang saja",
+      pesan: "Ini cara terima pesanan di cabang ya, Teh. Kirim pesanannya ke pusat paling lambat jam 17.00." }
+  ]}
+];
+
+var semua = {};
+var html = "";
+for (var g = 0; g < grup.length; g++) {
+  html += "<h2>" + grup[g].judul + "</h2>";
+  for (var i = 0; i < grup[g].isi.length; i++) {
+    var b = grup[g].isi[i];
+    semua[b.id] = b;
+    html += '<a class="kartu" href="#' + b.id + '" data-id="' + b.id + '"><span class="baris">' +
+      '<span class="gbr"><img src="brosur/' + b.id + '-kecil.jpg" alt=""></span>' +
+      '<span class="teks"><span class="judul" style="display:block">' + b.judul + '</span>' +
+      '<span class="sub" style="display:block">' + b.sub + '</span>' +
+      (b.tanda ? '<span class="tanda">' + b.tanda + '</span>' : '') +
+      '<span class="buka">Buka brosur</span></span></span></a>';
+  }
+}
+var daftar = document.getElementById("daftar");
+daftar.innerHTML = html;
+
+var lihat = document.getElementById("lihat");
+var besar = document.getElementById("besar");
+var info = document.getElementById("info");
+var dipilih = null;
+var unduh = document.getElementById("unduh");
+var kirim = document.getElementById("kirim");
+var fileSiap = null;
+var bisaBagi = !!(navigator.share && navigator.canShare && window.fetch && window.File);
+function siapkanFile(b) {
+  fileSiap = null;
+  kirim.hidden = true;
+  if (!bisaBagi) return;
+  fetch("brosur/" + b.id + ".jpg").then(function (r) { return r.blob(); }).then(function (bl) {
+    if (dipilih !== b) return;
+    var f = new File([bl], "Brosur " + b.judul + ".jpg", { type: "image/jpeg" });
+    try { if (navigator.canShare({ files: [f] })) { fileSiap = f; kirim.hidden = false; } } catch (x) {}
+  })["catch"](function () {});
+}
+var tombolTerakhir = null;
+
+function buka(id, tombol) {
+  var b = semua[id];
+  if (!b) return;
+  dipilih = b;
+  tombolTerakhir = tombol || null;
+  document.getElementById("lihatNama").textContent = b.judul;
+  document.getElementById("lihatPesan").textContent = b.pesan;
+  info.textContent = "";
+  besar.src = "brosur/" + b.id + ".jpg";
+  unduh.href = "brosur/" + b.id + ".jpg";
+  unduh.setAttribute("download", "Brosur " + b.judul + ".jpg");
+  siapkanFile(b);
+  besar.alt = "Brosur: " + b.judul;
+  lihat.className = "buka";
+  lihat.scrollTop = 0;
+  document.body.style.overflow = "hidden";
+  document.getElementById("tutup").focus();
+}
+function tutup() {
+  lihat.className = "";
+  document.body.style.overflow = "";
+  if (tombolTerakhir) tombolTerakhir.focus();
+}
+
+daftar.addEventListener("click", function (e) {
+  var t = e.target;
+  while (t && t !== daftar && !(t.getAttribute && t.getAttribute("data-id"))) t = t.parentNode;
+  if (t && t !== daftar) { e.preventDefault(); buka(t.getAttribute("data-id"), t); }
+});
+var awal = (location.hash || "").replace("#", "");
+if (semua[awal]) buka(awal, null);
+document.getElementById("tutup").addEventListener("click", tutup);
+document.addEventListener("keydown", function (e) {
+  if ((e.key === "Escape" || e.keyCode === 27) && lihat.className === "buka") tutup();
+});
+
+kirim.addEventListener("click", function () {
+  if (!fileSiap || !dipilih) return;
+  navigator.share({ files: [fileSiap] })["catch"](function () {});
+});
+
+function salinCadangan(teks) {
+  var ta = document.createElement("textarea");
+  ta.value = teks;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed"; ta.style.top = "0"; ta.style.opacity = "0"; ta.style.fontSize = "16px";
+  document.body.appendChild(ta);
+  ta.select();
+  try { ta.setSelectionRange(0, teks.length); } catch (x) {}
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (x) {}
+  document.body.removeChild(ta);
+  return ok;
+}
+document.getElementById("salin").addEventListener("click", function () {
+  if (!dipilih) return;
+  var teks = dipilih.pesan;
+  var beres = function () { info.textContent = "Pesan sudah disalin. Tempel di WhatsApp."; };
+  var gagal = function () { info.textContent = "Belum bisa menyalin. Tekan lama teks di atas, lalu Salin."; };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(teks).then(beres, function () { salinCadangan(teks) ? beres() : gagal(); });
+  } else {
+    salinCadangan(teks) ? beres() : gagal();
+  }
+});
+})();
+</script>
+</body>
+</html>
