@@ -12,7 +12,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
-  var VERSI_APP = "85 (16 Des, link laporan mitra bisa dipencet)", VERSI_NO = "85";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "86 (17 Des, chat pesanan langsung ke WA mitra)", VERSI_NO = "86";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek (sama dengan server): < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -235,7 +235,7 @@
       if (x.tipe === "cash" && st) h += '<button type="button" class="hold" data-batal>Batalkan</button>';
       var pk = potongHariIni(x.nama, "potong");
       if (pk) h += '<p class="hint">Packaging ' + rp(pk) + ' (ambil sore) dipotong dari setoran besok.</p>';
-      if (ps.qty && c.laku != null && sendiri) h += '<button type="button" class="wa-btn" data-cs>Salin chat setoran + pesanan</button>';
+      if (ps.qty && c.laku != null && sendiri) h += tombolChat(x.nama, chatSetoran([x]), "chat setoran + pesanan");
     } else {
       h += '<div class="habis-r"><span class="hint">Isi sisa, atau kalau terjual semua:</span><button type="button" class="btn-s habis">Habis (sisa 0)</button></div>';
     }
@@ -248,7 +248,7 @@
     var p = d.querySelector(".pay:not([disabled])"); if (p) p.onclick = function () { catat(x, "bayar", null, c.bayar < 0 ? x.nama + " bayar kurangnya " + rp(-c.bayar) : x.nama + " dibayar " + rp(c.bayar)); };
     var t = d.querySelector(".hold:not([data-batal])"); if (t) t.onclick = function () { catat(x, "tahan", null, c.bayar < 0 ? rp(-c.bayar) + " dipotong dari setoran besok" : x.nama + " ditahan ke besok"); };
     var u = d.querySelector("[data-batal]"); if (u) u.onclick = function () { catat(x, "batal", null, x.nama + " dibatalkan"); };
-    var cs = d.querySelector("[data-cs]"); if (cs) cs.onclick = function () { salinTeks(chatSetoran([x]), "Chat tersalin. Tempel di WA " + x.nama.replace(/\s*\(.*\)\s*$/, "") + "."); };
+    ikatSalinChat(d);
     ikatLaporan(d, x);
     return d;
   }
@@ -272,6 +272,23 @@
     if (!PS.data) { var c = baca(P_SIMPAN + "c.pesanan"); if (c) PS.data = c; }
     api("pesanan", {}).then(function (res) { if (res && res.ok) { PS.data = res; tulis(P_SIMPAN + "c.pesanan", res); renderLatar(); } }).catch(function () { PS.sisaT = null; });
   }
+  // No WA mitra (nama orang, tanpa "(produk)"): dari katalog produk (semua petugas) atau data Kelola (owner). Kosong = belum ada nomor.
+  function waOrang(nama) {
+    nama = String(nama || "").replace(/\s*\(.*\)\s*$/, "").trim();
+    if (!PR.data) { var c = baca(P_SIMPAN + "c.produk"); if (c) PR.data = c; else if (!PR.busy && !waOrang.coba && S.sesi && S.sesi.peran !== "cabang") { waOrang.coba = true; muatProduk(); } }
+    var m = ((PR.data && PR.data.mitra) || []).filter(function (x) { return x.nama === nama && x.wa; })[0];
+    if (!m && K.data) m = (K.data.mitra || []).filter(function (x) { return x.nama.replace(/\s*\(.*\)\s*$/, "").trim() === nama && x.wa; })[0];
+    return m ? linkWa(m.wa) : "";
+  }
+  // Tombol chat ke mitra: ada nomor WA = langsung buka WA dengan pesan terisi; belum ada nomor = salin teks
+  function tombolChat(nama, teks, label) {
+    var u = waOrang(nama), nm = String(nama || "").replace(/\s*\(.*\)\s*$/, "").trim();
+    return u ? '<a class="wa-btn" style="text-align:center" target="_blank" rel="noopener" href="' + esc(waTeks(u, teks)) + '">Kirim ' + label + ' ke WA ' + esc(nm) + '</a>'
+             : '<button type="button" class="wa-btn" data-cm="' + encodeURIComponent(teks) + '" data-ke="' + esc(nm) + '">Salin ' + label + ' ke ' + esc(nm) + '</button>';
+  }
+  function ikatSalinChat(box) {
+    box.querySelectorAll("[data-cm]").forEach(function (b) { b.onclick = function () { salinTeks(decodeURIComponent(b.dataset.cm), "Pesan tersalin. Tempel di chat WA " + b.dataset.ke + " (no WA-nya belum ada di data mitra)."); }; });
+  }
   function sapaMitra(m) { return /^(bu|ibu|pa|pak|teh|aa|a|mas|mbak|kak|om|neng|kang|mang|bi|ceu)\b/i.test(m) ? m : "Kak " + m; }
   // Chat WA ke mitra: setoran titipan + pesanan hari itu dalam satu pesan (L = produk-produk satu mitra)
   function chatSetoran(L) {
@@ -292,9 +309,9 @@
     return "Halo " + sapaMitra(nama) + ", punten 🙏\nRincian " + tglPanjang(S.data.tanggal) + " dari *Pusat Jajanan Aa Jidun*:\n\n" + baris.join("\n") +
       "\n\n*Total " + (total < 0 ? "kurang " + rp(-total) : rp(total)) + "*\n" + ket + "\n\nKalau ada yang beda dengan catatan, kabari ya. Hatur nuhun 🙏";
   }
-  // Jalan pintas owner: dari kartu mitra langsung ke Laporan mitra (minggu ini) dengan kartu Bayar terbuka
+  // Jalan pintas (owner & petugas): dari kartu mitra langsung ke Laporan mitra (minggu ini) dengan kartu Bayar terbuka
   function tombolLaporan(x) {
-    if (!S.sesi || S.sesi.peran !== "owner") return "";
+    if (!S.sesi || S.sesi.peran === "cabang") return "";
     return '<button type="button" class="btn-s ke-lap" aria-label="Laporan dan bayar ' + esc(x.nama) + '">' + (x.tipe === "transfer" ? "Bayar" : "Laporan") + ' ›</button>';
   }
   function ikatLaporan(d, x) {
@@ -316,11 +333,11 @@
       var jml = buka.reduce(function (a, x) { return a + hitung(x).bayar; }, 0);
       h += '<div class="acts"><button type="button" class="pay">Sudah dibayar ' + rp(jml) + '</button><button type="button" class="hold">Belum diambil</button></div>';
     } else h += '<p class="hint">Semua produk sudah diproses.</p>';
-    if (!belumIsi && L.some(function (x) { return psnDi(x).qty; })) h += '<button type="button" class="wa-btn" data-cs>Salin chat setoran + pesanan</button>';
+    if (!belumIsi && L.some(function (x) { return psnDi(x).qty; })) h += tombolChat(nama, chatSetoran(L), "chat setoran + pesanan");
     d.innerHTML = h;
     var p = d.querySelector(".pay"); if (p) p.onclick = function () { buka.forEach(function (x, i) { catat(x, "bayar", null, i === buka.length - 1 ? nama + " dibayar semua " + rp(jml) : null); }); };
     var t = d.querySelector(".hold"); if (t) t.onclick = function () { buka.forEach(function (x, i) { catat(x, "tahan", null, i === buka.length - 1 ? nama + " ditahan ke besok" : null); }); };
-    var cs = d.querySelector("[data-cs]"); if (cs) cs.onclick = function () { salinTeks(chatSetoran(L), "Chat tersalin. Tempel di WA " + nama + "."); };
+    ikatSalinChat(d);
     ikatLaporan(d, L[0]);
     return d;
   }
@@ -1455,12 +1472,12 @@
     // Mitra diminta antar 1 jam sebelum pembeli ambil; kalau jatuhnya jam 5 pagi atau lebih awal, bareng setoran pagi
     var mnt = /^\d{1,2}:\d{2}/.test(o.jam || "") ? +o.jam.split(":")[0] * 60 + +o.jam.split(":")[1] - 60 : -1;
     var jamTeks = function (m) { var j = Math.floor(m / 60); return ("0" + j).slice(-2) + "." + ("0" + m % 60).slice(-2) + " (" + (j < 11 ? "pagi" : j < 15 ? "siang" : j < 18 ? "sore" : "malam") + ")"; };
-    var antar = mnt > 300 ? "paling lambat jam " + jamTeks(mnt) : "bareng setoran pagi jam 05.00";
+    var antar = mnt > 300 ? "jam " + jamTeks(mnt) : "bareng setoran pagi jam 05.00";
     var hi = PS.data && PS.data.hariIni, kapan = o.tgl === hi ? "hari ini" : o.tgl === geserHari(hi || o.tgl, 1) ? "besok" : "tanggal " + tglPanjang(o.tgl);
     var sapa = sapaMitra(m);
     return "Halo " + sapa + ", punten 🙏\n" + kapan.charAt(0).toUpperCase() + kapan.slice(1) + " ada pesanan ya dari *Pusat Jajanan Aa Jidun*:\n\n" +
       it.map(function (x) { return "• " + x.produk + " × " + x.qty + (x.setor ? " × " + rp(x.setor) + " = " + rp(x.qty * x.setor) : ""); }).join("\n") +
-      "\n\nUntuk: " + tglPanjang(o.tgl) + (o.jam ? ", diambil pembeli jam " + o.jam : "") +
+      "\n\nTanggal: " + tglPanjang(o.tgl) +   // jam ambil pembeli tidak ditulis: mitra cukup tahu jam antar (1 jam lebih awal)
       "\nMohon diantar ke lapak " + antar + ", dipisah dan ditulis *Pesanan " + o.nama + "*." +
       (hak ? "\n*Total untuk " + m + " " + rp(hak) + "*, dibayar setelah pesanan diambil." : "") + (o.catatan ? "\nCatatan: " + o.catatan : "") +
       "\n\nBisa? Mohon dibalas ya. Hatur nuhun 🙏";
@@ -1638,8 +1655,8 @@
       h += '<div class="ps-act"><button type="button" class="btn-s" data-nt="' + o.id + '">Nota</button>' + ('<button type="button" class="wa-btn" data-cm="' + encodeURIComponent(pesanPesanan(o)) + '" data-ke="pemesan">Salin pesan pemesan</button>') +
         (o.status !== "Diambil" && o.status !== "Batal" && sisa > 0 && PS.konf !== o.id ? '<button type="button" class="btn-s next-ps" data-kf="' + o.id + '">' + (dibayar ? "Pesan minta pelunasan" : "Pesan konfirmasi + minta bayar") + '</button>' : '') +
         (o.status !== "Batal" && sisa > 0 && PS.dpId !== o.id && PS.lunas !== o.id ? '<button type="button" class="btn-s" data-dp="' + o.id + '">' + (dibayar ? "+ Bayar lagi" : "+ Catat bayar") + '</button>' : '') +
-        (o.status !== "Diambil" && o.status !== "Batal" ? mitras.map(function (m) { return '<button type="button" class="wa-btn" data-cm="' + encodeURIComponent(pesanMitra(o, m)) + '" data-ke="' + esc(m) + '">Salin pesan ke ' + esc(m) + '</button>'; }).join("") : "") +
-        ((o.status === "Siap" || o.status === "Diambil") && hak ? mitras.map(function (m) { return '<button type="button" class="wa-btn" data-cm="' + encodeURIComponent(pesanBayarMitra(o, m)) + '" data-ke="' + esc(m) + '">Salin rincian bayar ke ' + esc(m) + '</button>'; }).join("") : "") +
+        (o.status !== "Diambil" && o.status !== "Batal" ? mitras.map(function (m) { return tombolChat(m, pesanMitra(o, m), "pesan"); }).join("") : "") +
+        ((o.status === "Siap" || o.status === "Diambil") && hak ? mitras.map(function (m) { return tombolChat(m, pesanBayarMitra(o, m), "rincian bayar"); }).join("") : "") +
         (NEXT_PS[o.status] && PS.lunas !== o.id ? '<button type="button" class="btn-s next-ps" data-nx="' + o.id + '">→ ' + (NEXT_PS[o.status] === "Siap" ? (o.kirim ? "Siap dikirim" : "Siap diambil") : NEXT_PS[o.status] === "Dikonfirmasi" ? "Dikonfirmasi mitra" : o.kirim ? "Terkirim" + (o.kirim.ongkir ? " · ongkir dari laci" : "") : "Diambil") + '</button>' : '') +
         (o.masuk ? '<span class="hint">✓ Masuk setoran harian: ' + o.masuk.map(function (m) { return esc(m.nama) + " +" + m.qty; }).join(", ") + ' (dibayar lewat menu Sisa)</span>' : '') +
         (o.status === "Diambil" && hak && !o.mitraBayar && !o.masuk ? '<button type="button" class="btn-s next-ps" data-mb="' + o.id + '">Mitra sudah dibayar ' + rp(hak) + '</button>' : '') +
@@ -1806,7 +1823,7 @@
   function muatProduk() { muatCepat(PR, "produk", "produk", {}, "Tidak ada sinyal. Katalog produk butuh internet."); }
   function tglPendek(iso) { var p = String(iso).split("-"); return p.length === 3 ? +p[2] + " " + ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"][+p[1] - 1] + " " + p[0] : esc(iso); }
   function normProduk(x) { return String(x).toLowerCase().replace(/risoles/g, "risol").replace(/[^a-z0-9]+/g, " ").trim(); }
-  function linkWa(no) { no = String(no).replace(/[^\d]/g, ""); if (no.charAt(0) === "0") no = "62" + no.slice(1); return no ? "https://wa.me/" + no : ""; }
+  function linkWa(no) { no = String(no || "").replace(/[^\d]/g, ""); if (no.charAt(0) === "0") no = "62" + no.slice(1); else if (no.charAt(0) === "8") no = "62" + no; return no.length >= 9 ? "https://wa.me/" + no : ""; }
   function tombolWa(m, label) { var u = m && linkWa(m.wa); return u ? '<a class="wa-btn" href="' + u + '" target="_blank" rel="noopener">' + (label || "Chat WA") + '</a>' : '<span class="hint">No WA belum ada</span>'; }
   function pilProduk(x) { return '<span class="pill ' + ST_PR[x.status] + '"><i></i>' + esc(x.status) + '</span>'; }
   function viewProduk(box) {
