@@ -494,3 +494,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .rk-tab .rk-lt{border-color:var(--ok);color:#1f7a43}
 .rk-semua{display:block;width:100%;margin-top:10px;border-color:var(--ok);color:#1f7a43;font-weight:600}
 .no-m{display:inline-block;min-width:22px;padding:0 5px;margin-right:6px;border-radius:6px;background:var(--pri);color:#fff;font-size:12px;font-weight:700;line-height:18px;text-align:center;vertical-align:1px;font-variant-numeric:tabular-nums}
+#list .m.rp .cb-l{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;border-top:1px dashed var(--line);padding-top:8px}
+#list .m.rp .cb-r{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#list .m.rp .cb-r>span{color:var(--muted);font-size:13.5px;min-width:0}
+#list .m.rp .cb-r>b{min-width:56px;text-align:center}
+#list .m.rp .cb-add{align-self:flex-start;border:0;background:none;color:var(--muted);font-size:13px;padding:2px 0;text-decoration:underline}
+.cb-s{margin-top:6px}
+.fribox .btn-s{align-self:flex-start;margin-top:4px}
