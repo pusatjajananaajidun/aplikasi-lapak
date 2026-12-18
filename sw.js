@@ -3,7 +3,7 @@
 // kalau sinyal lemah atau putus, pakai yang tersimpan. File lain (app.js?v=NN dll.) bernomor versi, jadi aman dipakai dari simpanan.
 // Data (Supabase) tidak lewat sini: permintaan ke domain lain dibiarkan langsung ke internet.
 // Nama simpanan sendiri: yang dibersihkan hanya simpanan versi lama aplikasi ini (dan simpanan lama "lapak-vNN"), simpanan aplikasi lain di HP yang sama tidak disentuh
-var AWAL = "lapak-utama-", CACHE = AWAL + "v88";
+var AWAL = "lapak-utama-", CACHE = AWAL + "v90";
 var FILES = ["./", "index.html", "app.css", "app.js", "cabang.js", "config.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "mitra.html", "mitra.css", "mitra.js", "logo-putih.png", "panduan.html"];
 
 self.addEventListener("install", function (e) {

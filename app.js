@@ -12,7 +12,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
-  var VERSI_APP = "88 (18 Des, Rama bisa atur cabang dan buat PIN cabang)", VERSI_NO = "88";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "90 (18 Des, rincian setoran per tempat: Pusat Bandung + cabang)", VERSI_NO = "90";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek (sama dengan server): < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -198,8 +198,18 @@
     ketik(d, function (n) { catat(x, "kirim", n, x.nama + " kirim " + n); });
     return d;
   }
+  // Nama tempat untuk rincian setoran: pusat = "Pusat Bandung", cabang = "Cabang <nama>"
+  var PUSAT = "Pusat Bandung";
+  function namaCab(n) { n = String(n || "").trim(); return /^cabang\b/i.test(n) ? n : "Cabang " + n; }
+  function tglDM(t) { var p = String(t).split("-"); return +p[2] + "/" + +p[1]; }
+  // Bagian cabang di kartu Sisa (dari server): yang sudah diterima pusat ikut dibayar, yang belum hanya diberi tahu
+  function rinciCab(x) {
+    var L = x.cabangRinci || [], ok = L.filter(function (r) { return !r.belum; });
+    return { ok: ok, belum: L.filter(function (r) { return r.belum; }), rp: ok.reduce(function (a, r) { return a + (r.rp || 0); }, 0) };
+  }
+  function labelCab(r) { return namaCab(r.cabang) + (S.data && r.tgl && r.tgl !== S.data.tanggal ? " (" + tglDM(r.tgl) + ")" : "") + (r.laku != null && r.harga ? " · laku " + r.laku + " × " + rp(r.harga) : ""); }
   function rowSisa(x, sendiri) {
-    var c = hitung(x), d = document.createElement("div"), st = x.status, ps = psnDi(x);
+    var c = hitung(x), d = document.createElement("div"), st = x.status, ps = psnDi(x), rc = rinciCab(x), tp = rc.ok.length ? PUSAT + " · " : "";
     var bayar = st === "Lunas Cash", tahan = st === "Belum Bayar";
     d.className = "m" + (bayar || tahan ? " done" : "");
     var tag = x.tipe === "transfer" ? '<span class="tag tr">Transfer</span>' : bayar ? '<span class="tag ok">' + (c.bayar < 0 ? "Lunas ✓" : "Dibayar ✓") + '</span>' : tahan ? '<span class="tag wt">' + (c.bayar < 0 ? "Potong besok" : "Ditahan ke besok") + '</span>' : st ? '<span class="tag wt">' + esc(st) + '</span>' : '';
@@ -209,19 +219,22 @@
       h += '<div class="calc">';
       var lama = (x.saldo || 0) - (x.cabang || 0) - ps.sel;
       if (lama) h += '<div class="r"><span>' + (lama > 0 ? "Belum diambil sebelumnya" : "Potongan packaging/kresek") + '</span><span>' + rp(lama) + '</span></div>';
-      if (x.cabang) h += '<div class="r"><span>Laku di cabang</span><span>' + rp(x.cabang) + '</span></div>';
+      if (x.cabang && !rc.ok.length) h += '<div class="r"><span>Laku di cabang</span><span>' + rp(x.cabang) + '</span></div>';
       if (c.laku != null && ps.qty && c.laku >= ps.qty) {
-        if (c.laku > ps.qty) h += '<div class="r"><span>Titipan laku ' + (c.laku - ps.qty) + ' × ' + rp(x.harga) + '</span><span>' + rp((c.laku - ps.qty) * x.harga) + '</span></div>';
+        if (c.laku > ps.qty) h += '<div class="r"><span>' + tp + 'Titipan laku ' + (c.laku - ps.qty) + ' × ' + rp(x.harga) + '</span><span>' + rp((c.laku - ps.qty) * x.harga) + '</span></div>';
         ps.L.forEach(function (p) { h += '<div class="r"><span>Pesanan ' + esc(p.o.nama) + ' ' + p.qty + ' × ' + rp(p.satuan) + (p.sel ? '<small class="hint"> · harga pesanan</small>' : '') + '</span><span>' + rp(p.rp) + '</span></div>'; });
-      } else if (c.laku != null) h += '<div class="r"><span>Laku ' + c.laku + ' × ' + rp(x.harga) + '</span><span>' + rp(c.hak) + '</span></div>';
+      } else if (c.laku != null) h += '<div class="r"><span>' + tp + 'Laku ' + c.laku + ' × ' + rp(x.harga) + '</span><span>' + rp(c.hak) + '</span></div>';
+      else if (rc.ok.length && x.kirim == null) h += '<div class="r"><span>' + PUSAT + ' · tidak setor</span><span>' + rp(0) + '</span></div>';
+      rc.ok.forEach(function (r) { h += '<div class="r"><span>' + esc(labelCab(r)) + '</span><span>' + rp(r.rp) + '</span></div>'; });
       if (c.pk) h += '<div class="r minus"><span>Packaging diambil pagi</span><span>' + rp(-c.pk) + '</span></div>';
       if (c.kr && c.kr.pusat) h += '<div class="fribox"><div class="r"><span>Kresek minggu ini ditanggung pusat</span><span>' + rp(0) + '</span></div><small>Ukuran ' + c.kr.uk + ' · ' + c.kr.laku + ' pcs × Rp' + c.kr.harga + ' = Rp' + c.kr.mentah.toLocaleString("id-ID") + ', tidak dipotong dari mitra</small></div>';
       else if (c.kr) h += '<div class="fribox"><div class="r minus"><span>Kresek minggu ini</span><span>' + rp(-c.kres) + '</span></div><small>Ukuran ' + c.kr.uk + ' · ' + c.kr.laku + ' pcs × Rp' + c.kr.harga + ' = Rp' + c.kr.mentah.toLocaleString("id-ID") + ' → ' + rp(c.kres) + '</small></div>';
       h += x.tipe === "transfer"
         ? '<div class="r tot"><span>Saldo transfer s.d. hari ini</span><span>' + rp(c.bayar) + '</span></div>'
         : c.bayar < 0 ? '<div class="r tot minus"><span>' + esc(x.nama.replace(/\s*\(.*\)\s*$/, "")) + ' kurang</span><span>' + rp(-c.bayar) + '</span></div>'
-        : '<div class="r tot"><span>Bayar</span><span>' + rp(Math.max(c.bayar, 0)) + '</span></div>';
+        : '<div class="r tot"><span>' + (rc.ok.length ? "Total bayar (pusat + cabang)" : "Bayar") + '</span><span>' + rp(Math.max(c.bayar, 0)) + '</span></div>';
       h += '</div>';
+      rc.belum.forEach(function (r) { h += '<p class="hint">' + esc(namaCab(r.cabang)) + ': bawa ' + (r.bawa || 0) + (r.laku != null ? ', laku ' + r.laku : '') + ', belum diterima pusat, jadi belum masuk hitungan di atas.</p>'; });
       if (x.tipe === "cash" && !st) {
         h += c.bayar > 0
           ? '<div class="acts"><button type="button" class="pay">Sudah dibayar ' + rp(c.bayar) + '</button><button type="button" class="hold">Belum diambil</button></div>'
@@ -235,7 +248,7 @@
       if (x.tipe === "cash" && st) h += '<button type="button" class="hold" data-batal>Batalkan</button>';
       var pk = potongHariIni(x.nama, "potong");
       if (pk) h += '<p class="hint">Packaging ' + rp(pk) + ' (ambil sore) dipotong dari setoran besok.</p>';
-      if (ps.qty && c.laku != null && sendiri) h += tombolChat(x.nama, chatSetoran([x]), "chat setoran + pesanan");
+      if (sendiri && ((ps.qty && c.laku != null) || (rc.ok.length && (c.laku != null || !x.kirim)))) h += tombolChat(x.nama, chatSetoran([x]), ps.qty ? "chat setoran + pesanan" : "rincian setoran");
     } else {
       h += '<div class="habis-r"><span class="hint">Isi sisa, atau kalau terjual semua:</span><button type="button" class="btn-s habis">Habis (sisa 0)</button></div>';
     }
@@ -295,11 +308,13 @@
     var nama = L[0].nama.replace(/\s*\(.*\)\s*$/, "").trim(), banyak = L.length > 1, baris = [], total = 0, st = [];
     L.forEach(function (x) {
       var c = hitung(x), ps = psnDi(x), lama = (x.saldo || 0) - (x.cabang || 0) - ps.sel, pr = banyak ? (x.nama.match(/\(([^)]*)\)\s*$/) || [0, x.nama])[1] + ": " : "";
-      if (c.laku == null) return;
-      var titip = c.laku - (c.laku >= ps.qty ? ps.qty : 0);
-      if (titip) baris.push("• " + pr + "Setoran titipan laku " + titip + " × " + rp(x.harga) + " = " + rp(titip * x.harga));
-      if (c.laku >= ps.qty) ps.L.forEach(function (p) { baris.push("• " + pr + "Pesanan " + p.o.nama + " " + p.qty + " × " + rp(p.satuan) + " = " + rp(p.rp)); });
-      if (x.cabang) baris.push("• " + pr + "Laku di cabang = " + rp(x.cabang));
+      var rc = rinciCab(x), tp = rc.ok.length ? PUSAT + " · " : "";
+      if (c.laku == null && !rc.ok.length) return;
+      var titip = c.laku == null ? 0 : c.laku - (c.laku >= ps.qty ? ps.qty : 0);
+      if (titip) baris.push("• " + pr + tp + "Setoran titipan laku " + titip + " × " + rp(x.harga) + " = " + rp(titip * x.harga));
+      if (c.laku != null && c.laku >= ps.qty) ps.L.forEach(function (p) { baris.push("• " + pr + "Pesanan " + p.o.nama + " " + p.qty + " × " + rp(p.satuan) + " = " + rp(p.rp)); });
+      if (rc.ok.length) rc.ok.forEach(function (r) { baris.push("• " + pr + labelCab(r) + " = " + rp(r.rp)); });
+      else if (x.cabang) baris.push("• " + pr + "Laku di cabang = " + rp(x.cabang));
       if (lama) baris.push("• " + pr + (lama > 0 ? "Belum diambil sebelumnya" : "Potongan packaging/kresek sebelumnya") + " = " + rp(lama));
       if (c.pk) baris.push("• " + pr + "Packaging diambil pagi = " + rp(-c.pk));
       if (c.kres) baris.push("• " + pr + "Kresek minggu ini = " + rp(-c.kres));
@@ -326,6 +341,8 @@
     d.className = "m grup" + (buka.length ? "" : " done");
     var h = '<div class="mh"><b>' + noTag(L[0].nomor) + 'Total ' + esc(nama) + '</b><span class="tag">' + L.length + ' produk</span>' + tombolLaporan(L[0]) + '</div><div class="calc">';
     L.forEach(function (x, i) { h += '<div class="r"><span>' + esc(x.nama) + (x.status ? ' · ' + esc(x.status === "Lunas Cash" ? "dibayar" : x.status === "Belum Bayar" ? "ditahan" : x.status) : '') + '</span><span>' + (c[i].laku == null && x.kirim ? "–" : rp(c[i].bayar)) + '</span></div>'; });
+    var perCab = {}; L.forEach(function (x) { rinciCab(x).ok.forEach(function (r) { var n = namaCab(r.cabang); perCab[n] = (perCab[n] || 0) + (r.rp || 0); }); });
+    Object.keys(perCab).forEach(function (n) { h += '<div class="r"><span class="hint">termasuk ' + esc(n) + '</span><span class="hint">' + rp(perCab[n]) + '</span></div>'; });
     h += '<div class="r tot"><span>' + (tf ? "Total transfer" : "Bayar semua") + '</span><span>' + rp(Math.max(tot, 0)) + '</span></div></div>';
     if (belumIsi) h += '<p class="hint">Isi sisa semua produk dulu, baru totalnya lengkap.</p>';
     else if (tf) h += '<p class="hint">Ditransfer sekaligus. Centang di daftar "Yang harus ditransfer" di atas.</p>';
@@ -333,7 +350,8 @@
       var jml = buka.reduce(function (a, x) { return a + hitung(x).bayar; }, 0);
       h += '<div class="acts"><button type="button" class="pay">Sudah dibayar ' + rp(jml) + '</button><button type="button" class="hold">Belum diambil</button></div>';
     } else h += '<p class="hint">Semua produk sudah diproses.</p>';
-    if (!belumIsi && L.some(function (x) { return psnDi(x).qty; })) h += tombolChat(nama, chatSetoran(L), "chat setoran + pesanan");
+    var adaPsn = L.some(function (x) { return psnDi(x).qty; });
+    if (!belumIsi && (adaPsn || Object.keys(perCab).length)) h += tombolChat(nama, chatSetoran(L), adaPsn ? "chat setoran + pesanan" : "rincian setoran");
     d.innerHTML = h;
     var p = d.querySelector(".pay"); if (p) p.onclick = function () { buka.forEach(function (x, i) { catat(x, "bayar", null, i === buka.length - 1 ? nama + " dibayar semua " + rp(jml) : null); }); };
     var t = d.querySelector(".hold"); if (t) t.onclick = function () { buka.forEach(function (x, i) { catat(x, "tahan", null, i === buka.length - 1 ? nama + " ditahan ke besok" : null); }); };
