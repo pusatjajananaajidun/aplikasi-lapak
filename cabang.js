@@ -143,6 +143,7 @@
 
   /* ================= Menu Cabang di aplikasi pusat ================= */
   function owner() { return A.S.sesi.peran === "owner"; }
+  function bisaAtur() { return owner() || !!(CP.data && CP.data.atur) || !!(CP.atur && CP.atur.terbatas); }   // owner, atau petugas yang diberi izin atur cabang
   function tanggal() { return A.S.data ? A.S.data.tanggal : null; }
   function muatPusat() {
     CP.busy = true; CP.pesan = "";
@@ -167,17 +168,17 @@
   }
   function pusat(box, alat) {
     A = alat;
-    if (!owner() && CP.sub !== "hari") CP.sub = "hari";
+    if (!owner() && CP.sub !== "hari" && !(CP.sub === "atur" && bisaAtur())) CP.sub = "hari";
     if (CP.data && CP.data.tanggal !== tanggal() && !CP.busy) CP.data = null;
     var h = '';
-    if (owner()) h += '<div class="who-k">' + [["hari", "Hari ini"], ["lap", "Laporan"], ["atur", "Atur cabang"]].map(function (x) { return '<button type="button" data-csub="' + x[0] + '" class="' + (CP.sub === x[0] ? "on" : "") + '">' + x[1] + '</button>'; }).join("") + '</div>';
+    if (bisaAtur()) h += '<div class="who-k">' + (owner() ? [["hari", "Hari ini"], ["lap", "Laporan"], ["atur", "Atur cabang"]] : [["hari", "Hari ini"], ["atur", "Atur cabang"]]).map(function (x) { return '<button type="button" data-csub="' + x[0] + '" class="' + (CP.sub === x[0] ? "on" : "") + '">' + x[1] + '</button>'; }).join("") + '</div>';
     if (CP.sub === "lap") { box.innerHTML = h + '<div id="c-isi" class="list"></div>'; ikatSub(box); viewLaporan(box.querySelector("#c-isi")); return; }
     if (CP.sub === "atur") { box.innerHTML = h + '<div id="c-isi" class="list"></div>'; ikatSub(box); viewAtur(box.querySelector("#c-isi")); return; }
     if (!CP.data && !CP.busy && !CP.pesan) muatPusat();
     if (CP.pesan) { box.innerHTML = h + '<div class="banner">' + esc(CP.pesan) + ' <button type="button" class="btn-s" id="c-ulang">Coba lagi</button></div>'; ikatSub(box); box.querySelector("#c-ulang").onclick = function () { CP.pesan = ""; muatPusat(); A.render(); }; return; }
     if (!CP.data) { box.innerHTML = h + '<p class="hint">Memuat cabang…</p>'; ikatSub(box); return; }
     var L = CP.data.cabang.filter(function (c) { return c.aktif; });
-    if (!L.length) { box.innerHTML = h + '<div class="m"><b>Belum ada cabang</b><p class="hint">' + (owner() ? 'Buat cabang dan PIN-nya di <b>Atur cabang</b>.' : 'Owner belum membuat cabang.') + '</p></div>'; ikatSub(box); return; }
+    if (!L.length) { box.innerHTML = h + '<div class="m"><b>Belum ada cabang</b><p class="hint">' + (bisaAtur() ? 'Buat cabang dan PIN-nya di <b>Atur cabang</b>.' : 'Owner belum membuat cabang.') + '</p></div>'; ikatSub(box); return; }
     if (L.length > 1) h += '<div class="who-k">' + L.map(function (c) { return '<button type="button" data-ccab="' + c.id + '" class="' + (CP.cab === c.id ? "on" : "") + '">' + esc(c.nama) + (c.status === "diterima" ? " ✓" : "") + '</button>'; }).join("") + '</div>';
     var D = CP.data.hari;
     if (!D || D.id !== CP.cab) { box.innerHTML = h + '<p class="hint">Memuat…</p>'; ikatSub(box); return; }
@@ -327,7 +328,7 @@
     A.api("cabangKelola", isi).then(function (res) {
       if (A.sesiHabis(res)) return;
       if (!res.ok) { A.toast(res.pesan); return; }
-      A.toast(pesan); if (lalu) lalu(res); CP.data = null; muatAtur();
+      A.toast(pesan); if (lalu) lalu(res); if (res.pinBaru) CP.pinBaru = { pin: res.pinBaru, nama: isi.c ? isi.c.nama : "", wa: isi.c ? isi.c.wa : "" }; CP.data = null; muatAtur();
     }).catch(function () { A.toast("Tidak ada sinyal. Coba lagi."); });
   }
   function viewAtur(box) {
@@ -341,7 +342,8 @@
         '<input type="text" id="ca-penjaga" placeholder="Nama penjaga" maxlength="40" value="' + esc(c.penjaga) + '">' +
         '<input type="text" id="ca-wa" inputmode="tel" placeholder="No WA penjaga" maxlength="20" value="' + esc(c.wa) + '">' +
         '<input type="text" id="ca-alamat" placeholder="Lokasi / alamat" maxlength="120" value="' + esc(c.alamat) + '">' +
-        '<input type="text" id="ca-pin" inputmode="numeric" pattern="[0-9]*" placeholder="' + (c.pin ? "PIN baru (kosongkan kalau tidak diganti)" : "PIN cabang 4–6 angka") + '" maxlength="6">' +
+        (R.terbatas ? (F.id ? '<label class="tg"><input type="checkbox" id="ca-pinbaru"><span><b>Buat PIN baru</b><small class="hint">' + (c.pin ? 'PIN lama langsung tidak bisa dipakai.' : 'Cabang ini belum punya PIN.') + '</small></span></label>' : '<p class="hint">PIN cabang (6 angka) dibuat otomatis setelah disimpan.</p>') :
+        '<input type="text" id="ca-pin" inputmode="numeric" pattern="[0-9]*" placeholder="' + (c.pin ? "PIN baru (kosongkan kalau tidak diganti)" : "PIN cabang 4–6 angka") + '" maxlength="6">') +
         '<p class="hint">PIN ini dipakai penjaga cabang masuk aplikasi. Dia hanya melihat menu cabangnya sendiri.</p>' +
         (F.id ? '<label class="tg"><input type="checkbox" id="ca-aktif"' + (c.aktif ? " checked" : "") + '><span><b>Cabang aktif</b><small class="hint">Kalau dimatikan, PIN cabang ikut mati.</small></span></label>' : '') +
         '<div class="acts"><button type="button" class="pay" id="ca-simpan">Simpan</button><button type="button" class="hold" id="ca-batal">Batal</button></div></div>';
@@ -351,18 +353,29 @@
         var v = function (id) { var e = box.querySelector("#" + id); return e ? e.value.trim() : ""; };
         var isi = { nama: v("ca-nama"), penjaga: v("ca-penjaga"), wa: v("ca-wa"), alamat: v("ca-alamat"), catatan: c.catatan || "" }, pin = v("ca-pin");
         if (!isi.nama) { A.toast("Isi nama cabang dulu."); return; }
-        if (pin && !/^\d{4,6}$/.test(pin)) { A.toast("PIN 4–6 angka."); return; }
-        if (!F.id && !pin) { A.toast("Isi PIN untuk cabang baru."); return; }
+        if (R.terbatas) { var pb = box.querySelector("#ca-pinbaru"); if (pb && pb.checked) isi.pinBaru = true; }
+        else {
+          if (pin && !/^\d{4,6}$/.test(pin)) { A.toast("PIN 4–6 angka."); return; }
+          if (!F.id && !pin) { A.toast("Isi PIN untuk cabang baru."); return; }
+          if (pin) isi.pin = pin;
+        }
         if (F.id) isi.aktif = box.querySelector("#ca-aktif").checked;
-        if (pin) isi.pin = pin;
         simpanAtur(F.id ? { cabang: F.id, c: isi } : { c: isi }, "Cabang " + isi.nama + " disimpan", function () { CP.form = null; });
       };
       return;
+    }
+    if (CP.pinBaru) {
+      var P = CP.pinBaru, teksPin = "PIN aplikasi cabang " + P.nama + ": " + P.pin + "\nMasuk di link aplikasi lapak yang sama, ketik PIN ini.";
+      h += '<div class="banner"><b>PIN cabang ' + esc(P.nama) + '</b><p style="font-size:28px;letter-spacing:4px;margin:6px 0"><b>' + esc(P.pin) + '</b></p>' +
+        '<p class="hint">Kasih PIN ini ke penjaga cabang. Setelah ditutup, PIN tidak bisa dilihat lagi (bisa buat yang baru).</p><div class="acts">' +
+        (P.wa ? '<a class="wa-btn" style="justify-content:center;padding:12px" target="_blank" rel="noopener" href="https://wa.me/' + waNo(P.wa) + '?text=' + encodeURIComponent(teksPin) + '">Kirim ke WA</a>' : '') +
+        '<button type="button" class="pay" id="ca-salinpin">Salin</button><button type="button" class="hold" id="ca-tutuppin">Tutup</button></div></div>';
     }
     h += '<div class="m"><div class="mh"><b>Cabang</b><button type="button" class="btn-s" id="ca-baru">+ Cabang baru</button></div>' +
       (R.cabang.length ? R.cabang.map(function (c) {
         return '<div class="tg"><span><b>' + esc(c.nama) + ' by Aa Jidun</b><small class="hint">' + (c.penjaga ? esc(c.penjaga) + " · " : "") + (c.aktif ? (c.pin ? "PIN aktif" : "belum ada PIN") : "tidak aktif") + '</small></span><button type="button" class="btn-s" data-kca="' + c.id + '">Ubah</button></div>';
       }).join("") : '<p class="hint">Belum ada cabang.</p>') + '</div>';
+    if (R.terbatas) { box.innerHTML = h + '<p class="hint">Harga setoran cabang diatur owner.</p>'; ikatAturCabang(box); return; }
     h += '<div class="m"><b>Setoran cabang per pcs laku</b><p class="hint">Yang dibayar cabang ke pusat untuk tiap pcs yang laku, menurut harga jual. Kalau harga mitranya lebih tinggi, setoran cabang jadi harga mitra + Rp500 (mitra 9.000 → cabang 9.500). Berlaku mulai hari ini.</p>' +
       R.hargaBayar.map(function (x, i) { return '<div class="step"><span>Harga jual ' + rp(x[0]) + '</span><span></span>' + kotak(x[1], "Setor untuk harga jual " + x[0], 'data-khb="' + i + '"') + '<span></span></div>'; }).join("") +
       '<button type="button" class="pay" id="ca-hb">Simpan setoran cabang</button></div>';
@@ -376,8 +389,7 @@
       '<label class="tg"><input type="checkbox" id="ca-sep"><span><b>Harga sudah disepakati dengan mitranya</b></span></label>' +
       '<button type="button" class="pay" id="ca-hm"' + (berubah ? "" : " disabled") + '>Simpan harga mitra' + (berubah ? " (" + berubah + ")" : "") + '</button></div>';
     box.innerHTML = h;
-    box.querySelector("#ca-baru").onclick = function () { CP.form = { id: null }; A.render(); };
-    box.querySelectorAll("[data-kca]").forEach(function (b) { b.onclick = function () { CP.form = { id: +b.getAttribute("data-kca") }; A.render(); }; });
+    ikatAturCabang(box);
     box.querySelector("#ca-hb").onclick = function () {
       var rows = []; box.querySelectorAll("[data-khb]").forEach(function (i) { var x = R.hargaBayar[+i.getAttribute("data-khb")], n = angka(i.value); if (n != null && n !== x[1]) rows.push([x[0], n]); });
       if (!rows.length) { A.toast("Tidak ada yang berubah."); return; }
@@ -393,5 +405,14 @@
     };
   }
 
-  window.LapakCabang = { saya: saya, pusat: pusat, reset: function () { CS.data = null; CS.pesan = ""; CS.q = ""; CS.tambah = []; CP.data = null; CP.lap = null; CP.atur = null; CP.cab = null; CP.tambah = []; } };
+  function ikatAturCabang(box) {
+    box.querySelector("#ca-baru").onclick = function () { CP.pinBaru = null; CP.form = { id: null }; A.render(); };
+    box.querySelectorAll("[data-kca]").forEach(function (b) { b.onclick = function () { CP.pinBaru = null; CP.form = { id: +b.getAttribute("data-kca") }; A.render(); }; });
+    var sp = box.querySelector("#ca-salinpin"), tp = box.querySelector("#ca-tutuppin");
+    if (sp) sp.onclick = function () { var t = CP.pinBaru ? CP.pinBaru.pin : ""; if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { A.toast("PIN " + t + " tersalin"); }, function () { A.toast("PIN: " + t); }); else A.toast("PIN: " + t); };
+    if (tp) tp.onclick = function () { CP.pinBaru = null; A.render(); };
+  }
+  function waNo(w) { var n = String(w || "").replace(/\D/g, ""); return n.charAt(0) === "0" ? "62" + n.slice(1) : n; }
+
+  window.LapakCabang = { saya: saya, pusat: pusat, reset: function () { CS.data = null; CS.pesan = ""; CS.q = ""; CS.tambah = []; CP.data = null; CP.lap = null; CP.atur = null; CP.pinBaru = null; CP.cab = null; CP.tambah = []; } };
 })();

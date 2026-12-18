@@ -12,7 +12,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
-  var VERSI_APP = "86 (17 Des, chat pesanan langsung ke WA mitra)", VERSI_NO = "86";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "88 (18 Des, Rama bisa atur cabang dan buat PIN cabang)", VERSI_NO = "88";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek (sama dengan server): < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -1112,6 +1112,16 @@
     if (tidak) h += '<div class="banner">Belum cocok? Cek dulu: hitung ulang laci dan tas, pengeluaran yang belum dicatat, total QRIS, mitra yang sudah dibayar tapi belum dipencet "Sudah dibayar", dan sisa yang belum diisi. Kalau tetap beda, kabari Aa Jidun.</div>';
     return h + '</div>';
   }
+  // Uang packaging hari ini, otomatis dari menu Packaging (tidak perlu diisi): dipisah menurut uangnya ada di mana
+  function kartuPkgKas() {
+    var L = (((S.data || {}).pkg || {}).hariIni) || [], g = { tas: 0, dompet: 0, bank: 0 }, n = { tas: 0, dompet: 0, bank: 0 };
+    L.forEach(function (e) { var k = e.cara === "luarCash" ? "dompet" : e.cara === "luarBank" ? "bank" : "tas"; g[k] += e.total || 0; n[k]++; });
+    var tot = g.tas + g.dompet + g.bank, baris = function (k, label, ket) { return g[k] ? '<div class="r"><span>' + label + '<small class="hint"> · ' + ket + '</small></span><span>' + rp(g[k]) + '</span></div>' : ''; };
+    var h = '<div class="m"><div class="mh"><b>Uang packaging ' + (!S.data.hariIni || S.data.tanggal === S.data.hariIni ? "hari ini" : tglPendek(S.data.tanggal)) + '</b><small class="hint">otomatis</small></div>';
+    if (!tot) return h + '<p class="hint">Belum ada yang beli packaging. Begitu dicatat di menu Packaging, uangnya langsung muncul di sini.</p></div>';
+    return h + '<div class="calc">' + baris("tas", "Dari mitra", "potong setoran atau cash, dihitung ada di tas") + baris("dompet", "Pembeli luar cash", "masuk dompet packaging") + baris("bank", "Pembeli luar transfer/QRIS", "masuk rekening") +
+      '<div class="r tot"><span>Total packaging terjual</span><span>' + rp(tot) + '</span></div></div><p class="hint">' + L.length + ' catatan dari menu Packaging. Uang ini bukan uang jajanan.</p></div>';
+  }
   function viewKas(box) {
     if (KS.data && KS.tgl !== S.data.tanggal) { KS.data = null; KS.cek = null; }
     if (!KS.data && !KS.busy && !KS.pesan) muatKas();
@@ -1125,7 +1135,7 @@
       kartuKas(1, "ks-bm", "Modal pagi", "Uang kembalian dari tas yang dimasukkan ke laci waktu buka", isi("ks-m", k.m, "Modal di laci"), k.m != null, "Simpan modal") +
       kartuKas(2, "ks-b1", "Batch 1 · sebelum mitra datang", "Hitung semua uang di laci, pindahkan semua ke tas", isi("ks-c1", k.c1, "Dipindah ke tas"), k.c1 != null, "Simpan batch 1") +
       kartuKas(3, "ks-b2", "Batch 2 · tutup", "Pindahkan semua uang laci ke tas, lalu lihat total QRIS", isi("ks-c2", k.c2, "Dipindah ke tas") + isi("ks-q", k.q, "QRIS", "total seharian di aplikasi QRIS"), k.c2 != null, "Simpan batch 2") +
-      kartuKas(4, "ks-bt", "Hitung isi tas", "Semua uang di tas (termasuk uang packaging). Sekali sehari setelah tutup", isi("ks-tas", k.tas, "Isi tas"), k.tas != null, "Simpan hitungan tas");
+      kartuKas(4, "ks-bt", "Hitung isi tas", "Semua uang di tas (termasuk uang packaging). Sekali sehari setelah tutup", isi("ks-tas", k.tas, "Isi tas"), k.tas != null, "Simpan hitungan tas") + kartuPkgKas();
     var nama = { "Laci kasir": "laci", "Uang kas": "tas", "Packaging": "tas · beli packaging", "Dompet packaging": "dompet packaging" };
     h += '<div class="m"><div class="mh"><b>Pengeluaran ' + (S.data.tanggal === S.data.hariIni ? "hari ini" : esc(KS.data.sheet)) + '</b></div>' +
       '<input type="text" id="ks-ket" placeholder="Beli apa? mis. plastik 1/2 kg 2 pak" aria-label="Keterangan pengeluaran">' +
