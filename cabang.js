@@ -31,6 +31,19 @@
     return '<div class="r"><span>Setoran barang laku</span><span>' + rp(T.setor) + '</span></div>' +
       (T.kresek ? '<div class="r minus"><span>Kresek seminggu diganti pusat (' + (K.pcs || 0) + ' pcs × ' + rp(K.perPcs) + ')</span><span>' + rp(-T.kresek) + '</span></div>' : '');
   }
+  // Laporan satu hari cabang untuk dikirim/diarsip: rincian per mitra + yang harus disetor
+  function laporanTeks(D) {
+    var T = D.total, HR = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"], d = new Date(D.tanggal + "T00:00:00");
+    var t = "Laporan " + (/^cabang\b/i.test(D.nama) ? D.nama : "Cabang " + D.nama) + ", " + HR[d.getDay()] + " " + tgl(D.tanggal) + (D.status === "diterima" ? " (sudah diterima)" : "") + "\n";
+    D.baris.filter(function (r) { return r.bawa; }).forEach(function (r) {
+      t += "\n• " + r.nama + ": bawa " + r.bawa + (r.sisa == null ? ", sisa belum diisi" : ", sisa " + r.sisa) + (r.basi ? ", basi " + r.basi : "") +
+        (r.laku != null ? ", laku " + r.laku + " × " + rp(r.bayar) + " = " + rp(r.laku * r.bayar) : "");
+    });
+    t += "\n\nLaku " + T.laku + " dari " + T.bawa + " bawa" + (T.basi ? " (basi " + T.basi + ")" : "") +
+      "\nSetoran barang laku " + rp(T.setor) + (T.kresek ? "\nKresek diganti pusat (dikurangi) " + rp(T.kresek) : "") + "\n*Harus disetor " + rp(T.harus) + "*" +
+      (D.status === "diterima" ? "\nUang diterima " + rp(D.uang) : "") + (T.belum ? "\n\n" + T.belum + " mitra belum diisi sisanya." : "");
+    return t;
+  }
   function infoKresek(T, D) {
     var K = D.kresekAuto; if (!K || T.kresek) return '';
     return '<p class="hint">Kresek minggu ini sejauh ini: ' + (K.mingguPcs || 0) + ' pcs laku × ' + rp(K.perPcs) + ' = ' + rp(K.mingguRp) + '. Diganti pusat lewat potongan setoran Jumat ' + tgl(K.jumat) + '.</p>';
@@ -157,7 +170,7 @@
     }).catch(function () { CP.busy = false; CP.pesan = "Tidak ada sinyal. Menu cabang butuh internet."; A.renderLatar(); });
   }
   function kirimHari(aksi, isi, pesan) {
-    isi.cabang = CP.cab; isi.tanggal = tanggal();
+    isi.cabang = CP.cab; isi.tanggal = tanggal(); isi.langsung = true;   // isian pusat langsung masuk setoran mitra (server 18)
     return A.api(aksi, isi).then(function (res) {
       if (A.sesiHabis(res)) return res;
       if (!res.ok) { A.toast(res.pesan); muatPusat(); return res; }
@@ -235,6 +248,7 @@
           '<button type="button" class="pay" id="c-terima"' + (T.belum && !CP.telat || CP.kirim ? " disabled" : "") + '>Terima setoran ' + esc(D.nama) + '</button>' +
           '<p class="hint">Setelah diterima, angka dikunci, uangnya ikut dihitung di Cek kas, dan bagian mitra masuk ke saldo mitra (dibayar bareng setoran pusat).</p>';
       }
+      h += '<button type="button" class="btn-s" id="c-salin">Salin laporan cabang hari ini</button>';
       h += '</div>';
     }
     return h;
@@ -269,6 +283,7 @@
       CP.kirim = true; A.render();
       kirimHari("cabangTerima", { uang: uang, telat: CP.telat }, "Setoran " + D.nama + " diterima " + rp(uang)).then(function () { CP.kirim = false; CP.uang = ""; CP.telat = false; A.renderLatar(); });
     };
+    var sl = box.querySelector("#c-salin"); if (sl) sl.onclick = function () { A.salin(laporanTeks(D), "Laporan " + D.nama + " tersalin. Tempel di WA."); };
     var bk = box.querySelector("#c-buka");
     if (bk) bk.onclick = function () {
       if (!confirm("Buka lagi hari ini untuk " + D.nama + "?\n\nBagian mitra dari hari ini ditarik dulu dari saldo mitra (dicatat, tidak dihapus), lalu bisa dibetulkan dan diterima ulang.")) return;
@@ -310,11 +325,26 @@
         (c.selisih ? '<div class="r minus"><span>Selisih uang</span><span>' + rp(c.selisih) + '</span></div>' : '') +
         '<div class="r"><span>Bagian mitra</span><span>' + rp(c.mitra) + '</span></div>' +
         '<div class="r tot"><span>Untung pusat</span><span>' + rp(c.untung) + '</span></div></div>' +
-        (c.belum ? '<p class="hint">' + c.belum + ' hari belum diterima.</p>' : '') + '</div>';
+        (c.belum ? '<p class="hint">' + c.belum + ' hari belum diterima.</p>' : '') +
+        '<p class="hint" style="margin-top:6px"><b>Per hari</b> · ketuk untuk lihat rincian per mitra</p>' +
+        (c.list || []).filter(function (x) { return x.total && x.total.bawa > 0; }).map(function (x) {
+          var T = x.total, ok = x.status === "diterima";
+          return '<button type="button" class="pr-row" data-kld="' + x.tanggal + '" data-klc="' + c.id + '"><span><b>' + hariTgl(x.tanggal) + '</b><small class="hint"> bawa ' + T.bawa + ' · laku ' + (T.laku || 0) + ' · setor ' + rp(T.harus) + (ok ? ' · uang ' + rp(x.uang) : T.belum ? ' · ' + T.belum + ' sisa belum diisi' : '') + '</small></span><span class="tag ' + (ok ? "ok" : "wt") + '">' + (ok ? "Diterima" : "Berjalan") + '</span></button>';
+        }).join("") + '</div>';
     });
     box.innerHTML = h; ikatLap(box);
   }
-  function ikatLap(box) { box.querySelectorAll("[data-kcr]").forEach(function (b) { b.onclick = function () { CP.rentang = b.getAttribute("data-kcr"); CP.lap = null; A.render(); }; }); }
+  function hariTgl(iso) { var HR = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"]; return HR[new Date(iso + "T00:00:00").getDay()] + " " + tgl(iso); }
+  function ikatLap(box) {
+    box.querySelectorAll("[data-kld]").forEach(function (b) {
+      b.onclick = function () {
+        var t = b.getAttribute("data-kld"), cid = +b.getAttribute("data-klc");
+        CP.cab = cid; CP.tambah = []; CP.q = ""; CP.telat = false; CP.uang = ""; CP.data = null; CP.sub = "hari"; A.S.tab = "cabang";   // dari menu Laporan pindah ke menu Cabang hari itu
+        if (A.S.data && A.S.data.tanggal === t) { A.render(); return; }
+        if (!A.bukaTanggal(t)) { CP.sub = "lap"; A.S.tab = "lap"; }
+      };
+    });
+    box.querySelectorAll("[data-kcr]").forEach(function (b) { b.onclick = function () { CP.rentang = b.getAttribute("data-kcr"); CP.lap = null; A.render(); }; }); }
 
   /* ----- Atur cabang (owner): cabang & PIN, harga setor cabang, harga mitra di cabang ----- */
   function muatAtur() {
@@ -414,5 +444,5 @@
   }
   function waNo(w) { var n = String(w || "").replace(/\D/g, ""); return n.charAt(0) === "0" ? "62" + n.slice(1) : n; }
 
-  window.LapakCabang = { saya: saya, pusat: pusat, reset: function () { CS.data = null; CS.pesan = ""; CS.q = ""; CS.tambah = []; CP.data = null; CP.lap = null; CP.atur = null; CP.pinBaru = null; CP.cab = null; CP.tambah = []; } };
+  window.LapakCabang = { saya: saya, pusat: pusat, laporan: function (box, alat) { A = alat; viewLaporan(box); }, _teks: laporanTeks, reset: function () { CS.data = null; CS.pesan = ""; CS.q = ""; CS.tambah = []; CP.data = null; CP.lap = null; CP.atur = null; CP.pinBaru = null; CP.cab = null; CP.tambah = []; } };
 })();

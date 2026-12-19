@@ -501,3 +501,5 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #list .m.rp .cb-add{align-self:flex-start;border:0;background:none;color:var(--muted);font-size:13px;padding:2px 0;text-decoration:underline}
 .cb-s{margin-top:6px}
 .fribox .btn-s{align-self:flex-start;margin-top:4px}
+#list .m.rp .cb-tot{font-size:13px;color:var(--muted)}
+#list .m.rp .cb-tot b{color:var(--ink)}
