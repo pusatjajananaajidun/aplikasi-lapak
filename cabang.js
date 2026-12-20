@@ -84,7 +84,9 @@
     if (!CS.data) { a.innerHTML = h + '<p class="hint">' + (CS.busy ? "Memuat…" : "") + '</p>'; ikatSaya(a); return; }
     var D = CS.data.hari, T = D.total, tutup = D.status === "diterima";
     h += '<div class="m"><div class="mh"><b class="big">Hari ini, ' + tgl(D.tanggal) + '</b><span class="tag ' + (tutup ? "ok" : "wt") + '">' + (tutup ? "Sudah diterima pusat" : "Berjalan") + '</span></div>' +
-      '<p class="hint">Pagi: isi barang dari <b>nota mitra</b> (nomor mitra dan jumlahnya). Sebelum balik ke pusat jam 12: isi <b>sisa</b> (tidak laku) dan <b>basi</b> (rusak/basi, difoto). Isi 0 kalau habis.</p></div>';
+      '<p class="hint">Pagi: isi barang dari <b>nota mitra</b> (nomor mitra dan jumlahnya). Sebelum balik ke pusat jam 12: isi <b>sisa</b> (tidak laku) dan <b>basi</b> (rusak/basi, difoto). Isi 0 kalau habis.</p></div>'
+    // Brosur siap kirim (halaman terpisah, tab baru)
+    h += '<a class="m" href="brosur.html" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:inherit"><b>Brosur ›</b><p class="hint">Ada yang mau pesan atau buka cabang? Buka brosurnya, lalu kirim ke WA.</p></a>';
     var M = CS.data.mitra || [], ada = {}; D.baris.forEach(function (r) { ada[r.gid] = 1; });
     var namaM = function (m) { return (m.nomor != null ? "No. " + m.nomor + " · " : "") + m.nama; };
     if (!tutup) {

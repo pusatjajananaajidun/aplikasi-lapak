@@ -114,3 +114,23 @@ header.band h1{font-size:19px;font-weight:700}
 .nota{display:flex;flex-direction:column;gap:6px}
 .nota + .nota{border-top:1px solid var(--fri-line)}
 .nota button.wk{border-top:0}
+
+/* Grafik laku per hari (20 Des 2026): SVG biasa, warna ikut tema */
+.gr{padding:10px 14px 8px}
+.gr-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.gr-h .lbl{margin:0;white-space:nowrap}
+.gr-h small{color:var(--muted);font-size:12.5px;text-align:right}
+.gr-h small b{color:var(--ink);font-weight:700}
+.gr svg{display:block;width:100%;height:auto;margin-top:8px;overflow:visible}
+.gr .bp{fill:var(--leaf)}
+.gr .bc{fill:#F6A5A7}
+.gr .nanti{fill:var(--line)}
+.gr .gs{stroke:var(--line);stroke-width:1}
+.gr .tx{fill:var(--muted);font-size:10.5px;font-family:var(--f)}
+.gr .tx.top{fill:var(--ink);font-weight:700}
+.gr .tv{fill:var(--ink);font-size:11px;font-weight:700;font-family:var(--f)}
+.gr-k{display:flex;gap:14px;font-size:12px;color:var(--muted);margin:4px 0 2px}
+.gr-k i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.gr-k .kp{background:var(--leaf)}
+.gr-k .kc{background:#F6A5A7}
+@media (prefers-color-scheme: dark){.gr .bc,.gr-k .kc{fill:#9A3C3F;background:#9A3C3F}}

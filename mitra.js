@@ -152,6 +152,51 @@
     return el("div", "sum", "<small>Penjualan " + (w.jumat >= S.D.hariIni ? "minggu ini" : "minggu itu") + "</small><b>" + rp(c.jual - (c.selesai ? c.kres : 0)) + '</b><span class="st">' + st + "</span>");
   }
 
+  /* ---------- Grafik laku per hari: SVG biasa, tanpa library, dari angka yang sama dengan tabel ---------- */
+  function lakuHari(h) {
+    var p = 0, c = 0, ada = false;
+    if (h) h.item.forEach(function (it) { if (psnB(it) || it.laku == null) return; ada = true; if (cab(it)) c += it.laku; else p += it.laku; });
+    return { p: Math.max(0, p), c: Math.max(0, c), ada: ada };
+  }
+  function titikHari(i, h, nanti) { var l = lakuHari(h), d = tgl(i); l.hr = HR[d.getDay()]; l.tg = d.getDate(); l.iso = i; l.nanti = !!nanti; l.nama = pendek(i); return l; }
+  // Rentang panjang (lebih dari 31 hari): dijumlah per minggu Sabtu–Jumat supaya batangnya tidak terlalu tipis
+  function perMinggu(T) {
+    var out = [], k = {};
+    T.forEach(function (t) {
+      var d = tgl(t.iso); d.setDate(d.getDate() - (d.getDay() + 1) % 7); var s = iso(d);
+      if (!k[s]) { k[s] = { p: 0, c: 0, ada: false, hr: "", tg: d.getDate(), bl: BL[d.getMonth()], nama: "minggu " + panjang(s) }; out.push(k[s]); }
+      k[s].p += t.p; k[s].c += t.c; k[s].ada = k[s].ada || t.ada;
+    });
+    return out;
+  }
+  function grafik(T, judul) {
+    var n = T.length, tot = T.map(function (t) { return t.p + t.c; }), maks = Math.max.apply(null, tot.concat([0]));
+    if (!n || !maks) return null;   // belum ada yang laku: tidak usah tampil grafik kosong
+    var adaC = T.some(function (t) { return t.c > 0; }), dua = n <= 8, nilai = n <= 14;
+    var W = 320, atas = nilai ? 16 : 6, bawah = dua ? 30 : 16, tinggi = 120, H = atas + tinggi + bawah, slot = W / n, lb = Math.min(34, slot * 0.64), lompat = Math.ceil(n / 10);
+    var top = 0; tot.forEach(function (v, i) { if (v > tot[top]) top = i; });
+    var g = '<line class="gs" x1="0" x2="' + W + '" y1="' + (atas + tinggi + .5) + '" y2="' + (atas + tinggi + .5) + '"/>';
+    T.forEach(function (t, i) {
+      var x = i * slot + (slot - lb) / 2, cx = (i * slot + slot / 2).toFixed(1), hp = t.p / maks * tinggi, hc = t.c / maks * tinggi, y0 = atas + tinggi;
+      if (t.nanti) g += '<rect class="nanti" x="' + x.toFixed(1) + '" y="' + (y0 - 3) + '" width="' + lb.toFixed(1) + '" height="3" rx="1.5"/>';
+      if (hp) g += '<rect class="bp" x="' + x.toFixed(1) + '" y="' + (y0 - hp).toFixed(1) + '" width="' + lb.toFixed(1) + '" height="' + hp.toFixed(1) + '" rx="2"/>';
+      if (hc) g += '<rect class="bc" x="' + x.toFixed(1) + '" y="' + (y0 - hp - hc).toFixed(1) + '" width="' + lb.toFixed(1) + '" height="' + hc.toFixed(1) + '" rx="2"/>';
+      if (nilai && tot[i]) g += '<text class="tv" x="' + cx + '" y="' + (y0 - hp - hc - 4).toFixed(1) + '" text-anchor="middle">' + tot[i] + '</text>';
+      if (dua) g += '<text class="tx' + (i === top ? " top" : "") + '" x="' + cx + '" y="' + (y0 + 13) + '" text-anchor="middle">' + (t.hr || t.bl) + '</text><text class="tx' + (i === top ? " top" : "") + '" x="' + cx + '" y="' + (y0 + 26) + '" text-anchor="middle">' + t.tg + '</text>';
+      else if (i % lompat === 0 || i === top) g += '<text class="tx' + (i === top ? " top" : "") + '" x="' + cx + '" y="' + (y0 + 13) + '" text-anchor="middle">' + t.tg + '</text>';
+    });
+    var kata = T.filter(function (t, i) { return tot[i]; }).map(function (t) { return t.nama + " " + (t.p + t.c) + " pcs"; }).join(", ");
+    var b = el("div", "box gr", '<div class="gr-h"><p class="lbl">' + judul + '</p><small>Paling ramai: <b>' + esc(T[top].nama) + " · " + tot[top] + " pcs</b></small></div>" +
+      '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(judul + ": " + kata) + '">' + g + "</svg>" +
+      (adaC ? '<div class="gr-k"><span><i class="kp"></i>' + PUSAT + '</span><span><i class="kc"></i>Cabang</span></div>' : ""));
+    return b;
+  }
+  function grafikMinggu(w, c) {
+    var T = [], d = tgl(w.mulai);
+    for (var k = 0; k < 7; k++, d.setDate(d.getDate() + 1)) { var i = iso(d); T.push(titikHari(i, c.peta[i], i > S.D.hariIni)); }
+    return grafik(T, "Laku per hari");
+  }
+
   /* ---------- Tab ---------- */
   function viewMinggu(v) {
     var W = S.D.minggu; if (S.wi < 0) S.wi = W.length - 1;
@@ -164,7 +209,10 @@
     var ada = false;
     for (; iso(d) <= akhirHari && iso(d) < w.jumat; d.setDate(d.getDate() + 1)) { box.appendChild(barisHari(iso(d), c.peta[iso(d)])); ada = true; }
     if (!ada) box.appendChild(el("p", "q", "Belum ada hari yang lewat di minggu ini."));
-    v.append(nav, ringkas(w, c), box, kotakJumat(w, c));
+    var gr = grafikMinggu(w, c);
+    v.append(nav, ringkas(w, c));
+    if (gr) v.appendChild(gr);
+    v.append(box, kotakJumat(w, c));
   }
   function viewHari(v) {
     var w = S.D.minggu[S.D.minggu.length - 1], c = hitung(w), hi = S.D.hariIni;
@@ -223,8 +271,10 @@
       S.rDari = ins[0].value; S.rSampai = ins[1].value; render();
     };
     var peta = semuaHari(), box = el("div", "box"), jual = 0, jcab = 0, rper = {}, kres = 0, pkg = 0, kresList = [], ada = false;
+    var T = [];
     for (var d = S.rDari; d <= S.rSampai; d = tambahHari(d, 1)) {
       var h = peta[d];
+      T.push(titikHari(d, h));
       if (h) {
         ada = true; box.appendChild(barisHari(d, h));
         h.item.forEach(function (it) { if (it.rp != null) { jual += it.rp; if (cab(it)) { jcab += it.rp; tambahPer(rper, it); } } });
@@ -236,7 +286,10 @@
     if (!ada) box.appendChild(el("p", "q", "Tidak ada setoran di tanggal itu."));
     var st = (kres ? "Kresek " + kresList.map(function (k) { return "Jumat " + panjang(k[0]) + " " + rp(-k[1]); }).join(", ") : "Tidak ada Jumat (tutup buku kresek) di tanggal ini") + (pkg ? " · packaging " + rp(-pkg) : "");
     var sum = el("div", "sum", "<small>Penjualan " + tglR(S.rDari, S.rSampai) + "</small><b>" + rp(jual) + '</b><span class="st">' + st + (kres || pkg ? "<br>Setelah potongan " + rp(jual - kres - pkg) : "") + (jcab ? "<br>" + bagian(jual - jcab, rper) : "") + "</span>");
-    v.append(frm, sum, box);
+    var gr = T.length > 1 ? (T.length > 31 ? grafik(perMinggu(T), "Laku per minggu") : grafik(T, "Laku per hari")) : null;
+    v.append(frm, sum);
+    if (gr) v.appendChild(gr);
+    v.appendChild(box);
     var B = (S.D.bayar || []).filter(function (b) { return b.sampai >= S.rDari && b.dari <= S.rSampai; });
     v.appendChild(kotakBayar(B.length ? B : (S.D.bayar || []).slice(0, 5), B.length ? "Pembayaran di tanggal ini" : "Pembayaran terakhir"));
   }
