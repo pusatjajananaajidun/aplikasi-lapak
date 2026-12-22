@@ -536,3 +536,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .m.grup.done{box-shadow:inset 4px 0 0 var(--ok)}
 /* Lembar "Lainnya" bisa digulir di HP layar pendek */
 @media (max-width:1023px){.lain .sheet{max-height:calc(100% - 24px);overflow-y:auto;-webkit-overflow-scrolling:touch}}
+
+/* ===== Versi 95 (22 Des 2026): Safari iPhone kadang menaruh menu bawah lebih tinggi dari dasar layar
+   (waktu bilah alamat mengecil), jadi isi halaman kelihatan di celah bawahnya. Warna menu diteruskan
+   ke bawah layar supaya celah itu tertutup. Di layar lebar menu ada di samping, jadi tidak perlu. ===== */
+@media (max-width:1023px){
+  .bnav::after{content:"";position:absolute;left:0;right:0;top:100%;height:320px;background:var(--card);pointer-events:none}
+  .lain .scrim{bottom:-320px}
+}
