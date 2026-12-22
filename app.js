@@ -12,7 +12,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
-  var VERSI_APP = "93 (20 Des, grafik laku per hari di laporan mitra)", VERSI_NO = "93";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "94 (21 Des, tampilan dirapikan: pesan tidak tertutup menu, kotak isian tidak bikin zoom)", VERSI_NO = "94";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek (sama dengan server): < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -491,7 +491,7 @@
       .concat(owner ? [["lap", "Laporan", "chart", "khusus owner"]] : []).concat([["kelola", "Kelola", "gear", "mitra · harga"], ["link", "Link", "link", "laporan mitra"]]);
     if (!T.data && !T.busy && !T.pesan) setTimeout(muatTugas, 0);
     var diLain = !UTAMA.some(function (u) { return u[0] === S.tab; }), belum = S.data.mitra.filter(function (x) { return x.kirim && x.sisa == null; }).length;
-    h += '<nav class="bnav" aria-label="Menu utama">' + UTAMA.map(function (u) { return '<button type="button" id="t-' + u[0] + '" class="' + (S.tab === u[0] ? "on" : "") + '"' + (S.tab === u[0] ? ' aria-current="page"' : '') + '>' + ic(u[2]) + u[1] + (u[0] === "rekap" && belum ? '<span class="nb">' + belum + '</span>' : '') + '</button>'; }).join("") +
+    h += '<nav class="bnav" aria-label="Menu utama">' + UTAMA.map(function (u) { return '<button type="button" id="t-' + u[0] + '" class="' + (S.tab === u[0] && !S.lainnya ? "on" : "") + '"' + (S.tab === u[0] ? ' aria-current="page"' : '') + '>' + ic(u[2]) + u[1] + (u[0] === "rekap" && belum ? '<span class="nb">' + belum + '</span>' : '') + '</button>'; }).join("") +
       '<button type="button" id="t-lain" class="' + (diLain || S.lainnya ? "on" : "") + '" aria-expanded="' + !!S.lainnya + '">' + ic("grid") + 'Lainnya' + (tugasBelum() ? '<span class="nb">' + tugasBelum() + '</span>' : '') + '</button></nav>' +
       '<div class="lain' + (S.lainnya ? " buka" : "") + '"><div class="scrim" id="lain-tutup"></div><div class="sheet" role="dialog" aria-label="Menu lainnya"><div class="grab"></div><b>Menu lainnya</b><div class="mgrid">' +
       LAIN.map(function (l) { return '<button type="button" id="t-' + l[0] + '" class="mi' + (S.tab === l[0] || l[0] === "link" && S.tab === "kelola" && K.sub === "link" ? " on" : "") + '">' + ic(l[2]) + l[1] + (l[0] === "tugas" && tugasBelum() ? ' <span class="nb">' + tugasBelum() + '</span>' : '') + '<small>' + l[3] + '</small></button>'; }).join("") +
@@ -2471,7 +2471,8 @@
       muatPsnSisa();
       var aktif = D.mitra.filter(function (x) { return x.kirim || x.saldo || cabBawa(x) > 0; });
       var isi = aktif.filter(function (x) { return (!x.kirim || x.sisa != null) && cabSisaLengkap(x); }).length;
-      document.getElementById("prog").innerHTML = '<span>Sisa terisi ' + isi + ' dari ' + aktif.length + '</span><span>' + (isi < aktif.length ? "Belum lengkap" : "Lengkap ✓") + '</span>';
+      document.getElementById("prog").innerHTML = '<span>Sisa terisi ' + isi + ' dari ' + aktif.length + '</span><span>' + (isi < aktif.length ? "Belum lengkap" : "Lengkap ✓") + '</span>' +
+        (aktif.length ? '<i class="prog-bar' + (isi >= aktif.length ? ' full' : '') + '"><b style="width:' + Math.round(isi / aktif.length * 100) + '%"></b></i>' : '');
       // Produk satu mitra (beda harga) dijejerkan, lalu ditutup kotak total gabungan
       // Belum isi sisa paling atas, lalu belum dibayar, yang beres di bawah
       var tampil = urutan(aktif, function (x) { var c = hitung(x); return (x.kirim && x.sisa == null) || !cabSisaLengkap(x) ? 0 : x.tipe === "cash" && !x.status && c.bayar !== 0 ? 1 : 2; }).filter(cari), urut = [], sudah = {};

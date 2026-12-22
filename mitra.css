@@ -134,3 +134,6 @@ header.band h1{font-size:19px;font-weight:700}
 .gr-k .kp{background:var(--leaf)}
 .gr-k .kc{background:#F6A5A7}
 @media (prefers-color-scheme: dark){.gr .bc,.gr-k .kc{fill:#9A3C3F;background:#9A3C3F}}
+
+/* Versi 94: kotak tanggal minimal 16px supaya iPhone tidak memperbesar layar waktu diketuk */
+@media (pointer:coarse){.rng input{font-size:16px}}

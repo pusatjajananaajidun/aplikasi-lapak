@@ -503,3 +503,36 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .fribox .btn-s{align-self:flex-start;margin-top:4px}
 #list .m.rp .cb-tot{font-size:13px;color:var(--muted)}
 #list .m.rp .cb-tot b{color:var(--ink)}
+
+/* ===== Versi 94 (21 Des 2026): rapikan tampilan & kemudahan pakai di HP ===== */
+/* Pesan singkat (toast) dulu tertutup menu bawah: sekarang di atas menu */
+.toast{z-index:60;bottom:calc(84px + env(safe-area-inset-bottom,0px));box-shadow:0 8px 24px -10px rgba(0,0,0,.45);font-weight:600;line-height:1.35}
+/* iPhone memperbesar layar (zoom) kalau kotak isian di bawah 16px: semua kotak isian di HP minimal 16px */
+@media (pointer:coarse){
+  input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}
+  .step input{font-size:22px!important}
+  .u-row input{font-size:18px!important}
+  .lp-r input{font-size:17px!important}
+}
+/* Kotak cari di Masuk & Sisa ikut menempel di bawah kepala halaman waktu digulir, jadi tidak perlu gulir ke atas lagi */
+#q{position:-webkit-sticky;position:sticky;top:calc(max(6px,env(safe-area-inset-top,0px)) + 66px);z-index:4;box-shadow:0 -12px 0 var(--bg),0 6px 14px -12px rgba(0,0,0,.4)}
+/* Garis kemajuan isi sisa */
+.prog .prog-bar{display:block;flex:1 1 100%;height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:2px}
+.prog .prog-bar b{display:block;height:100%;background:var(--pri);border-radius:99px;transition:width .3s}
+.prog .prog-bar.full b{background:var(--ok)}
+/* Tombol kecil yang sering dipencet dibuat lebih gampang kena jempol */
+.mh .ke-lap{min-height:34px;padding:6px 12px;font-size:13px;font-weight:600;border-radius:10px}
+.habis-r .habis{min-height:44px}
+.semua-mitra{min-height:44px;font-weight:600}
+/* Tulisan kecil sedikit diperbesar supaya gampang dibaca */
+.bnav button{font-size:12.5px}
+.mi small{font-size:12px}
+.tag{font-size:12.5px;padding:3px 9px}
+.rk-sum small{font-size:12.5px}
+.hint{font-size:13.5px}
+.mh small.uk{font-size:12.5px}
+/* Kartu yang sudah beres: garis hijau di kiri, lebih jelas mana yang belum */
+.m.done{box-shadow:inset 4px 0 0 var(--ok)}
+.m.grup.done{box-shadow:inset 4px 0 0 var(--ok)}
+/* Lembar "Lainnya" bisa digulir di HP layar pendek */
+@media (max-width:1023px){.lain .sheet{max-height:calc(100% - 24px);overflow-y:auto;-webkit-overflow-scrolling:touch}}
