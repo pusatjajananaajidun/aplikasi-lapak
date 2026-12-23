@@ -12,7 +12,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }   // kutip ikut diamankan: teks dipakai juga di dalam value="..."
-  var VERSI_APP = "103 (23 Des, di HP halaman tidak digulir, menu bawah bagian halaman biasa)", VERSI_NO = "103";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "104 (23 Des, nama mitra utuh, rekap lebih ringkas, ikon menu dibedakan)", VERSI_NO = "104";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek (sama dengan server): < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -560,7 +560,7 @@
     if (S.pesan) h += '<div class="banner">' + esc(S.pesan) + '</div>';
     if (!D) { a.innerHTML = h + (S.offline ? '<p class="hint">Belum ada data tersimpan di HP ini. Sambungkan internet dulu.</p>' : '<div class="list">' + kerangka(4) + '</div>'); ikatAtas(); return; }
     var UTAMA = [["pagi", "Masuk", "sun"], ["sisa", "Sisa", "coins"], ["rekap", "Rekap", "table"], ["kas", "Kas", "wallet"]];
-    var LAIN = [["tugas", "Tugas", "clip", "catatan & tugas"], ["ubah", "Laporan mitra", "table", "lihat, ubah & bayar"], ["pkg", "Packaging", "box", "stok · kresek"], ["produk", "Produk", "tag", "katalog · WA"], ["psn", "Pesanan", "clip", "pembeli"], ["absen", "Absen", "cal", "gaji"], ["cabang", "Cabang", "box", "setor & terima"]]
+    var LAIN = [["tugas", "Tugas", "clip", "catatan & tugas"], ["ubah", "Laporan mitra", "table", "lihat, ubah & bayar"], ["pkg", "Packaging", "box", "stok · kresek"], ["produk", "Produk", "tag", "katalog · WA"], ["psn", "Pesanan", "bag", "pembeli"], ["absen", "Absen", "cal", "gaji"], ["cabang", "Cabang", "store", "setor & terima"]]
       .concat(owner ? [["lap", "Laporan", "chart", "khusus owner"]] : []).concat([["kelola", "Kelola", "gear", "mitra · harga"], ["link", "Link", "link", "laporan mitra"]]);
     if (!T.data && !T.busy && !T.pesan) setTimeout(muatTugas, 0);
     var diLain = !UTAMA.some(function (u) { return u[0] === S.tab; }), belum = S.data.mitra.filter(function (x) { return x.kirim && x.sisa == null; }).length;
@@ -1572,8 +1572,7 @@
     L.forEach(function (t) { n[t.s[0]] = (n[t.s[0]] || 0) + 1; });
     var aktif = L.filter(function (t) { return t.s[0] !== "off"; });
     var f = RK.f, tampil = (f === "off" ? L.filter(function (t) { return t.s[0] === "off"; }) : aktif.filter(function (t) { return !f || t.s[0] === f || f === "wt" && t.s[0] === "tr"; }));
-    var h = '<div class="rk-sum"><div><b>' + aktif.length + '</b><small>setor</small></div><div class="bad"><b>' + (n.bad || 0) + '</b><small>belum isi sisa</small></div><div class="wt"><b>' + ((n.wt || 0) + (n.tr || 0)) + '</b><small>belum dibayar</small></div></div>' +
-      '<div class="who-k rk-f">' + [["", "Semua", aktif.length], ["bad", "Belum isi sisa", n.bad || 0], ["wt", "Belum dibayar", (n.wt || 0) + (n.tr || 0)], ["ok", "Beres", n.ok || 0], ["off", "Tidak setor", n.off || 0]].map(function (z) {
+    var h = '<div class="who-k rk-f">' + [["", "Semua", aktif.length], ["bad", "Belum isi sisa", n.bad || 0], ["wt", "Belum dibayar", (n.wt || 0) + (n.tr || 0)], ["ok", "Beres", n.ok || 0], ["off", "Tidak setor", n.off || 0]].map(function (z) {
         return '<button type="button" data-rf="' + z[0] + '" class="' + (f === z[0] ? "on" : "") + '">' + z[1] + ' <span class="rk-n ' + z[0] + '">' + z[2] + '</span></button>'; }).join("") + '</div>';
     if (!tampil.length) h += '<p class="hint">' + (f === "bad" ? "Semua sisa sudah diisi ✓" : f === "wt" ? "Semua sudah dibayar ✓" : "Tidak ada.") + '</p>';
     else h += '<div class="rk-tab"><table><thead><tr><th>Mitra</th><th>Kirim</th><th>Sisa</th><th>Laku</th><th>Bayar</th><th>Status</th></tr></thead><tbody>' + tampil.map(function (t) {

@@ -287,11 +287,6 @@ details.m summary b::after{content:" ▾";color:var(--muted)}
 .seg3.s4{grid-template-columns:repeat(4,1fr)}.seg3.s4 button{font-size:12.5px}
 .calc .r.tot.minus span:last-child{color:var(--neg)}
 /* rekap harian */
-.rk-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.rk-sum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
-.rk-sum b{display:block;font-family:var(--fd);font-size:24px;font-variant-numeric:tabular-nums}
-.rk-sum small{color:var(--muted);font-size:11.5px}
-.rk-sum .bad b{color:var(--neg)}.rk-sum .wt b{color:var(--warn)}
 .rk-f button{font-size:12.5px;padding:6px 10px}
 .rk-n{display:inline-block;min-width:18px;text-align:center;border-radius:99px;font-size:11px;padding:0 5px;background:var(--line);color:var(--ink)}
 .rk-n.bad{background:var(--neg);color:#fff}.rk-n.wt{background:var(--warn);color:#fff}.rk-n.ok{background:var(--ok);color:#fff}
@@ -300,7 +295,6 @@ details.m summary b::after{content:" ▾";color:var(--muted)}
 .rk-tab th,.rk-tab td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 .rk-tab th:first-child,.rk-tab td:first-child{text-align:left;position:sticky;left:0;background:var(--card);max-width:46vw;overflow:hidden;text-overflow:ellipsis}
 .rk-tab th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
-.rk-tab tr.bad td:first-child{box-shadow:inset 3px 0 0 var(--neg)}.rk-tab tr.wt td:first-child,.rk-tab tr.tr td:first-child{box-shadow:inset 3px 0 0 var(--warn)}.rk-tab tr.ok td:first-child{box-shadow:inset 3px 0 0 var(--ok)}
 .rk-tab td.kosong{color:var(--neg);font-weight:700}
 .rk-nm{all:unset;cursor:pointer;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:block}
 .rk-nm:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
@@ -528,12 +522,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .bnav button{font-size:12.5px}
 .mi small{font-size:12px}
 .tag{font-size:12.5px;padding:3px 9px}
-.rk-sum small{font-size:12.5px}
 .hint{font-size:13.5px}
 .mh small.uk{font-size:12.5px}
-/* Kartu yang sudah beres: garis hijau di kiri, lebih jelas mana yang belum */
-.m.done{box-shadow:inset 4px 0 0 var(--ok)}
-.m.grup.done{box-shadow:inset 4px 0 0 var(--ok)}
 /* Lembar "Lainnya" bisa digulir di HP layar pendek */
 @media (max-width:1023px){.lain .sheet{max-height:calc(100% - 24px);overflow-y:auto;-webkit-overflow-scrolling:touch}}
 
@@ -577,3 +567,12 @@ body{padding-top:calc(12px + var(--atas))}
   body > .bnav::after{display:none}
 }
 @media (min-width:700px) and (max-width:1023px){body > .bnav{width:560px;border:1px solid var(--line);border-radius:18px 18px 0 0}}
+/* Versi 104 (23 Des 2026): hasil cek impeccable */
+/* nama mitra tampil utuh (paling banyak 2 baris), bukan dipotong titik-titik */
+#list .m.rp .nm b{white-space:normal;overflow:hidden;text-overflow:clip;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
+.rk-tab th:first-child,.rk-tab td:first-child{white-space:normal;min-width:148px;max-width:52vw}
+.rk-nm{white-space:normal;overflow:hidden;text-overflow:clip;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
+/* bayangan di tepi kanan tabel selama masih bisa digeser */
+.rk-tab{background:linear-gradient(to left,var(--card) 40%,rgba(255,255,255,0)) right center/24px 100% no-repeat local,radial-gradient(farthest-side at 100% 50%,rgba(0,0,0,.16),rgba(0,0,0,0)) right center/12px 100% no-repeat scroll,var(--card)}
+/* angka uang di Kas tidak menempel ke tepi kotak */
+#kas input.uang{padding:0 14px}
