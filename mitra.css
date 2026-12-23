@@ -137,3 +137,8 @@ header.band h1{font-size:19px;font-weight:700}
 
 /* Versi 94: kotak tanggal minimal 16px supaya iPhone tidak memperbesar layar waktu diketuk */
 @media (pointer:coarse){.rng input{font-size:16px}}
+
+/* Versi 100: jarak poni hanya dari ikon layar utama (di tab browser bilahnya sudah menutupi poni) */
+:root{--atas:0px}
+@media (display-mode:standalone){:root{--atas:env(safe-area-inset-top,0px)}}
+body{padding-top:calc(16px + var(--atas))}

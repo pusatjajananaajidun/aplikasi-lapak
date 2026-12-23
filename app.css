@@ -553,3 +553,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .kg-e{font-size:14px}
 .kg-add{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .kg-add input{flex:1 1 180px;min-width:0}.kg-add select{flex:1 1 120px}.kg-add .pay{flex:1 1 100%}
+
+/* ===== Versi 100 (23 Des 2026): di tab browser (Chrome iPhone) jarak poni ikut dihitung padahal bilah browser
+   sudah menutupi poni, jadi kepala hijau turun dan isi kelihatan di atasnya. Jarak poni sekarang hanya dipakai
+   kalau aplikasi dibuka dari ikon layar utama. ===== */
+:root{--atas:0px}
+@media (display-mode:standalone){:root{--atas:env(safe-area-inset-top,0px)}}
+body{padding-top:calc(12px + var(--atas))}
+.hdr{top:max(6px,var(--atas));box-shadow:0 4px 14px -10px rgba(0,0,0,.35),0 -16px 0 0 var(--bg)}
+#q{top:calc(max(6px,var(--atas)) + 66px)}

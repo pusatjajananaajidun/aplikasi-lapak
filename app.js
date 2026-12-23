@@ -12,7 +12,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }   // kutip ikut diamankan: teks dipakai juga di dalam value="..."
-  var VERSI_APP = "99 (23 Des, angka masuk aman saat pesanan batal)", VERSI_NO = "99";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "101 (23 Des, layar Google tanpa alamat supabase)", VERSI_NO = "101";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek (sama dengan server): < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -158,8 +158,9 @@
     a.innerHTML = '<div class="pin"><div class="logo"><img src="logo-putih.png" alt="Pusat Jajanan Aa Jidun"></div><h1>Lapak Pasir Koja</h1><p class="hint">Masukkan PIN kamu, lalu pencet OK</p><div class="dots">' + dots +
       '</div><div class="err">' + esc(S.err) + '</div><div class="keys">' + keys + '</div>' +
       '<button type="button" class="btn-g" id="masuk-google"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.8-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>Masuk dengan Google</button>' +
-      '<p class="hint">Pakai akun Google yang sudah didaftarkan owner.</p></div>';
+      '<p class="hint">Pakai akun Google yang sudah didaftarkan owner.</p>' + (S.gLama ? '<button type="button" class="btn-s" id="google-lama">Coba cara lama</button>' : '') + '</div>';
     a.querySelector("#masuk-google").onclick = masukGoogle;
+    if (S.gLama) a.querySelector("#google-lama").onclick = masukGoogleLama;
     a.querySelectorAll("[data-k]").forEach(function (b) {
       b.onclick = function () {
         var k = b.dataset.k; S.err = "";
@@ -187,10 +188,37 @@
   }
   /* ---------- Login Google (Supabase Auth). Akun Google cuma dipakai sekali untuk dapat sesi biasa, lalu dilepas. ---------- */
   var AUTH_URL = String(window.API_URL || "").replace(/\/rest\/v1\/.*$/, "/auth/v1");
+  // Cara baru (v101): langsung ke Google, balik ke halaman aplikasi sendiri (layar Google menulis alamat aplikasi, bukan supabase.co).
+  // Google kirim id_token; ditukar di Supabase jadi sesi sebentar, lalu loginGoogle seperti biasa. Client ID Google memang publik.
+  var GOOGLE_CLIENT = "450766165233-9spgqrpnbjt0d0cngnjgbaa0dd8dj2h2.apps.googleusercontent.com", K_GOOGLE = P_SIMPAN + "google";
+  function halamanIni() { return location.origin + location.pathname.replace(/index\.html$/, ""); }
+  function hex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }
+  function acak() { var a = new Uint8Array(16); crypto.getRandomValues(a); return hex(a); }
   function masukGoogle() {
     if (!navigator.onLine) { S.err = "Tidak ada sinyal. Masuk Google butuh internet."; render(); return; }
+    if (!(window.crypto && crypto.subtle && window.TextEncoder)) return masukGoogleLama();
+    var nonce = acak(), state = acak();
+    tulis(K_GOOGLE, { n: nonce, s: state, t: Date.now() });
     S.err = "Membuka Google…"; render();
-    location.href = AUTH_URL + "/authorize?provider=google&prompt=select_account&redirect_to=" + encodeURIComponent(location.origin + location.pathname);
+    crypto.subtle.digest("SHA-256", new TextEncoder().encode(nonce)).then(function (h) {
+      location.href = "https://accounts.google.com/o/oauth2/v2/auth?" + [["client_id", GOOGLE_CLIENT], ["redirect_uri", halamanIni()], ["response_type", "id_token"],
+        ["scope", "openid email profile"], ["nonce", hex(h)], ["state", state], ["prompt", "select_account"]].map(function (p) { return p[0] + "=" + encodeURIComponent(p[1]); }).join("&");
+    }).catch(masukGoogleLama);
+  }
+  function googleIdToken(idt, state) {
+    var g = baca(K_GOOGLE); tulis(K_GOOGLE, null);
+    if (!g || !state || g.s !== state || Date.now() - g.t > 15 * 60000) { S.err = "Login Google kedaluwarsa. Pencet Masuk dengan Google lagi."; return; }
+    S.err = "Mengecek akun Google…";
+    fetch(AUTH_URL + "/token?grant_type=id_token", { method: "POST", headers: { "Content-Type": "application/json", "apikey": window.API_KEY },
+      body: JSON.stringify({ provider: "google", id_token: idt, nonce: g.n }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.access_token) throw new Error(j.msg || j.error_description || ("HTTP " + r.status)); return j.access_token; }); })
+      .then(googleSelesai)
+      .catch(function () { S.err = "Login Google gagal. Coba lagi, atau pakai PIN."; S.gLama = true; render(); });
+  }
+  // Cara lama (lewat halaman Supabase), cadangan sampai cara baru terbukti jalan
+  function masukGoogleLama() {
+    S.err = "Membuka Google…"; render();
+    location.href = AUTH_URL + "/authorize?provider=google&prompt=select_account&redirect_to=" + encodeURIComponent(halamanIni());
   }
   function googleSelesai(jwt) {
     S.err = "Mengecek akun Google…";
@@ -201,6 +229,13 @@
       .catch(function () { S.err = "Login Google gagal (sinyal?). Coba lagi."; render(); })
       .then(function () { fetch(AUTH_URL + "/logout", { method: "POST", headers: { "apikey": window.API_KEY, "Authorization": "Bearer " + jwt } }).catch(function () {}); });
   }
+  (function () {   // balik langsung dari Google: #state=…&id_token=… atau #error=…
+    if (!/(^#|&)(id_token|error)=/.test(location.hash || "")) return;
+    var h = new URLSearchParams(location.hash.slice(1));
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    if (h.get("id_token")) googleIdToken(h.get("id_token"), h.get("state"));
+    else { tulis(K_GOOGLE, null); S.err = h.get("error") === "access_denied" ? "Masuk Google dibatalkan." : "Masuk Google gagal (" + h.get("error") + "). Coba lagi, atau pakai PIN."; S.gLama = true; }
+  })();
   (function () {   // balik dari Google: #access_token=… atau #error_description=…
     if (!/access_token=|error_description=/.test(location.hash || "")) return;
     var h = new URLSearchParams(location.hash.slice(1)), jwt = h.get("access_token"), salah = h.get("error_description");
