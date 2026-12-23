@@ -12,7 +12,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }   // kutip ikut diamankan: teks dipakai juga di dalam value="..."
-  var VERSI_APP = "98 (23 Des, lebih aman: isian pesanan, PIN baru petugas)", VERSI_NO = "98";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "99 (23 Des, angka masuk aman saat pesanan batal)", VERSI_NO = "99";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek (sama dengan server): < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -83,10 +83,18 @@
 
   /* ---------- Antrean simpan ---------- */
   var tunda;
+  // Angka masuk yang dilihat HP ini sebelum diubah. Kalau di server sudah beda (pesanan masuk/batal, HP lain), server pakai selisihnya saja.
+  function tandaiDari(op, x) {
+    if (op.jenis !== "kirim" || op.nilai == null) return;
+    var lama = S.antre.filter(function (o) { return o.row === op.row && o.jenis === "kirim" && o.tanggal === op.tanggal && S.kirimId.indexOf(o.id) < 0; })[0];
+    if (!lama) op.dari = x.kirim == null ? 0 : x.kirim;
+    else if ("dari" in lama) op.dari = lama.dari;   // pencetan beruntun: tetap dari angka sebelum pencetan pertama
+  }
   function catat(x, jenis, nilai, label) {
     var op = { id: uid(), tanggal: S.data.tanggal, row: x.row, nama: x.nama, jenis: jenis, nilai: nilai };
     // Pencetan beruntun untuk angka yang sama cukup dikirim yang terakhir
     if (jenis === "kirim" || jenis === "sisa") {
+      tandaiDari(op, x);
       S.antre = S.antre.filter(function (o) { return !(o.row === op.row && o.jenis === jenis && o.tanggal === op.tanggal && S.kirimId.indexOf(o.id) < 0); });
     }
     S.antre.push(op); tulis(K_ANTRE, S.antre);
@@ -870,6 +878,7 @@
   function ubahAngka(hr, x, jenis, n) {
     if (jenis === "sisa" && n != null && n > (x.kirim || 0)) { toast("Sisa tidak boleh lebih dari masuk (" + (x.kirim || 0) + ")."); render(); return; }
     var op = { id: uid(), tanggal: hr.tanggal, row: x.row, nama: x.nama, jenis: jenis, nilai: n };
+    tandaiDari(op, x);
     S.antre = S.antre.filter(function (o) { return !(o.row === op.row && o.jenis === jenis && o.tanggal === op.tanggal && S.kirimId.indexOf(o.id) < 0); });
     S.antre.push(op); tulis(K_ANTRE, S.antre); terapkan(S.data, op); tulis(K_HARI, S.data);
     if (n == null) { if (jenis === "kirim") x.kirim = null; x.sisa = null; }
@@ -1621,6 +1630,7 @@
       PS.busy = false; if (sesiHabis(res)) return;
       if (!res.ok) { toast(res.pesan); render(); return; }
       toast(pesan); if (sesudah) sesudah(res); muatPesanan();
+      if (isi.op === "status") muatHari();   // angka masuk mitra ikut berubah (pesanan masuk/ditarik)
     }).catch(function () { PS.busy = false; toast("Tidak ada sinyal. Coba lagi."); render(); });
   }
   function tglPanjang(iso) { var d = dOf(iso); return ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][d.getDay()] + " " + d.getDate() + " " + ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"][d.getMonth()]; }
