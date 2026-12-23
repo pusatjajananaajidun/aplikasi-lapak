@@ -11,8 +11,8 @@
   function baca(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
-  function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
-  var VERSI_APP = "97 (23 Des, masuk pakai akun Google)", VERSI_NO = "97";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }   // kutip ikut diamankan: teks dipakai juga di dalam value="..."
+  var VERSI_APP = "98 (23 Des, lebih aman: isian pesanan, PIN baru petugas)", VERSI_NO = "98";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek (sama dengan server): < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -2319,7 +2319,7 @@
   }
   var KI = { teks: null, busy: false };
   // Login Google (owner): email Google mana boleh masuk sebagai akun siapa
-  var KG = { akun: null, busy: false, pesan: "" };
+  var KG = { akun: null, busy: false, pesan: "", pin: null };
   function kelolaGoogle(isi) {
     KG.busy = true; renderLatar();
     api("kelolaGoogle", isi || {}).then(function (res) {
@@ -2330,13 +2330,14 @@
   }
   function viewGoogle() {
     if (!KG.akun && !KG.busy && !KG.pesan) kelolaGoogle();
-    var h = '<div class="m"><b>Login Google</b><p class="hint">Email Google yang boleh masuk aplikasi, per akun. Dicabut = langsung keluar dari aplikasi. PIN masih tetap bisa dipakai.</p>';
+    var h = '<div class="m"><b>Login Google</b><p class="hint">Email Google yang boleh masuk aplikasi, per akun. Dicabut = langsung keluar dari aplikasi. PIN masih tetap bisa dipakai. PIN baru petugas = 6 angka acak, PIN lama langsung tidak berlaku.</p>';
     if (KG.pesan) h += '<div class="banner">' + esc(KG.pesan) + '</div>';
+    if (KG.pin) h += '<div class="banner">PIN baru ' + esc(KG.pin.nama) + ': <b style="font-size:22px;letter-spacing:3px">' + esc(KG.pin.pin) + '</b><br>Catat sekarang dan kasih langsung ke ' + esc(KG.pin.nama) + '. PIN ini tidak bisa dilihat lagi. <button type="button" class="btn-s" id="kg-pin-ok">Sudah dicatat</button></div>';
     if (!KG.akun) return h + '<p class="hint">' + (KG.busy ? "Memuat…" : "") + '</p></div>';
     var peran = { owner: "Owner", petugas: "Petugas", cabang: "Cabang" };
     KG.akun.forEach(function (a) {
       h += '<div class="kg-r"><span><b>' + esc(a.nama) + '</b> <small class="hint">' + (peran[a.peran] || esc(a.peran)) + '</small></span><span>' +
-        (a.email.length ? a.email.map(function (e) { return '<span class="kg-e">' + esc(e) + ' <button type="button" class="btn-s" data-gc="' + esc(e) + '" aria-label="Cabut ' + esc(e) + '">Cabut</button></span>'; }).join("") : '<small class="hint">belum ada email</small>') + '</span></div>';
+        (a.email.length ? a.email.map(function (e) { return '<span class="kg-e">' + esc(e) + ' <button type="button" class="btn-s" data-gc="' + esc(e) + '" aria-label="Cabut ' + esc(e) + '">Cabut</button></span>'; }).join("") : '<small class="hint">belum ada email</small>') + (a.peran === "petugas" ? '<button type="button" class="btn-s" data-pinbaru="' + a.id + '">PIN baru</button>' : '') + '</span></div>';
     });
     h += '<div class="kg-add"><input type="email" id="kg-email" placeholder="nama@gmail.com" autocomplete="off" autocapitalize="off"><select id="kg-akun">' +
       KG.akun.map(function (a) { return '<option value="' + a.id + '">' + esc(a.nama) + '</option>'; }).join("") + '</select>' +
@@ -2405,6 +2406,17 @@
       if (!nm) { toast("Pilih akunnya."); return; }
       if (confirm(em + " boleh masuk aplikasi sebagai " + nm + "?")) kelolaGoogle({ email: em, petugas: id });
     };
+    if (el("kg-pin-ok")) el("kg-pin-ok").onclick = function () { KG.pin = null; render(); };
+    box.querySelectorAll("[data-pinbaru]").forEach(function (b) { b.onclick = function () {
+      var id = +b.dataset.pinbaru, nm = ((KG.akun || []).filter(function (x) { return x.id === id; })[0] || {}).nama || "petugas ini";
+      if (!confirm("Buat PIN baru untuk " + nm + "? PIN lama langsung tidak bisa dipakai, dan " + nm + " keluar dari aplikasi.")) return;
+      KG.busy = true; renderLatar();
+      api("kelolaPinPetugas", { petugas: id }).then(function (res) {
+        KG.busy = false; if (sesiHabis(res)) return;
+        if (!res.ok) { toast(res.pesan || "Gagal."); render(); return; }
+        KG.pin = { nama: res.nama, pin: res.pin }; render();
+      }).catch(function () { KG.busy = false; toast("Tidak ada sinyal. Coba lagi."); render(); });
+    }; });
     box.querySelectorAll("[data-gc]").forEach(function (b) { b.onclick = function () {
       if (confirm("Cabut " + b.dataset.gc + "? Kalau sedang masuk, langsung keluar.")) kelolaGoogle({ email: b.dataset.gc, cabut: true }); }; });
     if (el("k-salin")) el("k-salin").onclick = function () { var t = K.link; if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast("Link tersalin"); }, function () { toast(t); }); else toast(t); };
