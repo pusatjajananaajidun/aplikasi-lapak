@@ -12,7 +12,7 @@ setNow(new Date(2026, 11, 4, 15, 0)); // Jumat 4 Des, sesudah rekap
 const j = lap.getSheetByName('Jumat (4 Des)'); j.cell(5, 6).v = 14; j.cell(5, 7).v = 2; j.cell(5, 8).v = 12; j.cell(5, 11).v = 102000;
 lap.getSheetByName('Minggu (29 Nov)').cell(5, 6).v = ''; lap.getSheetByName('Minggu (29 Nov)').cell(5, 7).v = ''; lap.getSheetByName('Minggu (29 Nov)').cell(5, 11).v = 0; lap.getSheetByName('Minggu (29 Nov)').cell(5, 8).v = 0;
 // Kresek dihitung saat petugas membuka hari Jumat: (5 x 30 + 12) = 162 pcs x 155 = 25.110 -> 25.000
-const O = post({ aksi: 'login', pin: '123456' }); post({ aksi: 'hari', token: O.token });
+const O = post({ aksi: 'login', pin: '604918' }); post({ aksi: 'hari', token: O.token });
 assert.strictEqual(j.cell(5, 18).v, 25000);
 
 const srv = http.createServer((req, res) => {
@@ -28,7 +28,7 @@ const srv = http.createServer((req, res) => {
   const base = 'http://localhost:' + srv.address().port;
   const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto(base + '/mitra.html?k=dk7yf6cp');
+  await p.goto(base + '/mitra.html?k=contoh02');
   await p.waitForSelector('text=Ibu Risma');
   await p.waitForTimeout(900); // tunggu angka total selesai berlari
   const t = await p.innerText('#app');
@@ -69,14 +69,14 @@ const srv = http.createServer((req, res) => {
   await p.screenshot({ path: path.join(__dirname, 'layar-form-pesanan.png'), fullPage: true });
   assert.strictEqual(await p.locator('.own').count(), 0, 'tanpa sesi owner: tidak ada mode owner');
   // Mode owner: HP yang masuk aplikasi dengan PIN owner bisa ganti-ganti mitra
-  const O = post({ aksi: 'login', pin: '123456' });
+  const O = post({ aksi: 'login', pin: '604918' });
   await p.evaluate(s => localStorage.setItem('lapak.sesi', JSON.stringify(s)), { token: O.token, peran: 'owner', nama: O.nama });
-  await p.goto(base + '/mitra.html?k=dk7yf6cp');
+  await p.goto(base + '/mitra.html?k=contoh02');
   await p.waitForSelector('.own-h small:has-text("mitra")', { timeout: 8000 });
   await p.fill('#o-q', 'yoga');
   await p.click('.own-l button:has-text("Pa Yoga")');
   await p.waitForSelector('header.band h1:has-text("Pa Yoga")', { timeout: 8000 });
-  assert.ok(p.url().includes('k=au9szb25'), p.url());
+  assert.ok(p.url().includes('k=contoh01'), p.url());
   await p.waitForTimeout(1200); await p.fill('#o-q', 'ri'); await p.waitForTimeout(500); await p.screenshot({ path: path.join(__dirname, 'layar-mitra-owner.png') });
   assert.strictEqual(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   assert.deepStrictEqual(errs, []);

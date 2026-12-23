@@ -38,7 +38,7 @@ const srv = http.createServer((req, res) => {
   jum.cell(4, 6).v = ''; jum.cell(4, 7).v = ''; jum.cell(4, 14).v = '';
 
   // Masuk pakai PIN Rama
-  for (const k of '2222') await p.click(`[data-k="${k}"]`);
+  for (const k of '5173') await p.click(`[data-k="${k}"]`);
   await p.click('[data-k="OK"]');
   await p.waitForSelector('text=Halo, Rama');
   await p.waitForSelector('#list .m');
@@ -252,7 +252,7 @@ const srv = http.createServer((req, res) => {
   await p.evaluate(() => { localStorage.clear(); });
   jum.cell(6, 13).v = 850000; jum.cell(6, 14).v = 'Siap Transfer'; jum.cell(151, 3).v = '';
   await p.goto(url);
-  for (const k of '123456') await p.click(`[data-k="${k}"]`);
+  for (const k of '604918') await p.click(`[data-k="${k}"]`);
   await p.click('[data-k="OK"]');
   await p.waitForSelector('#t-kelola', { state: 'attached' });
   // Daftar transfer: owner centang Teh Dini -> Lunas Transfer + C151
@@ -288,7 +288,7 @@ const srv = http.createServer((req, res) => {
   ms.cell(7, 2).v = 'Ibu Risma (Nasi)'; ms.cell(7, 6).v = 'CASH';
   [[5, 'Ibu Risma (Katsu)', 8500, 10], [7, 'Ibu Risma (Nasi)', 9000, 4]].forEach(([r, n, h, k]) => {
     jum.cell(r, 2).v = n; jum.cell(r, 4).v = h; jum.cell(r, 6).v = k; jum.cell(r, 7).v = 0; jum.cell(r, 8).v = k; jum.cell(r, 12).v = 0; jum.cell(r, 14).v = ''; });
-  portal.getSheetByName('Mitra').appendRow(['Ibu Risma (Nasi)', 'dk7yf6cp']);
+  portal.getSheetByName('Mitra').appendRow(['Ibu Risma (Nasi)', 'contoh02']);
   await p.click('#t-sisa'); await p.click('#muat');
   await p.waitForSelector('.m.grup', { timeout: 5000 });
   const grup = await p.innerText('.m.grup');
@@ -304,7 +304,7 @@ const srv = http.createServer((req, res) => {
   ms.cell(8, 2).v = 'Teh Dini (Bakso)'; ms.cell(8, 6).v = 'TRANSFER';
   jum.cell(8, 2).v = 'Teh Dini (Bakso)'; jum.cell(8, 4).v = 8000; jum.cell(8, 13).v = 150000; jum.cell(8, 14).v = 'Siap Transfer';
   jum.cell(6, 14).v = 'Siap Transfer'; jum.cell(6, 13).v = 850000; jum.cell(151, 3).v = '';
-  portal.getSheetByName('Mitra').appendRow(['Teh Dini (Bakso)', 'urjpeuc6']);
+  portal.getSheetByName('Mitra').appendRow(['Teh Dini (Bakso)', 'contoh03']);
   await p.click('#muat'); await p.waitForSelector('#tf-drop', { timeout: 5000 }); await p.waitForTimeout(300);
   const tfTeks = await p.innerText('#tf');
   assert.ok(tfTeks.includes('Bolen + Bakso') && tfTeks.includes('Rp 1.000.000') && tfTeks.includes('dari 1'), 'transfer digabung: ' + tfTeks);

@@ -12,9 +12,9 @@ assert.strictEqual(ctx.bulatKresek(6045), 6000);
 assert.strictEqual(ctx.bulatKresek(5250), 5500);
 
 // 2. PIN: salah, nonaktif, benar
-assert.strictEqual(post({ aksi: 'login', pin: '9999' }).ok, false);
-assert.strictEqual(post({ aksi: 'login', pin: '3333' }).ok, false, 'PIN nonaktif ditolak');
-const L = post({ aksi: 'login', pin: '2222' }); assert.ok(L.ok); assert.strictEqual(L.peran, 'petugas');
+assert.strictEqual(post({ aksi: 'login', pin: '9517' }).ok, false);
+assert.strictEqual(post({ aksi: 'login', pin: '6284' }).ok, false, 'PIN nonaktif ditolak');
+const L = post({ aksi: 'login', pin: '5173' }); assert.ok(L.ok); assert.strictEqual(L.peran, 'petugas');
 assert.strictEqual(post({ aksi: 'hari' }).err, 'sesi', 'tanpa token ditolak');
 
 // 3. Baca hari Jumat: kolom kresek terpasang, rumus tagihan diganti
@@ -47,7 +47,7 @@ assert.strictEqual(portal.getSheetByName('Log Aplikasi').getLastRow(), 5, 'heade
 
 // 5. Semua petugas boleh buka tanggal lain (input susulan)
 assert.strictEqual(post({ aksi: 'hari', token: L.token, tanggal: '2026-12-03' }).sheet, 'Kamis (3 Des)');
-const O = post({ aksi: 'login', pin: '123456' });
+const O = post({ aksi: 'login', pin: '604918' });
 assert.strictEqual(O.nama, 'Jidun', 'sapaan owner Halo, Jidun');
 const HK = post({ aksi: 'hari', token: O.token, tanggal: '2026-12-03' });
 assert.strictEqual(HK.sheet, 'Kamis (3 Des)'); assert.strictEqual(HK.kresek, false);
@@ -63,8 +63,8 @@ lap.sh.push(new Sheet('Jumat (27 Nov)')); lap.getSheetByName('Jumat (27 Nov)').c
 assert.strictEqual(post({ aksi: 'hari', token: O.token }).kresek, false);
 
 // 7. Kunci setelah 5 kali PIN salah
-for (let i = 0; i < 5; i++) post({ aksi: 'login', pin: '0000' });
-assert.ok(/5 menit/.test(post({ aksi: 'login', pin: '2222' }).pesan));
+for (let i = 0; i < 5; i++) post({ aksi: 'login', pin: '8406' });
+assert.ok(/5 menit/.test(post({ aksi: 'login', pin: '5173' }).pesan));
 console.log('Semua uji Code.gs lulus');
 
 // 8. Laporan mitra lewat kode rahasia
@@ -72,7 +72,7 @@ const { setNow: sn2 } = require('./gas-mock');
 sn2(new Date(2026, 11, 4, 15, 0)); // Jumat 4 Des sore
 assert.strictEqual(post({ aksi: 'mitra', k: 'salah123' }).ok, false, 'kode tak dikenal ditolak');
 assert.strictEqual(post({ aksi: 'mitra', k: '../x' }).ok, false, 'format kode aneh ditolak');
-const MR = post({ aksi: 'mitra', k: 'dk7yf6cp' });
+const MR = post({ aksi: 'mitra', k: 'contoh02' });
 assert.ok(MR.ok, MR.pesan);
 assert.strictEqual(MR.nama, 'Ibu Risma');
 assert.strictEqual(MR.ukuran['Ibu Risma (Katsu)'].uk, 26);
@@ -98,7 +98,7 @@ assert.ok(isi.some(r => r[3] === 26 && r[4] === 155), 'tabel harga terisi');
 // harga 26 dinaikkan jadi Rp160 di sheet -> hitungan kresek ikut
 isi.forEach((r, i) => { if (r[3] === 26) uks.cell(i + 1, 5).v = 160; });
 require('./gas-mock').lupaLaporan(); // sheet diubah langsung (bukan lewat aplikasi): simpanan laporan dibuang
-const MR2 = post({ aksi: 'mitra', k: 'dk7yf6cp' });
+const MR2 = post({ aksi: 'mitra', k: 'contoh02' });
 assert.strictEqual(MR2.ukuran['Ibu Risma (Katsu)'].harga, 160);
 console.log('Uji sheet Ukuran Kresek lulus');
 
@@ -106,7 +106,7 @@ console.log('Uji sheet Ukuran Kresek lulus');
 const { lap: lap10, setNow: sn10 } = require('./gas-mock');
 sn10(new Date(2026, 11, 2, 9, 0)); // Rabu 2 Des pagi
 c9.CacheService.getScriptCache().remove('gagal:tanpa-id'); c9.CacheService.getScriptCache().remove('gagalSemua'); // buka kunci dari uji 7
-const R = post({ aksi: 'login', pin: '2222' }), U = post({ aksi: 'login', pin: '4444' });
+const R = post({ aksi: 'login', pin: '5173' }), U = post({ aksi: 'login', pin: '7395' });
 assert.strictEqual(R.stok, true, 'semua boleh input stok'); assert.strictEqual(U.stok, false, 'kecuali kolom E diisi Tidak');
 const HP = post({ aksi: 'hari', token: R.token });
 assert.ok(HP.pkg.barang.find(x => x.nama === 'Sumo Thinwall 500 ml').restock, 'Sumo 500 sisa 11 <= batas 20');
@@ -138,7 +138,7 @@ const st = post({ aksi: 'simpan', token: U.token, ops: [{ id: 's1', jenis: 'stok
 assert.strictEqual(st.hasil[0].ok, false, 'petugas tanpa izin ditolak');
 post({ aksi: 'simpan', token: R.token, ops: [{ id: 's2', jenis: 'stokMasuk', barang: 'Sumo Thinwall 500 ml', pack: 20 }] });
 assert.strictEqual(sp.cell(5, 3).v, 31, 'stok awal 11 + 20');
-const MP = post({ aksi: 'mitra', k: 'au9szb25' });
+const MP = post({ aksi: 'mitra', k: 'contoh01' });
 const hariRabu = MP.minggu.flatMap(w => w.hari).find(h => h.iso === '2026-12-02');
 assert.ok(hariRabu && hariRabu.pack.map(p => p.cara).sort().join() === 'hari,potong', 'packaging tampil di laporan mitra: ' + JSON.stringify(hariRabu && hariRabu.pack));
 console.log('Uji packaging lulus');
@@ -147,15 +147,15 @@ console.log('Uji packaging lulus');
 const { setNow: sn11 } = require('./gas-mock');
 sn11(new Date(2026, 11, 4, 15, 0));
 c9.CacheService.getScriptCache().remove('arsip:2026-12-04');
-const MY = post({ aksi: 'mitra', k: 'au9szb25' });
+const MY = post({ aksi: 'mitra', k: 'contoh01' });
 const semuaHariYoga = MY.minggu.flatMap(w => w.hari);
 const h20 = semuaHariYoga.find(h => h.iso === '2026-11-20');
 assert.ok(h20 && h20.item[0].rp === 360000, 'data arsip 20 Nov tampil');
 assert.ok(!semuaHariYoga.find(h => h.iso === '2026-11-25' && h.item.some(i => i.rp === 891000)), 'tanggal >= 23 Nov tidak diambil dari arsip');
 assert.strictEqual(MY.minggu.find(w => w.jumat === '2026-11-20').mulai, '2026-11-20');
-const MRi = post({ aksi: 'mitra', k: 'dk7yf6cp' });
+const MRi = post({ aksi: 'mitra', k: 'contoh02' });
 assert.ok(MRi.minggu.flatMap(w => w.hari).some(h => h.iso === '2026-11-21' && h.item[0].nama === 'Ibu Risma'), 'varian nama arsip ikut (Ibu Risma -> Ibu Risma (Katsu))');
-const R11 = post({ aksi: 'login', pin: '2222' });
+const R11 = post({ aksi: 'login', pin: '5173' });
 const sp11 = lap10.getSheetByName('Stok Packaging'); sp11.cell(3, 7).v = 5; // sudah terjual 5 pack minggu ini
 post({ aksi: 'simpan', token: R11.token, ops: [{ id: 'o1', jenis: 'opname', barang: 'Freshware Thinwall 500 ml', sisa: 30 }] });
 assert.strictEqual(sp11.cell(3, 3).v, 35, 'stok awal = sisa fisik 30 + terjual 5');
@@ -165,7 +165,7 @@ console.log('Uji riwayat arsip & hitung stok lulus');
 const { database: db12, setNow: sn12, portal: portal12 } = require('./gas-mock');
 sn12(new Date(2026, 11, 2, 10, 0)); // Rabu 2 Des
 c9.CacheService.getScriptCache().remove('gagal:tanpa-id'); c9.CacheService.getScriptCache().remove('gagalSemua');
-const OW = post({ aksi: 'login', pin: '123456' }), PT = post({ aksi: 'login', pin: '2222' });
+const OW = post({ aksi: 'login', pin: '604918' }), PT = post({ aksi: 'login', pin: '5173' });
 assert.strictEqual(post({ aksi: 'kelolaData', token: PT.token }).ok, true, 'petugas juga boleh buka Kelola');
 assert.strictEqual(post({ aksi: 'kelolaLaporan', token: PT.token }).ok, false, 'laporan tetap khusus owner');
 const KD = post({ aksi: 'kelolaData', token: OW.token });
@@ -183,10 +183,10 @@ assert.strictEqual(rab12.cell(5, 4).f, '=VLOOKUP', 'hari ini tetap pakai rumus')
 assert.strictEqual(db12.getSheetByName('Data Mitra').cell(7, 3).v, 'Extra Large', 'Database ikut diubah');
 // ganti nama Pa Yoga -> Pa Yoga (Gorengan): kode tetap, riwayat lama tetap tampil
 const GN = post({ aksi: 'kelolaMitra', token: OW.token, m: { lama: 'Pa Yoga', sapaan: 'Pa', panggilan: 'Yoga', produk: 'Gorengan', ukuran: 'Extra Large', kresek: 18, cara: 'Cash', status: 'Aktif' } });
-assert.ok(GN.ok, GN.pesan); assert.strictEqual(GN.nama, 'Pa Yoga (Gorengan)'); assert.strictEqual(GN.kode, 'au9szb25');
+assert.ok(GN.ok, GN.pesan); assert.strictEqual(GN.nama, 'Pa Yoga (Gorengan)'); assert.strictEqual(GN.kode, 'contoh01');
 assert.strictEqual(lap12.getSheetByName('Master Supplier').cell(4, 2).v, 'Pa Yoga (Gorengan)');
 c9.CacheService.getScriptCache().remove('arsip:2026-12-02');
-const MG = post({ aksi: 'mitra', k: 'au9szb25' });
+const MG = post({ aksi: 'mitra', k: 'contoh01' });
 assert.ok(MG.ok && MG.minggu.flatMap(w => w.hari).some(h => h.iso === '2026-11-20'), 'riwayat dengan nama lama tetap tampil');
 // nama kembar ditolak
 assert.strictEqual(post({ aksi: 'kelolaMitra', token: OW.token, m: { sapaan: 'Pa', panggilan: 'Yoga', produk: 'Gorengan', ukuran: 'Large', cara: 'Cash' } }).ok, false);
@@ -207,7 +207,7 @@ assert.ok(PK.ok, PK.pesan);
 const sp12 = lap12.getSheetByName('Stok Packaging');
 assert.strictEqual(sp12.cell(5, 5).v, 26000); assert.ok([4, 6, 7, 8, 9, 10].some(r => sp12.cell(r, 1).v === 'Sumo Thinwall 650 ml'), 'barang baru masuk baris kosong');
 const KR = post({ aksi: 'kelolaKresek', token: OW.token, rows: [[15, 65], [18, 90], [24, 125], [26, 160]] });
-assert.ok(KR.ok); assert.strictEqual(post({ aksi: 'mitra', k: 'dk7yf6cp' }).ukuran['Ibu Risma (Katsu)'].harga, 160);
+assert.ok(KR.ok); assert.strictEqual(post({ aksi: 'mitra', k: 'contoh02' }).ukuran['Ibu Risma (Katsu)'].harga, 160);
 console.log('Uji menu Kelola lulus');
 
 // 13. Daftar transfer: owner centang, C151 otomatis
@@ -220,7 +220,7 @@ console.log('Uji menu Kelola lulus');
   d13.getSheetByName('Data Mitra').appendRow([3, 'Teh Dini (Bolen)', 'Extra Large', 'Aktif', '0812', '', 'Transfer', 'BCA', '1234567890', 'Dini R', '', '', 'Teh', 'Dini', 'Bolen', 'Teh Dini (Bolen)']);
   jm.cell(rT, 13).v = 850000; jm.cell(rT, 14).v = 'Siap Transfer'; jm.cell(151, 3).v = '';
   c9.CacheService.getScriptCache().remove('dbRek'); // Database diubah langsung di sheet (bukan lewat Kelola)
-  const O13 = post({ aksi: 'login', pin: '123456' }), P13 = post({ aksi: 'login', pin: '2222' });
+  const O13 = post({ aksi: 'login', pin: '604918' }), P13 = post({ aksi: 'login', pin: '5173' });
   const H13 = post({ aksi: 'hari', token: O13.token });
   const td = H13.mitra.find(m => m.nama === 'Teh Dini (Bolen)');
   assert.deepStrictEqual(td.rek, { bank: 'BCA', no: '1234567890', an: 'Dini R' }, 'owner dapat no rekening');
@@ -241,7 +241,7 @@ console.log('Uji menu Kelola lulus');
 {
   const { lap: l14, setNow: sn14, portal: p14 } = require('./gas-mock');
   sn14(new Date(2026, 11, 2, 10, 0));
-  const O14 = post({ aksi: 'login', pin: '123456' }), P14 = post({ aksi: 'login', pin: '2222' });
+  const O14 = post({ aksi: 'login', pin: '604918' }), P14 = post({ aksi: 'login', pin: '5173' });
   const lama = String(l14.getSheetByName('Master Supplier').cell(4, 2).v); // baris 4 sudah ada setoran di file contoh
   const h1 = post({ aksi: 'kelolaHapus', token: O14.token, nama: lama });
   assert.ok(!h1.ok && /Berhenti/.test(h1.pesan), 'mitra yang sudah setor tidak bisa dihapus: ' + h1.pesan);
@@ -260,7 +260,7 @@ console.log('Uji menu Kelola lulus');
 {
   const { setNow: sn15, portal: p15 } = require('./gas-mock');
   sn15(new Date(2026, 10, 29, 10, 0)); // Minggu 29 Nov
-  const O15 = post({ aksi: 'login', pin: '123456' }), P15 = post({ aksi: 'login', pin: '2222' });
+  const O15 = post({ aksi: 'login', pin: '604918' }), P15 = post({ aksi: 'login', pin: '5173' });
   assert.strictEqual(post({ aksi: 'kelolaAbsen', token: P15.token }).ok, true, 'petugas juga bisa buka absen');
   const A0 = post({ aksi: 'kelolaAbsen', token: O15.token });
   assert.ok(A0.ok && A0.karyawan.find(k => k.nama === 'Teh Indah' && k.gaji === 120000), 'karyawan awal terpasang');
@@ -291,7 +291,7 @@ console.log('Uji menu Kelola lulus');
 {
   const { setNow: sn16, portal: p16, database: d16 } = require('./gas-mock');
   sn16(new Date(2026, 11, 2, 10, 0));
-  const P16 = post({ aksi: 'login', pin: '2222' });
+  const P16 = post({ aksi: 'login', pin: '5173' });
   const K0 = post({ aksi: 'produk', token: P16.token });
   assert.ok(K0.ok, K0.pesan);
   assert.ok(K0.produk.some(x => x.mitra === 'Ibu Risma' && x.produk === 'Katsu' && x.status === 'Produk utama' && x.harga === 10000), 'isi awal dari nama mitra: ' + JSON.stringify(K0.produk));
@@ -317,7 +317,7 @@ console.log('Uji menu Kelola lulus');
   const kam = l17.getSheetByName('Kamis (3 Des)');
   kam.cell(4, 14).v = 'Lunas Cash'; kam.cell(4, 15).v = 270000;           // Pa Yoga dibayar cash dari laci
   kam.cell(5, 14).v = 'Belum Bayar'; kam.cell(5, 13).v = 255000;          // Ibu Risma tidak ambil
-  const P17 = post({ aksi: 'login', pin: '2222' }), O17 = post({ aksi: 'login', pin: '123456' });
+  const P17 = post({ aksi: 'login', pin: '5173' }), O17 = post({ aksi: 'login', pin: '604918' });
   assert.ok(post({ aksi: 'kasSet', token: P17.token, c1: 500000 }).ok);
   assert.ok(post({ aksi: 'kasSet', token: P17.token, c2: 300000, q: 120000 }).ok, 'batch 2 tidak menghapus batch 1');
   assert.ok(post({ aksi: 'keluarSet', token: P17.token, ket: 'Plastik 2 pak', jumlah: 24000, dari: 'Laci kasir' }).ok);
@@ -368,7 +368,7 @@ console.log('Uji menu Kelola lulus');
 {
   const { setNow: sn18, portal: p18 } = require('./gas-mock');
   sn18(new Date(2026, 11, 3, 21, 0)); // Kamis 3 Des malam (hari sama dengan uji laporan)
-  const P18 = post({ aksi: 'login', pin: '2222' }), O18 = post({ aksi: 'login', pin: '123456' });
+  const P18 = post({ aksi: 'login', pin: '5173' }), O18 = post({ aksi: 'login', pin: '604918' });
   const baru = post({ aksi: 'pesananSet', token: P18.token, op: 'simpan', p: { nama: 'Bu Ani', wa: '0813', tgl: '2026-12-05', jam: '10:00', dp: 147500, lewat: 'Cash', catatan: '2 dus',
     items: [{ produk: 'Risoles mayo', mitra: 'Pa Yoga', qty: 50, harga: 3500, setor: 2800 }, { produk: 'Bolen', mitra: 'Teh Dini', qty: 30, harga: 4000, setor: 3200 }] } });
   assert.ok(baru.ok && baru.id, JSON.stringify(baru));
@@ -393,7 +393,7 @@ console.log('Uji menu Kelola lulus');
 {
   const { setNow: sn19, portal: p19 } = require('./gas-mock');
   sn19(new Date(2026, 11, 3, 21, 30));
-  const P19 = post({ aksi: 'login', pin: '2222' }), U19 = post({ aksi: 'login', pin: '4444' });
+  const P19 = post({ aksi: 'login', pin: '5173' }), U19 = post({ aksi: 'login', pin: '7395' });
   let K = post({ aksi: 'kresek', token: P19.token });
   assert.ok(K.ok && K.kresek.find(k => k.ukuran === 18 && k.isi === 100), JSON.stringify(K));
   assert.strictEqual(post({ aksi: 'kresekSet', token: U19.token, op: 'masuk', ukuran: 18, pak: 5 }).ok, false, 'kolom E Tidak: ditolak');
@@ -463,7 +463,7 @@ console.log('Uji menu Kelola lulus');
 {
   const { setNow: sn21, portal: p21 } = require('./gas-mock');
   sn21(new Date(2026, 11, 3, 22, 0));
-  const O21 = post({ aksi: 'login', pin: '123456' });
+  const O21 = post({ aksi: 'login', pin: '604918' });
   const nb = post({ aksi: 'kelolaMitra', token: O21.token, m: { sapaan: 'Teh', panggilan: 'Vera', produk: 'Kue Lumpur', ukuran: 'Standard', cara: 'Transfer', status: 'Aktif', kresek: 18 } });
   assert.ok(nb.ok, nb.pesan);
   let K = post({ aksi: 'produk', token: O21.token });
@@ -507,14 +507,14 @@ console.log('Uji menu Kelola lulus');
 {
   const { setNow: sn22 } = require('./gas-mock');
   sn22(new Date(2026, 11, 4, 8, 0)); // Jumat; Kamis sudah ada kirim dari uji 17
-  const H22 = post({ aksi: 'hari', token: post({ aksi: 'login', pin: '2222' }).token });
+  const H22 = post({ aksi: 'hari', token: post({ aksi: 'login', pin: '5173' }).token });
   assert.ok(H22.mitra.some(m => m.kemarin) && H22.mitra.every(m => typeof m.kemarin === 'boolean'), JSON.stringify(H22.mitra.map(m => [m.nama, m.kemarin])));
   console.log('Uji kemarin setor lulus');
 }
 
 // 23. Data diri satu orang disimpan ke semua golongannya
 {
-  const O23 = post({ aksi: 'login', pin: '123456' });
+  const O23 = post({ aksi: 'login', pin: '604918' });
   const KD = post({ aksi: 'kelolaData', token: O23.token }), vera = KD.mitra.filter(m => m.nama.startsWith('Teh Vera'));
   assert.ok(vera.length >= 2, JSON.stringify(vera.map(m => m.nama)));
   const r = post({ aksi: 'kelolaMitraBanyak', token: O23.token, list: vera.map(m => Object.assign({}, m, { lama: m.nama, wa: '081299990000' })) });
@@ -533,7 +533,7 @@ console.log('Uji menu Kelola lulus');
   const sel = new Sh('Selasa (24 Nov)');
   sel.cell(4, 2).v = 'Pa Yoga'; sel.cell(4, 4).v = 9000; sel.cell(4, 6).v = 10; sel.cell(4, 11).f = '=R[0]C[-3]*R[0]C[-7]'; sel.cell(4, 11).v = 0;
   lama.sh.push(ms, sel);
-  const O24 = post({ aksi: 'login', pin: '123456' });
+  const O24 = post({ aksi: 'login', pin: '604918' });
   const sebelum = post({ aksi: 'riwayat', token: O24.token, nama: 'Ibu Risma', dari: '2026-11-24', sampai: '2026-11-24' });
   assert.ok(sebelum.ok && sebelum.hari[0].rows.length === 0, 'belum ada di minggu lalu: ' + JSON.stringify(sebelum));
   const t = post({ aksi: 'kelolaTambahLama', token: O24.token, nama: 'Ibu Risma', tanggal: '2026-11-24' });
@@ -557,7 +557,7 @@ console.log('Uji menu Kelola lulus');
 // 25. Masuk dikosongkan (baris dobel): masuk dan sisa jadi kosong, tidak muncul di laporan
 {
   const { lama } = require('./gas-mock');
-  const O25 = post({ aksi: 'login', pin: '123456' }), sel = lama.getSheetByName('Selasa (24 Nov)');
+  const O25 = post({ aksi: 'login', pin: '604918' }), sel = lama.getSheetByName('Selasa (24 Nov)');
   const r = post({ aksi: 'simpan', token: O25.token, ops: [{ id: 'x25', tanggal: '2026-11-24', row: 5, nama: sel.cell(5, 2).v, jenis: 'kirim', nilai: null }] });
   assert.ok(r.ok && r.hasil[0].ok, JSON.stringify(r));
   assert.strictEqual(sel.cell(5, 6).v, ''); assert.strictEqual(sel.cell(5, 7).v, '');
@@ -566,7 +566,7 @@ console.log('Uji menu Kelola lulus');
 
 // 26. Pesanan: bayar dengan tanggal mundur, lalu hapus pembayaran yang salah catat
 {
-  const O26 = post({ aksi: 'login', pin: '123456' });
+  const O26 = post({ aksi: 'login', pin: '604918' });
   const sv = post({ aksi: 'pesananSet', token: O26.token, op: 'simpan', p: { nama: 'Samuel', tgl: '2026-12-05', items: [{ produk: 'Nasi', qty: 24, harga: 10000, setor: 9000 }], dp: 120000, lewat: 'Cash' } });
   assert.ok(sv.ok, sv.pesan);
   let o = post({ aksi: 'pesanan', token: O26.token }).pesanan.find(x => x.id === sv.id);
@@ -581,7 +581,7 @@ console.log('Uji menu Kelola lulus');
 
 // 27. Info pembayaran pesanan: disimpan owner di server, dibaca semua petugas
 {
-  const O27 = post({ aksi: 'login', pin: '123456' }), R27 = post({ aksi: 'login', pin: '2222' });
+  const O27 = post({ aksi: 'login', pin: '604918' }), R27 = post({ aksi: 'login', pin: '5173' });
   assert.strictEqual(post({ aksi: 'pesananSet', token: R27.token, op: 'infoBayar', teks: 'x' }).ok, false, 'petugas tidak bisa ubah');
   assert.ok(post({ aksi: 'pesananSet', token: O27.token, op: 'infoBayar', teks: 'Transfer BCA 123 a.n. Contoh' }).ok);
   assert.strictEqual(post({ aksi: 'pesanan', token: R27.token }).infoBayar, 'Transfer BCA 123 a.n. Contoh');
@@ -595,7 +595,7 @@ console.log('Uji menu Kelola lulus');
   const r = c28.siapkanLaporanMitra();
   assert.ok(/laporan mitra disiapkan/.test(r), r);
   assert.strictEqual(c28.siapkanLaporanMitra(), 'tidak ada perubahan', 'tidak disusun ulang kalau data tidak berubah');
-  const M = post({ aksi: 'mitra', k: 'au9szb25' });
+  const M = post({ aksi: 'mitra', k: 'contoh01' });
   assert.ok(M.ok && M.nama === 'Pa Yoga', JSON.stringify(M).slice(0, 200));
   console.log('Uji laporan mitra disiapkan lulus');
 }
@@ -603,9 +603,9 @@ console.log('Uji menu Kelola lulus');
 // 29. PIN salah dikunci per HP: HP lain tetap bisa masuk
 {
   const { lupaLaporan } = require('./gas-mock');
-  for (let i = 0; i < 5; i++) post({ aksi: 'login', pin: '0000', perangkat: 'hpsalah123' });
-  assert.strictEqual(post({ aksi: 'login', pin: '2222', perangkat: 'hpsalah123' }).ok, false, 'HP yang salah 5x terkunci');
-  assert.ok(post({ aksi: 'login', pin: '123456', perangkat: 'hpowner999' }).ok, 'HP lain tetap bisa masuk');
+  for (let i = 0; i < 5; i++) post({ aksi: 'login', pin: '8406', perangkat: 'hpsalah123' });
+  assert.strictEqual(post({ aksi: 'login', pin: '5173', perangkat: 'hpsalah123' }).ok, false, 'HP yang salah 5x terkunci');
+  assert.ok(post({ aksi: 'login', pin: '604918', perangkat: 'hpowner999' }).ok, 'HP lain tetap bisa masuk');
   console.log('Uji kunci PIN per HP lulus');
 }
 
@@ -633,7 +633,7 @@ console.log('Uji menu Kelola lulus');
 {
   const { setNow: sn31 } = require('./gas-mock');
   sn31(new Date(2026, 11, 4, 8, 0));
-  const O = post({ aksi: 'login', pin: '123456' }), R = post({ aksi: 'login', pin: '2222', perangkat: 'hprama1234' });
+  const O = post({ aksi: 'login', pin: '604918' }), R = post({ aksi: 'login', pin: '5173', perangkat: 'hprama1234' });
   assert.ok(post({ aksi: 'tugasSet', token: O.token, op: 'tambah', tugas: 'Belanja kresek 24', untuk: 'Semua' }).ok);
   assert.ok(post({ aksi: 'tugasSet', token: O.token, op: 'tambah', tugas: 'Khusus Ujang', untuk: 'Ujang' }).ok);
   assert.ok(post({ aksi: 'tugasSet', token: O.token, op: 'tambah', tugas: 'Lap etalase', ulang: 'Harian' }).ok);
@@ -664,13 +664,13 @@ console.log('Uji menu Kelola lulus');
 {
   const { lap: l32, setNow: sn32 } = require('./gas-mock');
   sn32(new Date(2026, 11, 4, 12, 0));
-  const O = post({ aksi: 'login', pin: '123456' });
-  const a = post({ aksi: 'mitra', k: 'au9szb25' });   // tersimpan di simpanan
+  const O = post({ aksi: 'login', pin: '604918' });
+  const a = post({ aksi: 'mitra', k: 'contoh01' });   // tersimpan di simpanan
   const kam = l32.getSheetByName('Kamis (3 Des)'), lama = kam.cell(4, 6).v;
   const r = post({ aksi: 'simpan', token: O.token, ops: [{ id: 'x32', tanggal: '2026-12-03', row: 4, nama: 'Pa Yoga', jenis: 'kirim', nilai: 77 }] });
   assert.ok(r.ok && r.hasil[0].ok, JSON.stringify(r));
   require('./gas-mock').lupaMingguIni();   // tiruan: di Google, tanggal ubah file ikut berubah sehingga data minggu ini dibaca ulang
-  const b = post({ aksi: 'mitra', k: 'au9szb25' });
+  const b = post({ aksi: 'mitra', k: 'contoh01' });
   const kirim = m => m.minggu.flatMap(w => w.hari).filter(h => h.iso === '2026-12-03').flatMap(h => h.item).map(x => x.kirim)[0];
   assert.strictEqual(kirim(b), 77, 'laporan langsung memakai angka baru');
   post({ aksi: 'simpan', token: O.token, ops: [{ id: 'x32b', tanggal: '2026-12-03', row: 4, nama: 'Pa Yoga', jenis: 'kirim', nilai: lama === '' ? null : lama }] });
@@ -679,7 +679,7 @@ console.log('Uji menu Kelola lulus');
 
 // 33. Packaging: barang baru dengan isi per dus & harga per dus (khusus owner)
 {
-  const O = post({ aksi: 'login', pin: '123456' }), R = post({ aksi: 'login', pin: '2222', perangkat: 'hprama1234' });
+  const O = post({ aksi: 'login', pin: '604918' }), R = post({ aksi: 'login', pin: '5173', perangkat: 'hprama1234' });
   assert.strictEqual(post({ aksi: 'kelolaPkg', token: R.token, rows: [['X', 1, 2, 0]] }).ok, false, 'petugas tidak bisa ubah harga packaging');
   assert.ok(post({ aksi: 'kelolaPkg', token: O.token, rows: [['Sumo Rectangle 650 ml', 25500, 27000, 5, 25, 20, 0]] }).ok);
   const b = post({ aksi: 'hari', token: O.token }).pkg.barang.find(x => x.nama === 'Sumo Rectangle 650 ml');
@@ -691,7 +691,7 @@ console.log('Uji menu Kelola lulus');
 {
   const { lap: l34, setNow: sn34 } = require('./gas-mock');
   sn34(new Date(2026, 11, 4, 9, 0));
-  const O = post({ aksi: 'login', pin: '123456' }), jm = l34.getSheetByName('Jumat (4 Des)');
+  const O = post({ aksi: 'login', pin: '604918' }), jm = l34.getSheetByName('Jumat (4 Des)');
   const tanpa = post({ aksi: 'pesananSet', token: O.token, op: 'simpan', p: { nama: 'Bu Sari', tgl: '2026-12-04', items: [{ produk: 'Nasi bakar', mitra: '', qty: 5, harga: 10000, setor: 0 }] } });
   assert.strictEqual(post({ aksi: 'pesananSet', token: O.token, op: 'status', id: tanpa.id, status: 'Dikonfirmasi' }).ok, false, 'tanpa mitra tidak bisa dikonfirmasi');
   const sv = post({ aksi: 'pesananSet', token: O.token, op: 'simpan', p: { nama: 'Bu Sari', tgl: '2026-12-04', items: [{ produk: 'Nasi bakar', mitra: 'Pa Yoga', mitraNama: 'Pa Yoga', qty: 5, harga: 10000, setor: 9000 }] } });
@@ -719,7 +719,7 @@ console.log('Uji menu Kelola lulus');
   const sab = l35.getSheetByName('Sabtu (28 Nov)');
   [3, 4, 5].forEach(c => { sab.cell(4, c).f = '=RUMUS' + c; });          // baris normal: rumus
   sab.cell(5, 3).f = null; sab.cell(5, 3).v = 'Small'; sab.cell(5, 4).f = null; sab.cell(5, 4).v = 4000; sab.cell(5, 5).f = '=RUMUS5';
-  const O = post({ aksi: 'login', pin: '123456' });
+  const O = post({ aksi: 'login', pin: '604918' });
   post({ aksi: 'hari', token: O.token });
   assert.strictEqual(sab.cell(5, 3).f, '=RUMUS3', 'ukuran terkunci dikembalikan ke rumus');
   assert.strictEqual(sab.cell(5, 4).f, '=RUMUS4', 'harga terkunci dikembalikan ke rumus');
@@ -734,7 +734,7 @@ console.log('Uji menu Kelola lulus');
 {
   const { ctx: c36, lap: l36, setNow: sn36, lupaLaporan: lL36, lupaMingguIni: lM36 } = require("./gas-mock"); const ll36 = () => { lL36(); lM36(); };
   sn36(new Date(2026, 11, 4, 12, 0)); c36.DOMPET_MULAI = '2026-12-04';
-  const P = post({ aksi: 'login', pin: '2222' }), O = post({ aksi: 'login', pin: '123456' });
+  const P = post({ aksi: 'login', pin: '5173' }), O = post({ aksi: 'login', pin: '604918' });
   const sp = l36.getSheetByName('Stok Packaging');
   assert.strictEqual(post({ aksi: 'simpan', token: P.token, ops: [{ id: 'L0', jenis: 'pkgLuar', barang: 'Sumo Thinwall 500 ml', pack: 2, lewat: 'Utang' }] }).hasil[0].ok, false, 'harus lunas: cara bayar lain ditolak');
   const r = post({ aksi: 'simpan', token: P.token, ops: [
@@ -772,7 +772,7 @@ console.log('Uji menu Kelola lulus');
 {
   const { portal: l37, setNow: sn37, lupaLaporan: lL37, lupaMingguIni: lM37 } = require('./gas-mock');
   sn37(new Date(2026, 11, 4, 12, 0));
-  const O = post({ aksi: 'login', pin: '123456' }), it = [{ produk: 'Nasi bakar', mitra: 'Pa Yoga', mitraNama: 'Pa Yoga', qty: 3, harga: 10000, setor: 9000 }];
+  const O = post({ aksi: 'login', pin: '604918' }), it = [{ produk: 'Nasi bakar', mitra: 'Pa Yoga', mitraNama: 'Pa Yoga', qty: 3, harga: 10000, setor: 9000 }];
   assert.strictEqual(post({ aksi: 'pesananSet', token: O.token, op: 'simpan', p: { nama: 'Bu Lia', tgl: '2026-12-04', items: it, kirim: { alamat: 'x', ongkir: 2000000 } } }).ok, false, 'ongkir kebesaran ditolak');
   const k = post({ aksi: 'pesananSet', token: O.token, op: 'simpan', p: { nama: 'Bu Lia', tgl: '2026-12-04', items: it, kirim: { alamat: ' Jl. Cijerah 12 ', lewat: 'GoSend', ongkir: 0 } } });
   assert.ok(k.ok, k.pesan);
