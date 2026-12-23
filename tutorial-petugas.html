@@ -2,7 +2,7 @@
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Cara pakai aplikasi Lapak</title>
+<title>Tutorial aplikasi Lapak</title>
 <link rel="icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box}
@@ -34,64 +34,83 @@ ol li:before{content:counter(n);position:absolute;left:0;top:0;width:28px;height
 .ok ul{margin:0;padding-left:20px}.ok li{margin-bottom:6px}
 .atas{display:block;text-align:right;font-size:15px;color:#78716C;margin-top:10px;text-decoration:none}
 footer{text-align:center;color:#78716C;font-size:14px;padding-bottom:20px}
+
+.pilih{display:flex;gap:10px;margin-bottom:14px}
+.pilih a{flex:1;background:#fff;border:2px solid #E3161B;color:#E3161B;border-radius:14px;padding:16px 6px;text-align:center;font-weight:800;font-size:19px;text-decoration:none}
+.pilih a small{display:block;color:#78716C;font-weight:600;font-size:13px;margin-top:2px}
+.b,.r{white-space:normal}
+.klip{margin:4px 0 12px;text-align:center}
+.klip video,.klip img{width:100%;max-width:300px;border-radius:12px;border:1px solid #D6D3D1;background:#F6F5F4;display:inline-block}
+.klip p{margin:4px 0 0;font-size:14px;color:#78716C}
+h3{font-size:19px;margin:18px 0 8px}
+h3:first-of-type{margin-top:6px}
 </style></head>
-<body><header id="atas"><img src="logo-putih.png" alt="Pusat Jajanan Aa Jidun"><h1>Cara pakai aplikasi Lapak</h1><p>Untuk Rama dan Teh Indah. Urut dari buka sampai tutup.</p></header>
+<body><header id="atas"><img src="logo-putih.png" alt="Pusat Jajanan Aa Jidun"><h1>Tutorial aplikasi Lapak</h1><p>Pilih nama kamu, ikuti langkahnya. Videonya contoh, bukan data asli.</p></header>
 <main>
-<div class="isi"><b>Pencet untuk langsung ke langkahnya</b><a href="#masuk"><span>1</span>Masuk dengan PIN</a><a href="#modal"><span>2</span>Modal pagi</a><a href="#masukbarang"><span>3</span>Barang masuk</a><a href="#pkg"><span>4</span>Packaging</a><a href="#keluar"><span>5</span>Pengeluaran</a><a href="#cabang"><span>6</span>Terima setoran cabang</a><a href="#batch1"><span>7</span>Batch 1</a><a href="#bayar"><span>8</span>Sisa dan bayar mitra</a><a href="#tutup"><span>9</span>Tutup: cek dan hitung uang</a></div>
 
-<section id="masuk"><div class="when">Mulai kerja</div><h2>Masuk dengan PIN sendiri</h2><ol>
- <li>Pencet tombol merah di bawah, ketik <b>PIN kamu</b>, pencet <span class="b">OK</span>. Semua yang kamu isi tercatat atas namamu.</li>
- <li>Menu di bawah: <span class="b">Masuk</span> <span class="b">Sisa</span> <span class="b">Rekap</span> <span class="b">Kas</span> <span class="b">Lainnya</span>.</li>
+<div class="pilih"><a href="#putri">Putri<small>pagi</small></a><a href="#indah">Teh Indah<small>keuangan</small></a><a href="#rama">Rama<small>cabang · packaging</small></a></div>
+
+<section id="masuk"><div class="when">Semua · sekali saja</div><h2>Masuk ke aplikasi</h2><ol>
+ <li>Pencet tombol merah di bawah. Simpan ke layar utama HP biar gampang.</li>
+ <li>Ketik <b>PIN kamu</b>, lalu pencet <span class="b">OK</span>. Kalau Aa sudah daftarkan Gmail kamu, bisa juga pencet <span class="b">Masuk dengan Google</span>.</li>
+</ol><div class="klip"><video src="tutorial/pin.mp4" poster="tutorial/pin.jpg" autoplay muted loop playsinline controls preload="metadata"></video><p>Contoh: ketik PIN, pencet OK</p></div><a class="go" href="https://jajanan.jidun.id/">Buka aplikasi Lapak</a></section>
+
+<section id="putri"><div class="when">Putri · 05.00–13.00</div><h2>Catat barang masuk</h2><ol>
+ <li>Mitra datang, buka menu <span class="b">Masuk</span>.</li>
+ <li>Ketik nama, nomor, atau produknya di kotak cari.</li>
+ <li>Pencet angkanya, ketik jumlah barang, lalu <span class="b">Enter</span>. Bisa juga pakai <span class="b">+</span> <span class="b">−</span>.</li>
+ <li>Hitung barangnya bareng mitra, baru dicatat.</li>
+</ol><div class="klip"><video src="tutorial/masuk.mp4" poster="tutorial/masuk.jpg" autoplay muted loop playsinline controls preload="metadata"></video><p>Contoh: cari mitra, isi jumlah barang</p></div>
+<div class="ok"><ul>
+ <li>Tulisan hijau <span class="b">Semua terkirim</span> artinya sudah aman.</li>
+ <li>Oranye "belum terkirim": tunggu sinyal, jangan tutup aplikasi.</li>
+ <li>Salah ketik? Pencet angkanya lagi, ganti.</li>
+ <li>Sebelum pulang, serah terima ke Teh Indah.</li>
+</ul></div><a class="atas" href="#atas">Ke atas ↑</a></section>
+
+<section id="indah"><div class="when">Teh Indah · keuangan</div><h2>Kas dan bayar setoran</h2>
+<h3>Pagi · menu <span class="b">Kas</span></h3><ol>
+ <li>Isi <span class="b">Modal di laci</span>, pencet <span class="b">Simpan modal</span>.</li>
+ <li>Sebelum mitra datang: hitung uang laci, isi <span class="b">Batch 1</span>, pencet <span class="b">Simpan batch 1</span>.</li>
+</ol><div class="klip"><video src="tutorial/kas.mp4" poster="tutorial/kas.jpg" autoplay muted loop playsinline controls preload="metadata"></video><p>Contoh: isi modal pagi</p></div>
+<h3>Sore · menu <span class="b">Sisa</span></h3><ol>
+ <li>Cari mitranya. <b>Cek nama dulu</b>, baru kasih uang.</li>
+ <li>Hitung sisa bareng mitra, ketik angkanya. Habis semua? Pencet <span class="b">Habis (sisa 0)</span>.</li>
+ <li>Kasih uangnya, lalu pencet <span class="r">Sudah dibayar</span>. Mitra belum ambil? Pencet <span class="b">Belum diambil</span>.</li>
+ <li>Salah pencet? Pencet <span class="b">Batalkan</span>.</li>
+</ol><div class="klip"><video src="tutorial/sisa.mp4" poster="tutorial/sisa.jpg" autoplay muted loop playsinline controls preload="metadata"></video><p>Contoh: isi sisa, lalu Sudah dibayar</p></div>
+<h3>Tutup · menu <span class="b">Kas</span></h3><ol>
+ <li>Isi <span class="b">Batch 2</span> dan total QRIS, pencet <span class="b">Simpan batch 2</span>.</li>
+ <li>Hitung semua uang di tas, isi <span class="b">Hitung isi tas</span>, pencet <span class="b">Simpan hitungan tas</span>.</li>
+ <li>Ada pengeluaran? Isi di <span class="b">Catat pengeluaran</span>.</li>
+ <li>Buka <span class="b">Rekap</span>: cek <span class="b">Belum isi sisa</span> dan <span class="b">Belum dibayar</span> sampai kosong.</li>
+</ol><a class="atas" href="#atas">Ke atas ↑</a></section>
+
+<section id="rama"><div class="when">Rama · cabang dan packaging</div><h2>Packaging dan cabang</h2>
+<h3>Mitra ambil packaging</h3><ol>
+ <li>Buka <span class="b">Lainnya</span> › <span class="b">Packaging</span>, pilih <span class="b">Ke mitra</span>.</li>
+ <li>Pilih nama mitra, pencet barangnya, atur jumlahnya.</li>
+ <li>Pilih cara bayar: <span class="b">Potong setoran hari ini</span>, <span class="b">besok</span>, atau <span class="b">Bayar cash sekarang</span>.</li>
+ <li>Pencet <span class="r">Simpan</span>. Pembeli dari luar: pilih <span class="b">Pembeli luar</span>.</li>
+</ol><div class="klip"><video src="tutorial/pkg.mp4" poster="tutorial/pkg.jpg" autoplay muted loop playsinline controls preload="metadata"></video><p>Contoh: mitra ambil 1 pack, potong setoran</p></div>
+<ol style="counter-reset:n 4">
+ <li>Barang dari supplier datang: isi <span class="b">Barang datang (stok masuk)</span>.</li>
+ <li>Tiap Jumat: hitung stok di rak, isi <span class="b">Hitung stok</span>, pencet <span class="b">Simpan hitungan</span>.</li>
 </ol>
-<div class="ok"><b>Hijau "Semua terkirim"</b> artinya aman. Kuning artinya masih nunggu sinyal. Tetap isi saja, nanti terkirim sendiri.</div><a class="go" href="https://jajanan.jidun.id/">Buka aplikasi Lapak</a></section>
+<h3>Setoran cabang · jam 12</h3><ol>
+ <li>Buka <span class="b">Lainnya</span> › <span class="b">Cabang</span>. Cek bawa, sisa, dan basi tiap mitra.</li>
+ <li>Hitung uang dari cabang, isi <span class="b">Uang yang diterima</span>.</li>
+ <li>Pencet <span class="r">Terima setoran</span>, lalu serahkan uangnya ke Teh Indah.</li>
+</ol><div class="klip"><img src="tutorial/cabang.jpg" alt="Layar cabang (data contoh)"><p>Layar cabang (data contoh)</p></div>
+<div class="awas">Teh Indah nggak masuk? Rama yang isi <span class="b">Modal pagi</span> di menu Kas. <a href="#indah">Lihat caranya</a></div><a class="atas" href="#atas">Ke atas ↑</a></section>
 
-<section id="modal"><div class="when">Buka lapak</div><h2>Modal pagi <span class="who">Rama</span></h2><ol>
- <li>Masukkan uang kembalian dari tas ke laci.</li>
- <li>Buka <span class="b">Kas</span>, isi <b>Modal pagi</b>, pencet <span class="r">Simpan modal</span>.</li>
-</ol><a class="atas" href="#atas">Ke atas ↑</a></section>
+<section id="ingat"><div class="when">Semua</div><h2>Ingat</h2><div class="ok"><ul>
+ <li>Barang masuk langsung dicatat, jangan ditunda.</li>
+ <li>Sisa dihitung bareng mitranya.</li>
+ <li>Barang nggak jelas punya siapa: jangan dihitung laku.</li>
+ <li>Isi angka asli. Jangan dikarang biar cocok.</li>
+</ul></div></section>
 
-<section id="masukbarang"><div class="when">Mitra datang titip</div><h2>Barang masuk <span class="who">Rama</span></h2><ol>
- <li>Buka <span class="b">Masuk</span>. Cari mitra pakai <b>nama, nomor, atau produk</b>.</li>
- <li>Hitung barang bareng mitranya, lalu ketik jumlahnya (atau pakai <span class="b">−</span> <span class="b">+</span>).</li>
- <li>Tidak ada tombol simpan. Angka terkirim sendiri.</li>
-</ol><a class="atas" href="#atas">Ke atas ↑</a></section>
-
-<section id="pkg"><div class="when">Ada yang ambil packaging</div><h2>Packaging <span class="who">Rama</span></h2><ol>
- <li><span class="b">Lainnya</span> → <span class="b">Packaging</span>.</li>
- <li><b>Mitra:</b> pilih <span class="b">Ke mitra</span>, pilih mitranya, pencet barang, atur jumlah, pilih cara bayar, pencet <span class="r">Simpan</span>.</li>
- <li><b>Pembeli luar:</b> pilih <span class="b">Pembeli luar</span>, pencet barang, pilih Cash/Transfer/QRIS, pencet <span class="r">Simpan · lunas</span>. Uang cash masuk <b>dompet packaging</b>.</li>
-</ol><a class="atas" href="#atas">Ke atas ↑</a></section>
-
-<section id="keluar"><div class="when">Kapan saja</div><h2>Pengeluaran</h2><ol>
- <li><span class="b">Kas</span> → tulis beli apa dan jumlahnya.</li>
- <li>Pilih uangnya dari mana, pencet <span class="r">Catat pengeluaran</span>.</li>
-</ol><a class="atas" href="#atas">Ke atas ↑</a></section>
-
-<section id="cabang"><div class="when">Jam 12 · cabang datang</div><h2>Terima setoran cabang <span class="who">Rama</span></h2><ol>
- <li><span class="b">Lainnya</span> → <span class="b">Cabang</span>. Cocokkan sisa dan basi di layar dengan barang yang dibawa.</li>
- <li>Hitung uangnya, isi <b>Uang yang diterima dari cabang</b>, pencet <span class="r">Terima setoran</span>.</li>
-</ol><a class="atas" href="#atas">Ke atas ↑</a></section>
-
-<section id="batch1"><div class="when">Sebelum mitra ambil setoran</div><h2>Batch 1 <span class="who">Teh Indah</span></h2><ol>
- <li>Pindahkan semua uang laci ke tas.</li>
- <li><span class="b">Kas</span> → isi <b>Batch 1</b>, pencet <span class="r">Simpan batch 1</span>.</li>
-</ol><a class="atas" href="#atas">Ke atas ↑</a></section>
-
-<section id="bayar"><div class="when">Mitra ambil setoran</div><h2>Sisa dan bayar mitra <span class="who">Teh Indah</span></h2><ol>
- <li>Buka <span class="b">Sisa</span>, cari mitranya. Isi sisa bareng mitranya. Habis? Pencet <span class="b">Habis (sisa 0)</span>.</li>
- <li>Bacakan: <b>"Bu/Pak ..., setorannya Rp ..."</b>. Mitra bilang iya.</li>
- <li>Serahkan uang, lalu pencet <span class="r">Sudah dibayar</span>. Mitra tidak datang? Pencet <span class="b">Belum diambil</span>.</li>
-</ol>
-<div class="awas"><b>Tanda "Transfer"</b> di nama mitra artinya jangan dibayar cash.</div>
-<div class="ok"><b>Salah pencet bayar?</b> Pencet <span class="b">Batalkan</span> di kartu mitra itu.</div><a class="atas" href="#atas">Ke atas ↑</a></section>
-
-<section id="tutup"><div class="when">Tutup</div><h2>Cek dan hitung uang <span class="who">Teh Indah</span></h2><ol>
- <li><span class="b">Rekap</span> → <span class="b">Belum isi sisa</span> harus <b>0</b>.</li>
- <li><span class="b">Kas</span> → <b>Batch 2</b>: uang laci ke tas, isi total QRIS, pencet <span class="r">Simpan batch 2</span>.</li>
- <li>Hitung isi tas <b>berdua dengan Rama</b>. <span class="b">Kas</span> → <b>Hitung isi tas</b>, pencet <span class="r">Simpan hitungan tas</span>.</li>
-</ol><a class="atas" href="#atas">Ke atas ↑</a></section>
-
-<div class="ok">Kalau salah satu nggak masuk, yang ada mengerjakan semuanya.</div>
 <a class="go" href="https://jajanan.jidun.id/">Buka aplikasi Lapak</a>
 </main>
 <footer>Pusat Jajanan Aa Jidun</footer>
