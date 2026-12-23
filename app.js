@@ -12,7 +12,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }   // kutip ikut diamankan: teks dipakai juga di dalam value="..."
-  var VERSI_APP = "101 (23 Des, layar Google tanpa alamat supabase)", VERSI_NO = "101";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "103 (23 Des, di HP halaman tidak digulir, menu bawah bagian halaman biasa)", VERSI_NO = "103";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek (sama dengan server): < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -505,7 +505,7 @@
   }
   function ikatLaporan(d, x) {
     var b = d.querySelector(".ke-lap"); if (!b) return;
-    b.onclick = function () { U.nama = x.nama.replace(/\s*\(.*\)\s*$/, "").trim(); U.mode = "minggu"; U.dari = ""; U.sampai = ""; U.q = ""; S.tab = "ubah"; window.scrollTo(0, 0); muatUbah(); };
+    b.onclick = function () { U.nama = x.nama.replace(/\s*\(.*\)\s*$/, "").trim(); U.mode = "minggu"; U.dari = ""; U.sampai = ""; U.q = ""; S.tab = "ubah"; keAtas(); muatUbah(); };
   }
   function rowGrup(L) {
     var d = document.createElement("div"), nama = L[0].nama.replace(/\s*\(.*\)\s*$/, "");
@@ -648,7 +648,7 @@
       if (b) b.onclick = function () {
         S.lainnya = false;
         if (t === "link") { K.sub = "link"; K.form = null; K.orang = null; t = "kelola"; } else if (t === "kelola" && K.sub === "link") K.sub = "mitra";
-        if (S.tab !== t) { S.tab = t; S.urut = null; animasi(); window.scrollTo(0, 0); }
+        if (S.tab !== t) { S.tab = t; S.urut = null; animasi(); keAtas(); }
         render();
       };
     });
@@ -697,7 +697,7 @@
       '<div class="acts"><button type="button" class="pay" id="tp-semua">Lihat semua tugas</button><button type="button" class="hold" data-tt>Tutup</button></div></div>';
     document.body.appendChild(d); isiPop(d);
     d.querySelectorAll("[data-tt]").forEach(function (b) { b.onclick = function () { d.remove(); }; });
-    d.querySelector("#tp-semua").onclick = function () { d.remove(); S.tab = "tugas"; S.lainnya = false; window.scrollTo(0, 0); render(); };
+    d.querySelector("#tp-semua").onclick = function () { d.remove(); S.tab = "tugas"; S.lainnya = false; keAtas(); render(); };
   }
   function viewTugas(box) {
     if (!T.data && !T.busy && !T.pesan) muatTugas();
@@ -900,7 +900,7 @@
   }
   function ikatRiwayat(box) {
     var L = (U.bayar && U.bayar.riwayat) || [], cari = function (id) { return L.filter(function (b) { return String(b.id) === String(id); })[0]; };
-    box.querySelectorAll("[data-bn]").forEach(function (x) { x.onclick = function () { var b = cari(x.dataset.bn); if (b) { U.nota = notaBayar(b); render(); window.scrollTo(0, 0); } }; });
+    box.querySelectorAll("[data-bn]").forEach(function (x) { x.onclick = function () { var b = cari(x.dataset.bn); if (b) { U.nota = notaBayar(b); render(); keAtas(); } }; });
     box.querySelectorAll("[data-bx]").forEach(function (x) {
       x.onclick = function () {
         var b = cari(x.dataset.bx); if (!b || !confirm("Batalkan nota #" + b.id + " (" + rp(b.total) + ")? Hari-harinya jadi belum dibayar lagi.")) return;
@@ -2469,7 +2469,7 @@
     // Mitra per orang
     var Okel = K.orang ? orangKelola(D || { mitra: [] }).filter(function (x) { return x.nama === K.orang; })[0] : null;
     box.querySelectorAll("[data-fm]").forEach(function (b) { b.onclick = function () { K.fm = b.dataset.fm; render(); }; });
-    box.querySelectorAll("[data-ko]").forEach(function (b) { b.onclick = function () { K.orang = b.dataset.ko; K.form = null; K.tp = null; K.link = ""; window.scrollTo(0, 0); render(); }; });
+    box.querySelectorAll("[data-ko]").forEach(function (b) { b.onclick = function () { K.orang = b.dataset.ko; K.form = null; K.tp = null; K.link = ""; keAtas(); render(); }; });
     if (el("k-baru")) el("k-baru").onclick = function () { K.form = "baru"; K.link = ""; render(); };
     if (el("k-kembali")) el("k-kembali").onclick = function () { if (K.form === "baru") K.form = null; else K.orang = null; K.hapus = false; render(); };
     if (el("k-batal")) el("k-batal").onclick = function () { K.form = null; K.hapus = false; render(); };
@@ -2630,8 +2630,20 @@
     // jeda sebentar: kalau jarinya pindah ke kotak lain, tetap ditunda; kalau memencet tombol, tombolnya sempat terpencet dulu
     setTimeout(function () { if (S.tunda && !sedangKetik()) render(); }, 300);
     // iPhone: setelah keyboard turun, menu bawah kadang tertinggal di tengah layar; geser 0 px supaya Safari menghitung ulang
-    setTimeout(function () { if (!sedangKetik()) window.scrollTo(window.pageXOffset || 0, window.pageYOffset || 0); }, 120);
+    setTimeout(function () { if (!sedangKetik()) { if (hpCangkang()) window.scrollTo(0, 0); else window.scrollTo(window.pageXOffset || 0, window.pageYOffset || 0); } }, 120);
   });
+  // Layar HP (< 1024 px): halaman tidak digulir, hanya kotak isi (.wrap) yang digulir, dan menu bawah ditaruh di bawah
+  // kotak itu sebagai bagian biasa dari halaman. Bilah browser iPhone jadi tidak muncul-hilang, dan tidak ada yang
+  // "menempel" ke layar yang bisa tergeser setelah keyboard ditutup.
+  function hpCangkang() { return !window.matchMedia || window.matchMedia("(max-width:1023px)").matches; }
+  function keAtas() { var w = document.querySelector(".wrap"); if (w) w.scrollTop = 0; window.scrollTo(0, 0); }
+  function aturMenuBawah() {
+    var b = document.body; if (!b || !b.children) return;
+    for (var i = b.children.length - 1; i >= 0; i--) { var c = b.children[i]; if (c.classList && c.classList.contains("bnav")) b.removeChild ? b.removeChild(c) : c.remove(); }
+    var nb = document.querySelector("#app .bnav");
+    if (nb && hpCangkang()) b.appendChild(nb);
+  }
+  if (window.matchMedia) { var mqHp = window.matchMedia("(max-width:1023px)"); if (mqHp.addListener) mqHp.addListener(function () { render(); }); }
   function render() {
     S.tunda = false;
     var a = document.getElementById("app");
@@ -2639,6 +2651,7 @@
     if (!S.sesi) viewPin(a); else if (S.sesi.peran === "cabang") { if (window.LapakCabang) LapakCabang.saya(a, alat()); else a.innerHTML = '<p class="hint">Menu cabang gagal dimuat. Tutup lalu buka lagi aplikasinya.</p>'; } else viewApp(a);
     if (S.versiBaru && !document.getElementById("versi-baru")) a.insertAdjacentHTML("afterbegin", bannerVersi());
     ikatVersi();
+    aturMenuBawah();
   }
 
   // Versi baru: begitu HP selesai mengunduh versi baru, muncul tulisan "Ada versi baru"; diketuk = muat ulang.

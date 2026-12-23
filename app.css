@@ -562,3 +562,18 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 body{padding-top:calc(12px + var(--atas))}
 .hdr{top:max(6px,var(--atas));box-shadow:0 4px 14px -10px rgba(0,0,0,.35),0 -16px 0 0 var(--bg)}
 #q{top:calc(max(6px,var(--atas)) + 66px)}
+
+/* ===== Versi 103 (23 Des 2026): di layar HP halaman tidak digulir. Yang digulir hanya kotak isi (.wrap),
+   menu bawah ada di bawahnya sebagai bagian biasa halaman (dipindah app.js ke luar kotak isi).
+   Bilah browser iPhone jadi diam, tidak ada lagi bagian yang "menempel" ke layar yang bisa tergeser.
+   Patch v95 (pita di bawah menu) tidak dipakai lagi di sini. Layar lebar (>= 1024 px) tetap seperti dulu. ===== */
+@media (max-width:1023px){
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+  body{margin:0;padding:0!important;display:flex;flex-direction:column}
+  .wrap{flex:1 1 auto;min-height:0;width:100%;max-width:none;margin:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+    padding:0 max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}
+  #app{max-width:460px;margin:0 auto;padding-top:calc(12px + var(--atas))}
+  body > .bnav{position:relative;left:auto;right:auto;bottom:auto;top:auto;transform:none;flex:none;width:100%;margin:0 auto}
+  body > .bnav::after{display:none}
+}
+@media (min-width:700px) and (max-width:1023px){body > .bnav{width:560px;border:1px solid var(--line);border-radius:18px 18px 0 0}}
