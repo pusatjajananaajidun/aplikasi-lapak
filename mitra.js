@@ -322,12 +322,14 @@
     if (OWNER) { var a = document.getElementById("app"); a.insertBefore(barOwner(), a.firstChild); }
   }
   function barOwner() {
-    var d = el("div", "own", '<div class="own-h"><b>Mode owner</b><small>' + (O.list ? O.list.length + " mitra" : "memuat daftar…") + '</small></div><input type="search" id="o-q" placeholder="Cari mitra lain, mis. hana" autocomplete="off" aria-label="Cari mitra lain"><div class="own-l"></div>');
+    var d = el("div", "own", '<div class="own-h"><b>Mode owner</b><small>' + (O.list ? O.list.length + " mitra" : "memuat daftar…") + '</small></div><input type="search" id="o-q" placeholder="Cari nomor, nama mitra, atau produk…" autocomplete="off" aria-label="Cari mitra lain"><div class="own-l"></div>');
     var inp = d.querySelector("input"), l = d.querySelector(".own-l");
     var isi = function () {
-      var q = O.q.trim().toLowerCase(), L = (O.list || []).filter(function (m) { return q && (m.nama + " " + m.produk).toLowerCase().indexOf(q) >= 0; }).slice(0, 8);
-      l.innerHTML = L.map(function (m) { return '<button type="button" data-k="' + esc(m.kode) + '"' + (m.kode === K ? ' class="on"' : "") + '><b>' + esc(m.nama) + '</b>' + (m.produk ? "<small>" + esc(m.produk) + "</small>" : "") + "</button>"; }).join("") ||
-        (q ? '<p class="q">Tidak ada mitra dengan nama itu.</p>' : "");
+      var q = O.q.trim().toLowerCase(), no = q.match(/^(?:no\.?\s*|#)?(\d{1,4})$/), W = q.split(/\s+/);
+      // nomor persis, atau semua kata ada di nama mitra / produknya
+      var L = (O.list || []).filter(function (m) { var t = (m.nama + " " + m.produk).toLowerCase(); return q && (no && m.nomor != null ? +m.nomor === +no[1] : W.every(function (w) { return t.indexOf(w) >= 0; })); }).slice(0, 8);
+      l.innerHTML = L.map(function (m) { return '<button type="button" data-k="' + esc(m.kode) + '"' + (m.kode === K ? ' class="on"' : "") + '><b>' + (m.nomor != null ? "No. " + m.nomor + " · " : "") + esc(m.nama) + '</b>' + (m.produk ? "<small>" + esc(m.produk) + "</small>" : "") + "</button>"; }).join("") ||
+        (q ? '<p class="q">Tidak ketemu. Coba nomor, nama, atau produknya.</p>' : "");
       l.querySelectorAll("[data-k]").forEach(function (b) { b.onclick = function () { ganti(b.dataset.k); }; });
     };
     inp.value = O.q; inp.oninput = function () { O.q = inp.value; isi(); }; isi();
@@ -350,12 +352,18 @@
         res.mitra.forEach(function (m) {
           if (!m.kode) return;
           var orang = m.nama.replace(/\s*\(.*\)\s*$/, ""), pr = (m.nama.match(/\(([^)]*)\)\s*$/) || [])[1] || "";
-          if (!per[m.kode]) { per[m.kode] = { kode: m.kode, nama: orang, produk: "" }; L.push(per[m.kode]); }
+          if (!per[m.kode]) { per[m.kode] = { kode: m.kode, nama: orang, nomor: m.nomor, produk: "" }; L.push(per[m.kode]); }
           if (pr) per[m.kode].produk += (per[m.kode].produk ? ", " : "") + pr;
         });
         L.sort(function (a, b) { return a.nama.localeCompare(b.nama); });
         O.list = L; try { localStorage.setItem(P_SIMPAN + "mitra.daftar", JSON.stringify(L)); } catch (e) {}
         render();
+        // semua produk tiap mitra dari katalog (di atas baru yang tertulis di nama)
+        return window.kirimAPI({ aksi: "produk", token: SESI.token }).then(function (r) { return r.json(); }).then(function (k) {
+          if (!k.ok) return;
+          L.forEach(function (m) { k.produk.forEach(function (x) { if (x.mitra === m.nama && x.status !== "Berhenti" && (", " + m.produk + ", ").toLowerCase().indexOf(", " + x.produk.toLowerCase() + ", ") < 0) m.produk += (m.produk ? ", " : "") + x.produk; }); });
+          try { localStorage.setItem(P_SIMPAN + "mitra.daftar", JSON.stringify(L)); } catch (e) {}
+        });
       }).catch(function () {});
   }
   function renderIsi() {

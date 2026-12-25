@@ -628,3 +628,14 @@ body{padding-top:calc(12px + var(--atas))}
 @keyframes garis{from{transform:scaleX(.3)}}
 @keyframes isi{from{width:var(--dari)}}
 .toast{width:max-content;max-width:min(90vw,440px)}   /* satu baris selama muat, supaya tidak menutupi tombol */
+
+/* Tanda aman untuk cabang (v107) */
+.tc{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 6px;background:var(--ok);vertical-align:1px}
+.tc.nego{background:#e0922f}
+.tc.nomor{background:none;box-shadow:inset 0 0 0 2px var(--muted)}
+.cb-no{color:var(--muted);font-size:13px}
+.cb-no .tc,.mh > b > .tc{margin-left:0}
+/* Produk yang cocok di hasil cari (v109) */
+#app .ktm,#list .m.rp .nm .ktm{display:block;color:var(--leaf);font-weight:600;font-size:13px}
+.ktm+br{display:none}
+.step .no-m{color:#fff;font-size:12px}
