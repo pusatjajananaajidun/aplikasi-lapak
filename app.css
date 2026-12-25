@@ -257,7 +257,7 @@ details.m summary b::after{content:" ▾";color:var(--muted)}
 #lap svg text{fill:var(--muted);font-size:9.5px;font-family:var(--fb)}
 #lap svg .gl{stroke:var(--line);stroke-width:1}
 #lap svg .b1{fill:var(--pri)}
-#lap svg .b2{fill:#F5A3A5}
+#lap svg .b2{fill:#9CCFC8}
 .chip{font-size:12.5px;font-weight:700;border-radius:99px;padding:2px 9px}
 .chip.ok{background:#E3F2E8;color:#1f7a43}.chip.bad{background:var(--leaf-soft);color:var(--neg)}
 /* 9 tab: 5 kolom */
@@ -509,7 +509,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   .lp-r input{font-size:17px!important}
 }
 /* Kotak cari di Masuk & Sisa ikut menempel di bawah kepala halaman waktu digulir, jadi tidak perlu gulir ke atas lagi */
-#q{position:-webkit-sticky;position:sticky;top:calc(max(6px,env(safe-area-inset-top,0px)) + 66px);z-index:4;box-shadow:0 -12px 0 var(--bg),0 6px 14px -12px rgba(0,0,0,.4)}
+.qbox{position:-webkit-sticky;position:sticky;top:calc(max(6px,env(safe-area-inset-top,0px)) + 66px);z-index:4;box-shadow:0 -12px 0 var(--bg),0 6px 14px -12px rgba(0,0,0,.4)}
 /* Garis kemajuan isi sisa */
 .prog .prog-bar{display:block;flex:1 1 100%;height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:2px}
 .prog .prog-bar b{display:block;height:100%;background:var(--pri);border-radius:99px;transition:width .3s}
@@ -551,7 +551,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media (display-mode:standalone){:root{--atas:env(safe-area-inset-top,0px)}}
 body{padding-top:calc(12px + var(--atas))}
 .hdr{top:max(6px,var(--atas));box-shadow:0 4px 14px -10px rgba(0,0,0,.35),0 -16px 0 0 var(--bg)}
-#q{top:calc(max(6px,var(--atas)) + 66px)}
+.qbox{top:calc(max(6px,var(--atas)) + 66px)}
 
 /* ===== Versi 103 (23 Des 2026): di layar HP halaman tidak digulir. Yang digulir hanya kotak isi (.wrap),
    menu bawah ada di bawahnya sebagai bagian biasa halaman (dipindah app.js ke luar kotak isi).
@@ -576,3 +576,41 @@ body{padding-top:calc(12px + var(--atas))}
 .rk-tab{background:linear-gradient(to left,var(--card) 40%,rgba(255,255,255,0)) right center/24px 100% no-repeat local,radial-gradient(farthest-side at 100% 50%,rgba(0,0,0,.16),rgba(0,0,0,0)) right center/12px 100% no-repeat scroll,var(--card)}
 /* angka uang di Kas tidak menempel ke tepi kotak */
 #kas input.uang{padding:0 14px}
+
+/* Versi 105 (25 Des 2026): pelajaran dari aplikasi kasir lain (Kasir Pintar, Loyverse, Qasir, majoo, Square) */
+.prog b{color:var(--ink);font-variant-numeric:tabular-nums}
+/* kotak cari: kaca pembesar + tombol ✕ untuk langsung cari mitra berikutnya */
+.qbox{border-radius:10px;background:var(--card)}
+.qbox svg{position:absolute;left:12px;top:50%;width:18px;height:18px;margin-top:-9px;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round;pointer-events:none}
+.qbox input{display:block;min-height:46px;padding:0 48px 0 38px;-webkit-appearance:none;appearance:none}
+.qbox input::-webkit-search-cancel-button{display:none}
+.qbox button{position:absolute;right:0;top:0;bottom:0;width:46px;border:0;background:none;color:var(--muted);font-size:16px}
+.qbox input:placeholder-shown + button{display:none}
+/* tombol saring satu baris, bisa digeser ke samping */
+.sar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px}
+.sar::-webkit-scrollbar{display:none}
+.acts .pay{padding-left:6px;padding-right:6px;text-wrap:balance}   /* "Sudah dibayar Rp …" muat satu baris */
+@media (prefers-color-scheme:dark){.tag.rk-ok{background:#1c3024;color:#86d6a3}}
+.prog{align-items:center}
+.prog .rk-f button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 12px;font-weight:600;font-size:13px}
+.prog .rk-f button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.sar button,.rk-f button{flex:none;min-height:40px;white-space:nowrap}
+/* Rekap di HP: satu mitra satu baris, uang dan statusnya langsung kelihatan tanpa geser ke samping */
+@media (max-width:699px){
+  .rk-tab{overflow:visible;background:var(--card)}
+  .rk-tab table,.rk-tab tbody{display:block}
+  .rk-tab thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .rk-tab tr{display:grid;grid-template-columns:54px 50px 50px minmax(0,1fr);align-items:center;gap:4px 6px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .rk-tab tr:last-child{border-bottom:0}
+  .rk-tab td,.rk-tab td:first-child{display:block;border:0;padding:0;min-width:0;max-width:none;position:static;text-align:left}
+  .rk-tab td:first-child{grid-column:1/-1;grid-row:1;padding-right:92px}
+  .rk-tab td[data-l]{grid-row:2;color:var(--muted)}
+  .rk-tab td[data-l]::before{content:attr(data-l) " "}
+  .rk-tab td[data-l].kosong{color:var(--neg)}
+  .rk-tab .rk-rp{grid-column:4;grid-row:1;text-align:right;font-size:15px;font-weight:700}
+  .rk-tab .rk-st{grid-column:4;grid-row:2;text-align:right;white-space:normal}
+  .rk-tab tr.bad td[data-l="sisa"]{grid-column:2/4}
+  .rk-tab tr.bad td[data-l="laku"]{display:none}
+  .rk-nm{font-size:14.5px;min-height:32px}
+  .rk-tab .rk-lt,.rk-tab .rk-lb{min-height:32px;margin-left:0}
+}
