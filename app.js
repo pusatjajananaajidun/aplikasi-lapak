@@ -12,7 +12,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }   // kutip ikut diamankan: teks dipakai juga di dalam value="..."
-  var VERSI_APP = "105 (25 Des, saring di Masuk dan Sisa, rekap tanpa geser, kotak cari ada tombol hapus)", VERSI_NO = "105";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "106 (25 Des, animasi singkat hanya di bagian yang baru berubah)", VERSI_NO = "106";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek (sama dengan server): < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -65,7 +65,7 @@
     renderLatar();
     clearTimeout(tunda); tunda = setTimeout(kirim, 700);
   }
-  function muatHari() {
+  function muatHari(habisSimpan) {   // habisSimpan: urutan kartu dibiarkan, supaya tombol di bawah jari tidak berganti ke mitra lain
     if (!window.API_URL) return;
     muatProdukUtama();
     if (S.sesi && S.sesi.peran === "cabang") { renderLatar(); return; } // akun cabang hanya memakai menu cabang
@@ -76,7 +76,7 @@
       if (!res.ok) { S.pesan = res.pesan || "Gagal memuat data."; renderLatar(); return; }
       res.mitra.forEach(function (m) { m._lakuSrv = m.kirim != null && m.sisa != null ? Math.max(0, m.kirim - m.sisa) : 0; });
       S.antre.forEach(function (op) { terapkan(res, op); });
-      S.data = res; S.urut = null; S.pesan = ""; S.offline = false; S.tanggal = res.tanggal;
+      S.data = res; if (habisSimpan !== true) S.urut = null; S.pesan = ""; S.offline = false; S.tanggal = res.tanggal;
       tulis(K_HARI, res); renderLatar();
     }).catch(function () { S.muat = false; S.offline = true; renderLatar(); });
   }
@@ -99,6 +99,7 @@
     }
     S.antre.push(op); tulis(K_ANTRE, S.antre);
     terapkan(S.data, op); tulis(K_HARI, S.data);
+    if (jenis === "bayar" || jenis === "tahan") GERAK.kartu[x.row] = "baru";
     if (label) toast(label + (S.offline ? " · disimpan di HP" : ""));
     renderLatar();
     clearTimeout(tunda); tunda = setTimeout(kirim, 700);
@@ -117,7 +118,7 @@
       S.antre = S.antre.filter(function (o) { return !selesai[o.id]; });
       tulis(K_ANTRE, S.antre); S.offline = false;
       if (gagal.length) toast(gagal[0]);
-      if (S.antre.length) kirim(); else muatHari();
+      if (S.antre.length) kirim(); else muatHari(true);
     }).catch(function () { S.sibuk = false; S.kirimId = []; S.offline = true; renderLatar(); });
   }
   setInterval(function () {
@@ -379,7 +380,7 @@
   function rowSisa(x, sendiri) {
     var c = hitung(x), d = document.createElement("div"), st = x.status, ps = psnDi(x), rc = rinciCab(x), tp = rc.ok.length ? PUSAT + " · " : "";
     var bayar = st === "Lunas Cash", tahan = st === "Belum Bayar", sc = sisaCabang(x), tanpaPusat = !x.kirim && sc.L.length, cabSaja = tanpaPusat && !x.saldo;
-    d.className = "m" + (bayar || tahan ? " done" : "");
+    d.className = "m" + (bayar || tahan ? " done" : "") + (GERAK.kartu[x.row] ? " " + GERAK.kartu[x.row] : "");
     var tag = x.tipe === "transfer" ? '<span class="tag tr">Transfer</span>' : bayar ? '<span class="tag ok">' + (c.bayar < 0 ? "Lunas ✓" : "Dibayar ✓") + '</span>' : tahan ? '<span class="tag wt">' + (c.bayar < 0 ? "Potong besok" : "Ditahan ke besok") + '</span>' : st ? '<span class="tag wt">' + esc(st) + '</span>' : '';
     var h = '<div class="mh"><b>' + noTag(x.nomor) + esc(x.nama) + '</b>' + tag + tombolLaporan(x) + '</div>' +
       (tanpaPusat ? '' : '<div class="step"><span>Sisa (kirim ' + (x.kirim || 0) + ')</span><button type="button" aria-label="Kurangi">−</button>' + kotak(x.sisa, "Sisa " + x.nama) + '<button type="button" aria-label="Tambah">+</button></div>') + sc.h;
@@ -426,8 +427,8 @@
     if (!tanpaPusat) {
       var b = d.querySelectorAll(".step button");
       b[0].onclick = function () { catat(x, "sisa", x.sisa == null ? 0 : Math.max(0, x.sisa - 1)); };
-      b[1].onclick = function () { catat(x, "sisa", x.sisa == null ? 0 : Math.min(x.kirim || 0, x.sisa + 1)); };
-      ketik(d, function (n) { catat(x, "sisa", Math.min(n, x.kirim || 0), x.nama + " sisa " + Math.min(n, x.kirim || 0)); });
+      b[1].onclick = function () { if (x.sisa != null && x.sisa >= (x.kirim || 0)) GERAK.kartu[x.row] = "tolak"; catat(x, "sisa", x.sisa == null ? 0 : Math.min(x.kirim || 0, x.sisa + 1)); };
+      ketik(d, function (n) { if (n > (x.kirim || 0)) GERAK.kartu[x.row] = "tolak"; catat(x, "sisa", Math.min(n, x.kirim || 0), x.nama + " sisa " + Math.min(n, x.kirim || 0)); });
     }
     ikatSisaCabang(d, x, sc.L);
     ikatKr(d, x);
@@ -548,7 +549,7 @@
   function viewApp(a) {
     var D = S.data, owner = S.sesi.peran === "owner";
     var n = S.antre.length;
-    var sync = n ? n + " data belum terkirim" + (S.offline ? " · terkirim sendiri waktu sinyal kembali" : " · mengirim…")
+    var sync = n ? (S.offline ? n + " data belum terkirim · terkirim sendiri waktu sinyal kembali" : "Mengirim " + n + " data…")
                  : S.offline ? "Sinyal putus · input tetap bisa" : S.muat ? "Memuat data…" : "Semua terkirim";
     // Header ringkas (logo + sapaan + status kirim), navigasi 5 tombol di bawah, menu lain di lembar "Lainnya"
     var ic = function (n) { return '<svg aria-hidden="true"><use href="#i-' + n + '"/></svg>'; };
@@ -615,7 +616,7 @@
     var tutup = S.tfTutup == null ? S.data.mitra.some(function (x) { return x.kirim && x.sisa == null; }) : S.tfTutup;
     var h = '<button type="button" class="tf-drop" id="tf-drop" aria-expanded="' + !tutup + '"><span><b>Yang harus ditransfer</b><small>' + sudah.length + ' dari ' + L.length + ' sudah · sisa ' + rp(sisa) + '</small></span><span class="ar">▾</span></button>';
     if (!tutup) {
-      h += '<div class="m tf-box"><div class="tf-bar"><i style="width:' + (sudah.length / L.length * 100) + '%"></i></div>';
+      h += '<div class="m tf-box"><div class="tf-bar"><i style="' + lebarGerak("tf", sudah.length / L.length * 100) + '"></i></div>';
       L.forEach(function (t, i) {
         var r = t.x.rek;
         h += '<label class="tf' + (t.ok ? " done" : "") + '"><input type="checkbox" data-tf="' + i + '"' + (t.ok ? " checked" : "") + '><span class="nm"><b>' + esc(t.xs.length > 1 ? t.nama : t.x.nama) + '</b>' +
@@ -626,7 +627,7 @@
       h += '</div>';
     }
     box.innerHTML = h;
-    box.querySelector("#tf-drop").onclick = function () { S.tfTutup = !tutup; viewTransfer(box); };
+    box.querySelector("#tf-drop").onclick = function () { S.tfTutup = !tutup; viewTransfer(box); var b = box.querySelector(".tf-box"); if (b) b.classList.add("muncul"); };
     box.querySelectorAll("[data-tf]").forEach(function (c) {
       c.onchange = function () {
         var t = L[c.dataset.tf], ya = c.checked, xs = t.xs.filter(function (x) { return ya ? x.status !== "Lunas Transfer" : x.status === "Lunas Transfer"; });
@@ -1502,6 +1503,9 @@
     if (top.length) h += '<div class="m"><b class="lbl-k">Mitra terlaris</b><div class="calc">' + top.map(function (t, i) { return '<div class="r"><span>' + (i + 1) + ". " + esc(t[0]) + '<small class="hint"> · ' + t[1] + ' pcs</small></span><span>' + rp(t[2]) + '</span></div>'; }).join("") + '</div></div>';
     h += '<button type="button" class="hold" id="lp-muat">↻ Muat ulang laporan</button>';
     box.innerHTML = h;
+    var kunci = p + days[0];
+    if (GERAK.omset && GERAK.omset.kunci !== kunci) angkaGerak(box.querySelector(".lp-hero b"), GERAK.omset.rp, r.omset);
+    GERAK.omset = { kunci: kunci, rp: r.omset };
     box.querySelectorAll("[data-lp]").forEach(function (b) { b.onclick = function () { LP.p = b.dataset.lp; render(); }; });
     var lompat = function (arah) {
       if (p === "h") LP.tgl = geserHari(iso, arah); else if (p === "m") LP.tgl = geserHari(iso, 7 * arah);
@@ -2617,7 +2621,9 @@
       var belumIsi = function (x) { return tahapSisa(x) === 0; }, belumBayar = function (x) { return tahapSisa(x) === 1 && statusRekap(x)[0] !== "ok"; }, beres = function (x) { return tahapSisa(x) === 2 && statusRekap(x)[0] === "ok"; };
       var tunai = aktif.filter(belumBayar).reduce(function (a, x) { return a + Math.max(0, hitung(x).bayar); }, 0);
       document.getElementById("prog").innerHTML = '<span>Sisa terisi ' + isi + ' dari ' + aktif.length + (isi < aktif.length ? "" : " ✓") + '</span><span>' + (tunai ? 'Belum dibayar tunai <b>' + rp(tunai) + '</b>' : '') + '</span>' +
-        (aktif.length ? '<i class="prog-bar' + (isi >= aktif.length ? ' full' : '') + '"><b style="width:' + Math.round(isi / aktif.length * 100) + '%"></b></i>' : '');
+        (aktif.length ? '<i class="prog-bar' + (isi >= aktif.length ? ' full' : '') + '"><b style="' + lebarGerak("sisa", Math.round(isi / aktif.length * 100)) + '"></b></i>' : '');
+      if (Object.keys(GERAK.kartu).length) angkaGerak(document.querySelector("#prog span b"), GERAK.tunai, tunai);   // hanya setelah ada yang dibayar, bukan tiap ketik sisa
+      GERAK.tunai = tunai;
       tombolSaring(document.getElementById("saring"), aktif, [["isi", "Belum isi sisa", aktif.filter(belumIsi).length, belumIsi, "bad"], ["bayar", "Bayar tunai", aktif.filter(belumBayar).length, belumBayar, "wt"], ["beres", "Beres", aktif.filter(beres).length, beres, "ok"]]);
       // Produk satu mitra (beda harga) dijejerkan, lalu ditutup kotak total gabungan
       // Belum isi sisa paling atas, lalu belum dibayar, yang beres di bawah
@@ -2629,13 +2635,29 @@
         l.appendChild(rowSisa(x, anggota.length === 1));
         if (akhir && anggota.length > 1) l.appendChild(rowGrup(anggota));
       });
+      GERAK.kartu = {};
     }
     if (!l.children.length) l.innerHTML = '<p class="hint">' + (q ? "Tidak ada mitra dengan nama itu." : S.saring ? "Tidak ada, sudah beres semua ✓" : "Belum ada mitra yang setor hari ini.") + '</p>';
   }
 
   // Kartu muncul berurutan hanya waktu pindah tab atau baru masuk (bukan tiap ketik angka)
   var animT;
-  function animasi() { var a = document.getElementById("app"); a.classList.add("anim"); clearTimeout(animT); animT = setTimeout(function () { a.classList.remove("anim"); }, 700); }
+  function animasi() { var a = document.getElementById("app"); a.classList.add("anim"); clearTimeout(animT); animT = setTimeout(function () { a.classList.remove("anim"); }, 250); }
+  // Layar digambar ulang tiap ada data baru, jadi yang boleh bergerak hanya yang ditandai di sini. Tanpa tanda, semua kartu ikut berkedip.
+  var GERAK = { kartu: {}, lebar: {}, tunai: null, omset: null };   // kartu: { row: "baru" (dibayar/ditahan) | "tolak" (angka ditolak) }
+  function lebarGerak(k, w) { var d = GERAK.lebar[k]; GERAK.lebar[k] = w; return "width:" + w + "%" + (d != null && d !== w ? ";--dari:" + d + "%;animation:isi .3s var(--ease)" : ""); }
+  // Rupiah bergulir sebentar dari angka lama ke angka baru. Isi akhirnya sudah tertulis sebelum bergerak.
+  function angkaGerak(e, dari, ke) {
+    if (!e || dari == null || dari === ke || !window.requestAnimationFrame || !window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var t0 = null;
+    requestAnimationFrame(function maju(t) {
+      if (t0 == null) t0 = t;
+      var p = Math.min(1, (t - t0) / 350);
+      e.textContent = rp(p < 1 ? Math.round((dari + (ke - dari) * (1 - Math.pow(1 - p, 3))) / 500) * 500 : ke);
+      if (p < 1 && e.isConnected) requestAnimationFrame(maju);
+    });
+  }
+  document.addEventListener("touchstart", function () {}, { passive: true });   // tanpa ini Safari iPhone tidak menjalankan :active (tombol ambles waktu ditekan)
   // Layar digambar ulang dari data. Kalau petugas sedang mengetik di sebuah kotak, gambar ulang dari latar (data tersimpan,
   // data baru dari server) ditunda sampai selesai mengetik, supaya angka yang sedang diketik tidak hilang dan keyboard tidak menutup.
   function sedangKetik() {
