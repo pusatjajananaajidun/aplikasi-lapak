@@ -12,7 +12,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }   // kutip ikut diamankan: teks dipakai juga di dalam value="..."
-  var VERSI_APP = "110 (25 Des, tanda cabang jadi titik warna, daftar produk lebih ringkas)", VERSI_NO = "110";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "111 (26 Des, tombol salin pesan + link di sebelah Salin nota)", VERSI_NO = "111";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek (sama dengan server): < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -861,17 +861,22 @@
     var m = (K.data.mitra || []).filter(function (x) { return x.nama.replace(/\s*\(.*\)\s*$/, "") === U.nama && x.wa; })[0];
     return m ? linkWa(m.wa) : "";
   }
+  function linkNota() {
+    var m = ((K.data && K.data.mitra) || []).filter(function (x) { return x.nama.replace(/\s*\(.*\)\s*$/, "") === U.nama && x.kode; })[0];
+    return m ? linkMitra(m.kode) : "";
+  }
   function salinTeks(t, pesan) { if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast(pesan); }, function () { toast("Gagal menyalin."); }); else toast("Gagal menyalin."); }
   function viewBayar(box) {
     if (!box) return;
     var B = U.bayar, h = '<div class="m"><div class="mh"><b>Bayar ' + esc(U.nama) + '</b><small class="hint">' + tglR(U.dari, U.sampai) + '</small></div>';
     if (U.nota) {
-      var wa = waMitra();
+      var wa = waMitra(), link = linkNota();
       h += '<div class="banner"><b>Tercatat sudah dibayar.</b> Kirim nota ini ke mitra:</div><p class="hint" style="white-space:pre-line;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--ink)">' + esc(U.nota) + '</p>' +
-        '<div class="acts2">' + (wa ? '<a class="wa-btn" style="justify-content:center;padding:12px" target="_blank" rel="noopener" href="' + waTeks(wa, U.nota) + '">Kirim ke WA</a>' : '') + '<button type="button" class="pay" id="b-salin">Salin nota</button></div>' +
+        '<div class="acts2">' + (wa ? '<a class="wa-btn" style="justify-content:center;padding:12px' + (link ? ';grid-column:1/-1' : '') + '" target="_blank" rel="noopener" href="' + waTeks(wa, U.nota) + '">Kirim ke WA</a>' : '') + '<button type="button" class="pay" id="b-salin">Salin nota</button>' + (link ? '<button type="button" class="pay" id="b-link">Salin pesan + link</button>' : '') + '</div>' +
         '<button type="button" class="hold" id="b-tutup">Tutup nota</button></div>';
       box.innerHTML = h + riwayatBayar();
       box.querySelector("#b-salin").onclick = function () { salinTeks(U.nota, "Nota tersalin. Tempel di chat WA mitra."); };
+      if (link) box.querySelector("#b-link").onclick = function () { salinTeks(pesanLink(U.nama, link), "Pesan + link tersalin. Tempel di chat WA mitra."); };
       box.querySelector("#b-tutup").onclick = function () { U.nota = null; render(); };
       ikatRiwayat(box); return;
     }
