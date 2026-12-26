@@ -639,3 +639,19 @@ body{padding-top:calc(12px + var(--atas))}
 #app .ktm,#list .m.rp .nm .ktm{display:block;color:var(--leaf);font-weight:600;font-size:13px}
 .ktm+br{display:none}
 .step .no-m{color:#fff;font-size:12px}
+
+/* Versi 111.1 (uji 114) (26 Des 2026): tulisan besar khusus akun tertentu (kelas "besar" di body, dipasang app.js). Semua ikut membesar: tulisan, tombol, kotak angka. */
+@media (max-width:1023px){
+  .besar > *{zoom:1.2}
+  /* vh/vw dihitung beda-beda di dalam zoom, jadi pakai persen layar */
+  .besar #nota .sheet,.besar #tugasPop .sheet{max-height:90%}
+  .besar .toast{max-width:90%}
+  /* layar jadi lebih sempit: kepala, tombol −/+, dan status Rekap dirapatkan supaya tidak terpotong di HP 360 px */
+  .besar .hdr{gap:6px}
+  .besar .hdr .who{padding-left:6px}
+  .besar .qbox{top:calc(max(6px,var(--atas)) + 78px)}   /* kepala jadi dua baris */
+  .besar .cal button small{font-size:7.5px}
+  .besar .step:not(.on1){grid-template-columns:minmax(0,1fr) 48px 64px 48px}
+  .besar .calc .r.tot span:last-child{white-space:nowrap}
+  .besar .rk-tab .rk-st{grid-column:1/-1;grid-row:3;text-align:left}
+}

@@ -12,7 +12,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }   // kutip ikut diamankan: teks dipakai juga di dalam value="..."
-  var VERSI_APP = "111 (26 Des, tombol salin pesan + link di sebelah Salin nota)", VERSI_NO = "111";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "111.1 (26 Des, tulisan lebih besar khusus akun Rama)", VERSI_NO = "111.1";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek (sama dengan server): < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -2797,7 +2797,10 @@
     if (S.versiBaru && !document.getElementById("versi-baru")) a.insertAdjacentHTML("afterbegin", bannerVersi());
     ikatVersi();
     aturMenuBawah();
+    tulisanBesar();
   }
+  // Tulisan, tombol, dan kotak angka lebih besar khusus akun Rama (permintaan owner). Akun lain di HP yang sama tetap ukuran biasa.
+  function tulisanBesar() { document.body.className = S.sesi && S.sesi.nama === "Rama" ? "besar" : ""; }
 
   // Versi baru: begitu HP selesai mengunduh versi baru, muncul tulisan "Ada versi baru"; diketuk = muat ulang.
   // Dicek juga tiap aplikasi dibuka lagi dari latar (iPhone sering cuma melanjutkan aplikasi, tidak membuka ulang).
