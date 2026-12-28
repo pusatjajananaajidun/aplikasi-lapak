@@ -1,7 +1,7 @@
 # Brand Context
 
 > Dibaca semua skill branding sebelum bekerja. Diperbarui: 8 Des 2026.
-> Sumber: brand-book.html (v1, Des 2026), CATATAN-IDE.md, dan jawaban owner.
+> Sumber: brand-book.html (v1, Des 2026), catatan ide owner (disimpan di luar repo), dan jawaban owner.
 
 ## Brand
 - **Name**: Pusat Jajanan Aa Jidun (logo: huruf sambung "Aa Jidun")
