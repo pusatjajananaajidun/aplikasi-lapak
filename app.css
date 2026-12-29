@@ -983,3 +983,13 @@ html.g .ab-h .pay{width:100%;margin-top:12px}
 html.g .cal button small{font-size:10px}
 html.g .besar .cal button small{font-size:9px}
 @media (max-width:374px){html.g .cal button small{font-size:8.5px}}
+
+/* v117: kartu "Uang yang harus ada" di Kas dan Laporan */
+.kas-hr .hr-b{font-family:var(--fd);font-weight:800;font-size:34px;letter-spacing:-.03em;line-height:1.15;font-variant-numeric:tabular-nums;margin-top:6px}
+.kas-hr .calc{margin-top:12px}
+.kas-hr .calc .r span:last-child{white-space:nowrap}
+.kas-hr .hr-k{margin-top:12px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.kas-hr .hr-k p{margin:0}
+.kas-hr .hr-k .step,.kas-hr .hr-k .pay{width:100%}
+.kas-hr .hr-m{border-top:1px solid var(--line);padding-top:12px}
+.sb > .pay + .hold,.sb > .hold + .hold,.grup > .pay + .hold,.grup > .hold + .hold{margin-top:8px}

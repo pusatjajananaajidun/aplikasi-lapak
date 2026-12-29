@@ -12,7 +12,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }   // kutip ikut diamankan: teks dipakai juga di dalam value="..."
-  var VERSI_APP = "116 (27 Des, tampilan baru, Barang masuk ringkas, daftar Hari ini, bayar per mitra)", VERSI_NO = "116";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "117 (29 Des, uang yang harus ada di menu Kas)", VERSI_NO = "117";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek (sama dengan server): < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -91,9 +91,10 @@
     if (!lama) op.dari = x.kirim == null ? 0 : x.kirim;
     else if ("dari" in lama) op.dari = lama.dari;   // pencetan beruntun: tetap dari angka sebelum pencetan pertama
   }
-  function catat(x, jenis, nilai, label) {
+  function catat(x, jenis, nilai, label, uangHariIni) {
     if (S.krSibuk === x.row && /^(bayar|tahan|transfer)$/.test(jenis)) { toast("Tunggu sebentar, pilihan kresek " + x.nama + " sedang disimpan."); return render(); }   // totalnya bisa berubah
     var op = { id: uid(), tanggal: S.data.tanggal, row: x.row, nama: x.nama, jenis: jenis, nilai: nilai };
+    if (uangHariIni) op.hariIni = true;   // kartu hari lalu, uangnya diserahkan hari ini: keluar dari kas hari ini
     // Pencetan beruntun untuk angka yang sama cukup dikirim yang terakhir
     if (jenis === "kirim" || jenis === "sisa") {
       tandaiDari(op, x);
@@ -120,7 +121,7 @@
       S.antre = S.antre.filter(function (o) { return !selesai[o.id]; });
       tulis(K_ANTRE, S.antre); S.offline = false;
       if (gagal.length) toast(gagal[0]);
-      if (S.antre.length) kirim(); else muatHari(true);
+      if (S.antre.length) kirim(); else { muatHari(true); if (S.tab === "kas") muatKas(); }
     }).catch(function () { S.sibuk = false; S.kirimId = []; S.offline = true; renderLatar(); });
   }
   setInterval(function () {
@@ -529,10 +530,10 @@
       rc.belum.filter(function (r) { return !(r.tgl === S.data.tanggal || !r.tgl) || !sc.L.some(function (e) { return e.nama === r.cabang; }); }).forEach(function (r) { h += '<p class="hint">' + esc(namaCab(r.cabang)) + ': bawa ' + (r.bawa || 0) + (r.laku != null ? ', laku ' + r.laku : '') + ', belum diterima pusat, jadi belum masuk hitungan di atas.</p>'; });
       if (x.tipe === "cash" && !st) {
         h += c.bayar > 0
-          ? '<div class="acts"><button type="button" class="pay">Bayar ' + rp(c.bayar) + '</button><button type="button" class="hold">Belum diambil</button></div>'
+          ? tombolBayar(c.bayar)
           : c.bayar < 0
             // Mitra kurang bayar (packaging/kresek > penjualan): bisa dilunasi cash, atau dipotong dari setoran besok
-            ? '<button type="button" class="pay">' + esc(x.nama.replace(/\s*\(.*\)\s*$/, "")) + ' bayar kurangnya ' + rp(-c.bayar) + ' (cash)</button><button type="button" class="hold">Potong dari setoran besok</button>'
+            ? '<button type="button" class="pay"' + (S.data.tanggal < S.data.hariIni ? " data-kini" : "") + '>' + esc(x.nama.replace(/\s*\(.*\)\s*$/, "")) + ' bayar kurangnya ' + rp(-c.bayar) + ' (cash)</button><button type="button" class="hold">Potong dari setoran besok</button>'
             : '<button type="button" class="pay" disabled>Tidak ada yang dibayar</button>';
       }
       if (x.tipe === "cash" && st === "Belum Bayar" && c.bayar < 0) h += '<p class="hint">' + rp(-c.bayar) + ' dipotong dari setoran berikutnya.</p>';
@@ -562,12 +563,17 @@
     ikatSisaCabang(d, x, sc.L);
     ikatKr(d, x);
     ikatKrLama(d, x);
-    var p = d.querySelector(".pay:not([disabled])"); if (p) p.onclick = function () { tetapBuka(); catatSisa(); catat(x, "bayar", null, c.bayar < 0 ? x.nama + " bayar kurangnya " + rp(-c.bayar) : x.nama + " dibayar " + rp(c.bayar)); };
-    var t = d.querySelector(".hold:not([data-batal])"); if (t) t.onclick = function () { tetapBuka(); catatSisa(); catat(x, "tahan", null, c.bayar < 0 ? rp(-c.bayar) + " dipotong dari setoran besok" : x.nama + " ditahan ke besok"); };
+    d.querySelectorAll(".pay:not([disabled]),.pay-dulu").forEach(function (p) { p.onclick = function () { tetapBuka(); catatSisa(); catat(x, "bayar", null, c.bayar < 0 ? x.nama + " bayar kurangnya " + rp(-c.bayar) : x.nama + " dibayar " + rp(c.bayar), "kini" in p.dataset); }; });
+    var t = d.querySelector(".hold:not([data-batal]):not(.pay-dulu)"); if (t) t.onclick = function () { tetapBuka(); catatSisa(); catat(x, "tahan", null, c.bayar < 0 ? rp(-c.bayar) + " dipotong dari setoran besok" : x.nama + " ditahan ke besok"); };
     var u = d.querySelector("[data-batal]"); if (u) u.onclick = function () { catat(x, "batal", null, x.nama + " dibatalkan"); };
     ikatSalinChat(d);
     ikatLaporan(d, x);
     return d;
+  }
+  // Tombol bayar tunai. Kartu hari lalu punya dua: uangnya dikasih hari ini, atau dulu sudah dikasih dan baru dicatat sekarang.
+  function tombolBayar(rpB) {
+    if (S.data.tanggal >= (S.data.hariIni || S.data.tanggal)) return '<div class="acts"><button type="button" class="pay">Bayar ' + rp(rpB) + '</button><button type="button" class="hold">Belum diambil</button></div>';
+    return '<button type="button" class="pay" data-kini>Bayar hari ini ' + rp(rpB) + '</button><button type="button" class="hold pay-dulu">Sudah dikasih ' + tglDM(S.data.tanggal) + ', baru dicatat</button><button type="button" class="hold">Belum diambil</button>';
   }
   // Pesanan pembeli yang masuk setoran baris ini di tanggal yang dibuka (dari data menu Pesanan)
   function psnDi(x) {
@@ -654,13 +660,13 @@
     else if (tf) h += '<p class="hint">Ditransfer sekaligus. Centang di daftar Transfer di atas.</p>';
     else if (buka.length) {
       var jml = buka.reduce(function (a, x) { return a + hitung(x).bayar; }, 0);
-      h += '<div class="acts"><button type="button" class="pay">Bayar ' + rp(jml) + '</button><button type="button" class="hold">Belum diambil</button></div>';
+      h += tombolBayar(jml);
     } else h += '<p class="hint">Semua produk sudah diproses.</p>';
     var adaPsn = L.some(function (x) { return psnDi(x).qty; });
     if (!belumIsi && (adaPsn || Object.keys(perCab).length)) h += tombolChat(nama, chatSetoran(L), adaPsn ? "chat setoran + pesanan" : "rincian setoran");
     d.innerHTML = h;
-    var p = d.querySelector(".pay"); if (p) p.onclick = function () { buka.forEach(function (x, i) { catat(x, "bayar", null, i === buka.length - 1 ? nama + " dibayar semua " + rp(jml) : null); }); };
-    var t = d.querySelector(".hold"); if (t) t.onclick = function () { buka.forEach(function (x, i) { catat(x, "tahan", null, i === buka.length - 1 ? nama + " ditahan ke besok" : null); }); };
+    d.querySelectorAll(".pay,.pay-dulu").forEach(function (p) { p.onclick = function () { buka.forEach(function (x, i) { catat(x, "bayar", null, i === buka.length - 1 ? nama + " dibayar semua " + rp(jml) : null, "kini" in p.dataset); }); }; });
+    var t = d.querySelector(".hold:not(.pay-dulu)"); if (t) t.onclick = function () { buka.forEach(function (x, i) { catat(x, "tahan", null, i === buka.length - 1 ? nama + " ditahan ke besok" : null); }); };
     ikatSalinChat(d);
     ikatLaporan(d, L[0]);
     return d;
@@ -709,6 +715,8 @@
     if (S.tab === "ubah") { a.innerHTML = h + '<div id="ubah" class="list"></div>'; ikatTab(); ikatAtas(); viewUbah(document.getElementById("ubah")); return; }
     if (S.tab === "rekap") { a.innerHTML = h + '<div id="rekap" class="list"></div>'; ikatTab(); ikatAtas(); viewRekap(document.getElementById("rekap")); return; }
     if (S.tab === "psn") { a.innerHTML = h + '<div id="psn" class="list"></div>'; ikatTab(); ikatAtas(); viewPesanan(document.getElementById("psn")); return; }
+    var baruKas = S.tab === "kas" && S.tabLalu !== "kas"; S.tabLalu = S.tab;
+    if (baruKas && KS.data && !KS.busy && KS.tgl === S.data.tanggal) setTimeout(muatKas, 0);   // baru dibuka: bayaran dan sisa yang dicatat di menu lain ikut dihitung
     if (S.tab === "kas") { a.innerHTML = h + '<div id="kas" class="list"></div>'; ikatTab(); ikatAtas(); viewKas(document.getElementById("kas")); return; }
     if (S.tab === "lap" && owner) {
       // Laporan: Pusat dan Cabang dipisah, satu menu
@@ -849,7 +857,9 @@
       { id: "sisa", nama: "Isi sisa semua mitra", ok: setor.length > 0 && !belumSisa.length, ket: belumSisa.length ? "Belum: " + belumSisa.slice(0, 3).map(function (x) { return x.nama; }).join(", ") + (belumSisa.length > 3 ? " +" + (belumSisa.length - 3) : "") : "", jam: 12, tab: "sisa", f: belumSisa.length ? "isi" : "" },
       { id: "c2", nama: "Batch 2", ok: kas("c2"), jam: 15, tab: "kas", ke: "ks-c2" },
       { id: "q", nama: "Total QRIS", ok: kas("q"), jam: 15, tab: "kas", ke: "ks-q" },
-      { id: "tas", nama: "Hitung isi tas, lalu Cek kas", ok: kas("tas"), jam: 15, tab: "kas", ke: "ks-tas" }];
+      { id: "tas", nama: "Hitung isi tas", ok: kas("tas"), jam: 15, tab: "kas", ke: "ks-tas" }];
+    var hr = KS.data && KS.tgl === D.tanggal && KS.data.harus;
+    if (hr && !hr.awal) R.splice(1, 0, { id: "awal", nama: "Hitung uang tas sebelum buka", ok: false, jam: 0, tab: "kas", ke: "ks-aw" });
     if (tk) R.push({ id: "psn", nama: "Pesanan besok dikonfirmasi mitra", ok: !tk.psnBaru, ket: tk.psnBaru ? tk.psnBaru + " pesanan masih Baru" : "", jam: 0, tab: "psn" });
     R.forEach(function (r) { r.telat = !r.ok && jam >= r.jam && (r.tab === "kas" ? !!(kt || tk && r.id !== "q") : r.tab !== "absen" || !!A.data); });   // belum termuat = belum tahu, jangan ditandai
     return R;
@@ -1407,7 +1417,7 @@
   }
 
   /* ---------- Kas harian & pengeluaran (semua petugas) ---------- */
-  var KS = { data: null, busy: false, pesan: "", dari: "Laci kasir", tgl: null, cek: null, cekBusy: false };
+  var KS = { data: null, busy: false, pesan: "", dari: "Laci kasir", tgl: null };
   // Data menu langsung tampil dari simpanan HP (kunjungan terakhir), lalu diperbarui dari server di belakang
   function muatCepat(X, kunci, aksi, isi, pesanGagal, sesudah) {
     var k = P_SIMPAN + "c." + kunci;
@@ -1434,11 +1444,11 @@
       KS.kirimJalan = false; if (sesiHabis(res)) return;
       if (!res.ok && !/tidak ditemukan/i.test(res.pesan || "")) toast("Catatan kas tanpa sinyal ditolak: " + (res.pesan || "gagal"));
       KS.antre.shift(); simpanAntreKas();
-      if (KS.antre.length) kirimAntreKas(); else { toast("Catatan kas tanpa sinyal sudah terkirim ✓"); if (S.tab === "kas" && S.data) { KS.cek = null; muatKas(); } }
+      if (KS.antre.length) kirimAntreKas(); else { toast("Catatan kas tanpa sinyal sudah terkirim ✓"); if (S.tab === "kas" && S.data) muatKas(); }
     }).catch(function () { KS.kirimJalan = false; });
   }
   function kirimKas(aksi, isi, pesan) {
-    isi.tanggal = S.data.tanggal;
+    isi.tanggal = isi.tanggal || S.data.tanggal;
     if (aksi === "keluarHapus" && /^antre:/.test(String(isi.baris))) {
       var kid = String(isi.baris).slice(6);
       KS.antre = KS.antre.filter(function (o) { return !(o.aksi === "keluarSet" && o.isi.kid === kid); }); simpanAntreKas();
@@ -1466,43 +1476,41 @@
     return { kas: k, keluar: L, antre: n };
   }
   function uangInput(id, v, label) { return '<input type="text" inputmode="numeric" id="' + id + '" class="uang" placeholder="Rp" aria-label="' + label + '" value="' + (v == null ? "" : v.toLocaleString("id-ID")) + '">'; }
-  // Urutan kerja kasir: modal pagi → batch 1 (laci ke tas) → batch 2 + QRIS → hitung isi tas. Cocok/tidaknya cuma di Laporan owner.
+  // Urutan kerja kasir: modal pagi → batch 1 (laci ke tas) → batch 2 + QRIS → hitung isi tas. Cocok/tidaknya di kartu "Uang yang harus ada".
   function kartuKas(no, id, judul, ket, isian, sudah, tombol) {
     return '<div class="m kas-k' + (sudah ? " done" : "") + '"><div class="kas-h"><span class="kas-n">' + (sudah ? "✓" : no) + '</span><span><b>' + judul + '</b><small>' + ket + '</small></span></div>' + isian +
       '<button type="button" class="' + (sudah ? "hold" : "pay") + '" id="' + id + '" data-kt="' + tombol + '"' + (KS.busy ? " disabled" : "") + '>' + (sudah ? "Tersimpan" : tombol) + '</button></div>';
   }
-  // Cek kas (semua petugas): penjualan & isi tas cocok atau tidak, uang mitra yang dibayar besok, jatah packaging
-  function cekKas() {
-    KS.cekBusy = true; render();
-    api("kasCek", { tanggal: S.data.tanggal }).then(function (res) {
-      KS.cekBusy = false; if (sesiHabis(res)) return;
-      if (!res.ok) toast(res.pesan || "Gagal cek kas."); else KS.cek = res; render();
-    }).catch(function () { KS.cekBusy = false; toast("Tidak ada sinyal untuk cek kas."); render(); });
+  function chipSelisih(sel) { var ok = Math.abs(sel) <= 5000; return '<span class="chip ' + (ok ? "ok" : "bad") + '">' + (ok ? "Cocok ✓" + (sel ? " (" + rp(sel) + ")" : "") : (sel > 0 ? "Lebih " : "Kurang ") + rp(Math.abs(sel))) + '</span>'; }
+  // Mitra tunai yang sisanya sudah diisi tapi belum dibayar (angka yang sama dengan kepala menu Sisa)
+  function tunaiBelum() {
+    var L = S.data.mitra.filter(function (x) { return (x.kirim || x.saldo || cabBawa(x) > 0) && tahapSisa(x) === 1 && statusRekap(x)[0] !== "ok"; });
+    return { L: L, rp: L.reduce(function (a, x) { return a + Math.max(0, hitung(x).bayar); }, 0) };
   }
-  function chipSelisih(sel) { var ok = Math.abs(sel) <= 5000; return '<span class="chip ' + (ok ? "ok" : "bad") + '">' + (ok ? "Cocok ✓" : (sel > 0 ? "Lebih " : "Kurang ") + rp(Math.abs(sel))) + '</span>'; }
-  function kartuCek(k) {
-    var lengkap = k.c2 != null && k.tas != null, C = KS.cek, h = '<div class="m"><div class="mh"><b>Cek kas</b>' + (C ? '<span class="hint">' + tglPendek(C.tanggal) + '</span>' : '') + '</div>';
-    if (!lengkap) return h + '<p class="hint">Bisa dicek setelah <b>Batch 2</b> dan <b>Hitung isi tas</b> diisi.</p></div>';
-    h += '<button type="button" class="pay" id="ks-cek"' + (KS.cekBusy ? " disabled" : "") + '>' + (KS.cekBusy ? "Menghitung…" : C ? "Cek ulang" : "Cek kas sekarang") + '</button>';
-    if (!C) return h + '</div>';
-    var besok = C.besok.reduce(function (a, x) { return a + x[1]; }, 0), isi = C.tasHitung != null ? C.tasHitung : C.tasHarus;
-    h += '<b class="lbl-k">Penjualan hari ini</b><div class="calc"><div class="r"><span>Seharusnya masuk (jajanan + pesanan' + (C.cabang ? ' + cabang' : '') + ')</span><span>' + rp(C.harus) + '</span></div>' +
-      (C.cabang ? '<div class="r"><span>termasuk setoran cabang</span><span>' + rp(C.cabang) + '</span></div>' : '') +
-      '<div class="r"><span>Uang masuk (laci + QRIS)</span><span>' + (C.masuk == null ? "–" : rp(C.masuk)) + '</span></div>' +
-      (C.masuk == null ? '' : '<div class="r tot"><span>Hasil</span>' + chipSelisih(C.masuk - C.harus) + '</div>') + '</div>';
-    h += '<b class="lbl-k">Isi tas</b><div class="calc">' + (C.tasHarus != null ? '<div class="r"><span>Seharusnya ada</span><span>' + rp(C.tasHarus) + '</span></div>' : '') +
-      '<div class="r"><span>Dihitung</span><span>' + (C.tasHitung == null ? "–" : rp(C.tasHitung)) + '</span></div>' +
-      (C.tasHarus != null && C.tasHitung != null ? '<div class="r tot"><span>Hasil</span>' + chipSelisih(C.tasHitung - C.tasHarus) + '</div>' : C.tasHarus == null ? '<p class="hint">Hitungan tas baru mulai dicek besok (hari ini jadi patokan awal).</p>' : '') + '</div>';
-    if (isi != null) {
-      h += '<b class="lbl-k">Isi tas itu milik siapa</b><div class="calc"><div class="r"><span>Isi tas</span><span>' + rp(isi) + '</span></div>' +
-        (C.jatah != null ? '<div class="r minus"><span>Jatah packaging (thinwall dll.)</span><span>' + rp(-C.jatah) + '</span></div>' : '') +
-        (besok ? '<div class="r minus"><span>Uang mitra yang diambil besok</span><span>' + rp(-besok) + '</span></div>' : '') +
-        '<div class="r tot"><span>Uang kas bebas</span><span>' + rp(isi - (C.jatah || 0) - besok) + '</span></div></div>';
+  // Uang yang harus ada (laci + tas). Hitungannya di server (_kas_harus), di sini cuma ditampilkan. isi = kartu di menu Kas, bisa diisi.
+  function kartuHarus(H, tgl, isi) {
+    if (!H) return "";
+    var kini = tgl === S.data.hariIni, sem = H.arus - (H.qris || 0), total = H.harus != null ? H.harus : sem, kurang = [];
+    var r = function (nama, v, ket) { return '<div class="r' + (v < 0 ? " minus" : "") + '"><span>' + nama + (ket ? '<br><small>' + ket + '</small>' : '') + '</span><span>' + (v < 0 ? rp(v) : "+ " + rp(v)) + '</span></div>'; };
+    if (!H.awal) kurang.push(isi && kini ? '<div class="step on1"><span>Uang di tas sebelum buka<br><small class="hint">hitung sebelum modal diambil</small></span>' + uangInput("ks-aw", null, "Uang di tas sebelum buka") + '</div><button type="button" class="pay" id="ks-baw">Simpan uang tas</button>'
+      : '<p>Uang tas hari sebelumnya tidak dihitung, jadi angka ini baru uang yang keluar masuk hari itu.</p>');
+    if (H.belumSisa.n) kurang.push('<p><b>' + H.belumSisa.n + ' mitra belum diisi sisanya</b>, bisa nambah paling banyak ' + rp(H.belumSisa.maks) + ': ' + esc(H.belumSisa.nama.slice(0, 4).join(", ")) + (H.belumSisa.n > 4 ? " +" + (H.belumSisa.n - 4) : "") + '</p>' + (isi ? '<button type="button" class="btn-s" id="ks-kesisa">Isi sisa ›</button>' : ''));
+    if (H.qris == null) kurang.push('<p><b>Total QRIS belum diisi</b>, jadi belum dikurangi. Kalau nggak ada yang bayar QRIS, isi 0.</p>');
+    var h = '<div class="m kas-hr"><div class="mh"><b>Uang yang harus ada</b><span class="tag ' + (kurang.length ? "wt" : "ok") + '">' + (kurang.length ? "Sementara" : "Lengkap ✓") + '</span></div>' +
+      '<div class="hr-b">' + rp(total) + '</div><p class="hint">' + (H.awal ? "uang laci + uang tas digabung" : "belum termasuk uang tas sebelum buka") + '</p><div class="calc">' +
+      (H.awal ? r("Uang tas sebelum buka", H.awal.rp, "hitungan tas " + tglPendek(H.awal.tgl).replace(/ \d{4}$/, "")) : "") + r("Jajanan laku", H.jajan) +
+      (H.pesanan ? r("Pesanan dibayar pembeli", H.pesanan) : "") + (H.cabang ? r("Setoran cabang", H.cabang) : "") + (H.pkg ? r("Packaging dibayar cash", H.pkg) : "") + (H.pkgQris ? r("Packaging dibayar QRIS", H.pkgQris) : "") +
+      (H.owner ? r(H.owner > 0 ? "Uang dari Aa Jidun" : "Diambil Aa Jidun", H.owner) : "") + (H.qris ? r("QRIS (masuk rekening)", -H.qris) : "") + (H.belanja ? r("Pengeluaran", -H.belanja) : "") +
+      (H.bayar ? r("Sudah dibayar ke mitra", -H.bayar, H.susulan.map(function (x) { return "termasuk " + esc(x[0]) + " buat " + tglDM(x[1]); }).join(", ")) : "") +
+      '<div class="r tot"><span>Harus ada</span><span>' + rp(total) + '</span></div>' +
+      (H.dihitung != null ? '<div class="r"><span>Isi tas yang dihitung</span><span>' + rp(H.dihitung) + '</span></div>' + (H.harus != null ? '<div class="r"><span>Hasil</span>' + chipSelisih(H.dihitung - total) + '</div>' : '') : '') + '</div>';
+    if (kurang.length) h += '<div class="banner hr-k"><b>Biar angkanya pas, lengkapi dulu:</b>' + kurang.join("") + '</div>';
+    else if (H.dihitung != null && Math.abs(H.dihitung - total) > 5000) h += '<div class="banner">Belum cocok? Hitung ulang laci dan tas, lalu cek: pengeluaran yang belum dicatat, DP pesanan batal yang dibalikin, total QRIS, dan mitra yang sudah dikasih uang tapi belum dipencet Bayar. Kalau tetap beda, kabari Aa Jidun.</div>';
+    if (isi) {
+      var B = tunaiBelum();
+      if (B.rp) h += '<div class="calc hr-m"><div class="r"><span>Belum dibayar ke mitra<br><small>' + B.L.length + ' kartu di menu Sisa</small></span><span>' + rp(B.rp) + '</span></div>' + (H.harus != null ? '<div class="r"><span>Sisa uang kalau semua sudah dibayar</span><span>' + rp(total - B.rp) + '</span></div>' : '') + '</div>' +
+        (H.harus != null && !kurang.length && total < B.rp ? '<div class="banner">Uangnya kurang <b>' + rp(B.rp - total) + '</b> buat bayar semua mitra. Kabari Aa Jidun dulu.</div>' : '');
     }
-    if (C.besok.length) h += '<p class="hint"><b>Diambil besok (sisihkan):</b> ' + C.besok.map(function (x) { return esc(x[0]) + " " + rp(x[1]); }).join(", ") + '</p>';
-    if (C.potong.length) h += '<p class="hint"><b>Kurang bayar, dipotong setoran besok:</b> ' + C.potong.map(function (x) { return esc(x[0]) + " " + rp(x[1]); }).join(", ") + '</p>';
-    var tidak = (C.masuk != null && Math.abs(C.masuk - C.harus) > 5000) || (C.tasHarus != null && C.tasHitung != null && Math.abs(C.tasHitung - C.tasHarus) > 5000);
-    if (tidak) h += '<div class="banner">Belum cocok? Cek dulu: hitung ulang laci dan tas, pengeluaran yang belum dicatat, total QRIS, mitra yang sudah dibayar tapi belum dipencet "Sudah dibayar", dan sisa yang belum diisi. Kalau tetap beda, kabari Aa Jidun.</div>';
     return h + '</div>';
   }
   // Uang packaging hari ini, otomatis dari menu Packaging (tidak perlu diisi): dipisah menurut uangnya ada di mana
@@ -1516,7 +1524,7 @@
       '<div class="r tot"><span>Total packaging terjual</span><span>' + rp(tot) + '</span></div></div><p class="hint">' + L.length + ' catatan dari menu Packaging. Uang ini bukan uang jajanan.</p></div>';
   }
   function viewKas(box) {
-    if (KS.data && KS.tgl !== S.data.tanggal) { KS.data = null; KS.cek = null; }
+    if (KS.data && KS.tgl !== S.data.tanggal) KS.data = null;
     if (!KS.data && !KS.busy && !KS.pesan) muatKas();
     // Tanpa sinyal dan belum pernah buka kas hari ini: tetap bisa isi, angka dikirim nanti
     if (KS.pesan === KAS_GAGAL && !KS.data) { KS.pesan = ""; KS.data = { kas: {}, keluar: [], sheet: S.data.sheet, kosong: true }; }
@@ -1525,27 +1533,29 @@
     var KT = kasTampil(), k = KT.kas, L = KT.keluar, isi = function (id, v, label, ket) { return '<div class="step on1"><span>' + label + (ket ? '<br><small class="hint">' + ket + '</small>' : '') + '</span>' + uangInput(id, v, label) + '</div>'; };
     var h = (KS.data.kosong ? '<div class="banner">Belum ada sinyal, jadi angka yang sudah tersimpan sebelumnya belum tampil. Yang kamu isi sekarang disimpan di HP dan dikirim nanti.</div>' : '') +
       (KT.antre ? '<div class="banner">' + KT.antre + ' catatan kas belum terkirim karena belum ada sinyal. Nanti terkirim sendiri.</div>' : '') +
+      kartuHarus(KS.data.harus, S.data.tanggal, true) +
       kartuKas(1, "ks-bm", "Modal pagi", "Uang kembalian dari tas yang dimasukkan ke laci waktu buka", isi("ks-m", k.m, "Modal di laci"), k.m != null, "Simpan modal") +
       kartuKas(2, "ks-b1", "Batch 1 · sebelum mitra datang", "Hitung semua uang di laci, pindahkan semua ke tas", isi("ks-c1", k.c1, "Dipindah ke tas"), k.c1 != null, "Simpan batch 1") +
       kartuKas(3, "ks-b2", "Batch 2 · tutup", "Pindahkan semua uang laci ke tas, lalu lihat total QRIS", isi("ks-c2", k.c2, "Dipindah ke tas") + isi("ks-q", k.q, "QRIS", "total seharian di aplikasi QRIS"), k.c2 != null && k.q != null, "Simpan batch 2") +
       kartuKas(4, "ks-bt", "Hitung isi tas", "Semua uang di tas (termasuk uang packaging). Sekali sehari setelah tutup", isi("ks-tas", k.tas, "Isi tas"), k.tas != null, "Simpan hitungan tas") + kartuPkgKas();
     var nama = { "Laci kasir": "laci", "Uang kas": "tas", "Packaging": "tas · beli packaging", "Dompet packaging": "dompet packaging" };
-    h += '<div class="m"><div class="mh"><b>Pengeluaran ' + (S.data.tanggal === S.data.hariIni ? "hari ini" : esc(KS.data.sheet)) + '</b></div>' +
+    h += '<div class="m"><div class="mh"><b>Pengeluaran ' + (S.data.tanggal === S.data.hariIni ? "hari ini" : esc(KS.data.sheet)) + '</b></div><p class="hint">Uang buat mitra jangan ditulis di sini, nanti kehitung dua kali. Pencet <b>Bayar</b> di kartunya di menu Sisa.</p>' +
       '<input type="text" id="ks-ket" placeholder="Beli apa? mis. plastik 1/2 kg 2 pak" aria-label="Keterangan pengeluaran">' +
       '<div class="step on1"><span>Jumlah</span>' + uangInput("ks-j", null, "Jumlah pengeluaran") + '</div>' +
       '<div class="who-k"><span class="hint" style="align-self:center">Uang dari</span>' + [["Laci kasir", "Laci"], ["Uang kas", "Tas"], ["Dompet packaging", "Dompet packaging"]].map(function (x) { return '<button type="button" data-kd="' + x[0] + '" class="' + (KS.dari === x[0] ? "on" : "") + '">' + x[1] + '</button>'; }).join("") + '</div>' +
       '<button type="button" class="pay" id="ks-k"' + (KS.busy ? " disabled" : "") + '>Catat pengeluaran</button>';
     if (L.length) h += '<div class="calc">' + L.map(function (x) { return '<div class="r ks-r"><span>' + esc(x.ket) + '<small class="hint"> · ' + esc(nama[x.dari] || x.dari) + (x.oleh ? " · " + esc(x.oleh) : "") + '</small></span><span>' + rp(x.jumlah) + ' <button type="button" class="btn-s" data-kh="' + x.baris + '" aria-label="Hapus ' + esc(x.ket) + '">✕</button></span></div>'; }).join("") +
       '<div class="r tot"><span>Total</span><span>' + rp(L.reduce(function (a, x) { return a + x.jumlah; }, 0)) + '</span></div></div>';
-    h += '</div><p class="hint">Isi angka sesuai hitungan asli, jangan dikarang supaya cocok.</p>' + kartuCek(k);
+    h += '</div><p class="hint">Isi angka sesuai hitungan asli, jangan dikarang supaya cocok.</p>';
     box.innerHTML = h;
-    var bc = box.querySelector("#ks-cek"); if (bc) bc.onclick = cekKas;
+    var kesisa = box.querySelector("#ks-kesisa"); if (kesisa) kesisa.onclick = function () { S.tab = "sisa"; S.urut = null; S.saring = null; animasi(); keAtas(); render(); var f = document.querySelector('[data-sf="isi"]'); if (f) f.click(); };
     var angka = function (id) { var v = box.querySelector("#" + id).value.replace(/\D/g, ""); return v === "" ? null : +v; };
     box.querySelectorAll("input.uang").forEach(function (i) { i.onfocus = function () { i.select(); }; i.oninput = function () {
       var v = i.value.replace(/\D/g, ""); i.value = v ? (+v).toLocaleString("id-ID") : "";
       var k = i.closest(".kas-k"), b = k && k.querySelector("[data-kt]"); if (b) { b.className = "pay"; b.textContent = b.dataset.kt; }
     }; });
-    var simpan = function (btn, f, pesan) { box.querySelector("#" + btn).onclick = function () { var isi = {}, ada = false; f.forEach(function (x) { isi[x[0]] = angka(x[1]); if (isi[x[0]] != null) ada = true; }); if (!ada) { toast("Isi angkanya dulu."); return; } KS.cek = null; kirimKas("kasSet", isi, pesan); }; };
+    var simpan = function (btn, f, pesan) { box.querySelector("#" + btn).onclick = function () { var isi = {}, ada = false; f.forEach(function (x) { isi[x[0]] = angka(x[1]); if (isi[x[0]] != null) ada = true; }); if (!ada) { toast("Isi angkanya dulu."); return; } kirimKas("kasSet", isi, pesan); }; };
+    var aw = box.querySelector("#ks-baw"); if (aw) aw.onclick = function () { var v = angka("ks-aw"); if (v == null) { toast("Isi angkanya dulu."); return; } kirimKas("kasSet", { tas: v, tanggal: KS.data.kemarin }, "Uang tas sebelum buka tersimpan"); };   // = isi tas penutup hari sebelumnya
     simpan("ks-bm", [["m", "ks-m"]], "Modal pagi tersimpan");
     simpan("ks-b1", [["c1", "ks-c1"]], "Batch 1 tersimpan");
     simpan("ks-b2", [["c2", "ks-c2"], ["q", "ks-q"]], "Batch 2 tersimpan");
@@ -1590,24 +1600,23 @@
       ["jual", "hak", "laku", "pkgJual", "pkgModal", "pkgCash", "pkgLuar", "pkgLuarBank", "keluarDompet", "bayarCash", "keluar", "keluarLaci", "keluarPkg", "gaji", "psn", "psnMasuk", "psnLain", "ongkir"].forEach(function (k) { r[k] = (r[k] || 0) + (d[k] || 0); });
       (d.keluarItem || []).forEach(function (x) { (r.item = r.item || []).push([iso].concat(x)); });
       // Cek penjualan: uang yang lewat laci (batch 1 + 2 − modal + belanja dari laci) + QRIS vs penjualan jajanan + uang pesanan
-      if (d.kas) { r.kasHari++; var cash = d.kas.b1 + d.kas.b2 - d.kas.m; r.c += cash; r.q += d.kas.q; r.masuk += cash + d.keluarLaci + d.kas.q; r.harus += d.jual - (d.psnMasuk || 0) + (d.psnKas || 0); }
+      if (d.kas && (d.kas.b1 || d.kas.b2)) { r.kasHari++; var cash = d.kas.b1 + d.kas.b2 - d.kas.m; r.c += cash; r.q += d.kas.q; r.masuk += cash + d.keluarLaci + d.kas.q; r.harus += d.jual - (d.psnMasuk || 0) + (d.psnKas || 0) + (d.cabangCash || 0); }
       Object.keys(d.top).forEach(function (n) { var t = r.top[n] || (r.top[n] = [0, 0]); t[0] += d.top[n][0]; t[1] += d.top[n][1]; });
     });
     r.psnMasuk = r.psnMasuk || 0; r.psnLain = r.psnLain || 0; r.omset = r.jual + r.psnLain; return r;   // packaging dihitung terpisah
   }
-  // Buku isi tas: hari yang dipilih (atau ringkasan terakhir) + jatah packaging + peringatan + catatan uang owner
-  function kotakTas(iso) {
-    var T = LP.data.tas, d = iso ? LP.data.hari[iso] : null;
-    if (!T) return '<div class="m"><b class="lbl-k">Isi tas</b><p class="hint">Mulai dicatat setelah petugas mengisi <b>Hitung isi tas</b> sekali (tab Kas, setelah tutup).</p>' + tombolOwner() + '</div>';
-    var h = '<div class="m"><b class="lbl-k">Isi tas' + (d ? "" : " · terakhir " + tglPendek(T.tanggal)) + '</b><div class="calc">';
-    if (d && d.tasHarus != null) h += '<div class="r"><span>Seharusnya ada</span><span>' + rp(d.tasHarus) + '</span></div>' +
-      (d.tasHitung != null ? '<div class="r"><span>Dihitung petugas</span><span>' + rp(d.tasHitung) + '</span></div><div class="r tot"><span>Selisih</span>' + (function (sel) { return '<span class="chip ' + (Math.abs(sel) <= 5000 ? "ok" : "bad") + '">' + (Math.abs(sel) <= 5000 ? "Cocok ✓" : (sel > 0 ? "Lebih " : "Kurang ") + rp(Math.abs(sel))) + '</span>'; })(d.tasHitung - d.tasHarus) + '</div>' : '<div class="r"><span>Dihitung petugas</span><span class="hint">belum diisi</span></div>');
-    else if (d && d.tasHitung != null) h += '<div class="r"><span>Dihitung petugas (awal catatan)</span><span>' + rp(d.tasHitung) + '</span></div>';
-    var isi = d ? (d.tasHitung != null ? d.tasHitung : d.tasHarus) : T.isi, jatah = d && d.jatah != null ? d.jatah : T.jatah;
-    if (isi != null) h += '<div class="r"><span>· jatah packaging (catatan)</span><span>' + rp(jatah) + '</span></div><div class="r tot"><span>Uang kas bebas</span><span>' + rp(isi - jatah) + '</span></div>';
-    h += '</div>';
-    if ((!iso || iso === T.tanggal) && T.rataBayar && T.bebas < T.rataBayar) h += '<div class="banner">⚠ Uang kas bebas tinggal <b>' + rp(T.bebas) + '</b>. Biasanya bayar mitra sekitar <b>' + rp(T.rataBayar) + '</b> per hari. Kemungkinan besok kurang, pertimbangkan transfer ± ' + rp(Math.ceil((T.rataBayar - T.bebas) / 50000) * 50000) + '.</div>';
-    return h + tombolOwner() + '</div>';
+  // Catatan uang owner + buku isi tas (minggu/bulan). Angka per hari ada di kartuHarus.
+  function kotakTas(hari) {
+    var T = LP.data.tas;
+    if (hari || !T) return '<div class="m"><b class="lbl-k">Uang kamu di lapak</b>' + (T ? '' : '<p class="hint">Mulai dicatat setelah petugas mengisi <b>Hitung isi tas</b> sekali (menu Kas, setelah tutup).</p>') + tombolOwner() + '</div>';
+    return '<div class="m"><b class="lbl-k">Isi tas · terakhir ' + tglPendek(T.tanggal) + '</b><div class="calc"><div class="r"><span>Isi tas</span><span>' + rp(T.isi) + '</span></div><div class="r"><span>· jatah packaging (catatan)</span><span>' + rp(T.jatah) + '</span></div>' +
+      '<div class="r tot"><span>Uang kas bebas</span><span>' + rp(T.bebas) + '</span></div></div>' + tombolOwner() + '</div>';
+  }
+  // Laporan per hari memakai kartu yang sama dengan menu Kas petugas, supaya angkanya tidak pernah beda
+  function kasLaporan(iso) {
+    var U9 = LP.uang = LP.uang || {};
+    if (!(iso in U9)) { U9[iso] = null; api("kas", { tanggal: iso }).then(function (res) { if (sesiHabis(res)) return; U9[iso] = res && res.ok && res.harus || false; renderLatar(); }).catch(function () { delete U9[iso]; }); }
+    return U9[iso] ? kartuHarus(U9[iso], iso) : U9[iso] === false ? " " : "";
   }
   var LABEL_OJ = { "Transfer ke lapak": "+ Transfer ke lapak", "Ambil dari lapak": "− Ambil dari lapak", "Ambil jatah packaging": "Pindah dari tas ke dompet", "Hitung dompet packaging": "Hitung isi dompet" };
   function tombolOwner(daftar) {
@@ -1675,14 +1684,14 @@
       (p === "b" ? '<div class="r minus"><span>Gaji</span><span>' + rp(-gaji) + '</span></div>' : '') +
       '<div class="r tot"><span>Laba bersih</span><span class="' + (profit < 0 ? "neg" : "") + '">' + rp(profit) + '</span></div></div>' +
       '<p class="hint">Laba jajanan saja, packaging terpisah di atas. ' + (p === "h" ? "Harian bisa minus kalau hari itu ada belanja operasional besar. " : "") + (p !== "b" ? "Gaji dikurangi di laporan bulanan." : "") + '</p></div>';
-    var chip = function (sel) { return '<span class="chip ' + (Math.abs(sel) <= 5000 ? "ok" : "bad") + '">' + (Math.abs(sel) <= 5000 ? "Cocok ✓" + (sel ? " (" + rp(sel) + ")" : "") : (sel > 0 ? "Lebih " : "Kurang ") + rp(Math.abs(sel))) + '</span>'; };
-    if (r.kasHari) {
-      h += '<div class="m"><b class="lbl-k">Cek penjualan' + (p !== "h" ? " · " + r.kasHari + " hari yang diisi" : "") + '</b><div class="calc">' +
-        '<div class="r"><span>Dari barang terjual (jajanan + pesanan)</span><span>' + rp(r.harus) + '</span></div><div class="r"><span>Uang masuk (laci + QRIS)</span><span>' + rp(r.masuk) + '</span></div>' +
-        '<div class="r tot"><span>Selisih</span>' + chip(r.masuk - r.harus) + '</div></div>' +
+    if (p === "h") h += kasLaporan(iso) || '<div class="m"><b class="lbl-k">Uang yang harus ada</b><p class="hint">Menghitung…</p></div>';
+    else if (r.kasHari) {
+      h += '<div class="m"><b class="lbl-k">Cek penjualan · ' + r.kasHari + ' hari yang diisi</b><div class="calc">' +
+        '<div class="r"><span>Dari barang terjual (jajanan, pesanan, cabang)</span><span>' + rp(r.harus) + '</span></div><div class="r"><span>Uang masuk (laci + QRIS)</span><span>' + rp(r.masuk) + '</span></div>' +
+        '<div class="r tot"><span>Selisih</span>' + chipSelisih(r.masuk - r.harus) + '</div></div>' +
         '<p class="hint">Uang masuk = batch 1 + batch 2 − modal pagi + belanja dari laci + QRIS. Bayar mitra tidak ikut, karena pakai uang tas.</p></div>';
-    } else if (p === "h") h += '<div class="m"><b class="lbl-k">Cek penjualan</b><p class="hint">Petugas belum isi kas di tanggal ini.</p></div>';
-    h += kotakTas(p === "h" ? iso : null);
+    }
+    h += kotakTas(p === "h");
     if (LP.data.belum.length && (p !== "h" || iso === hi)) {
       var tb = LP.data.belum.reduce(function (a, x) { return a + x[1]; }, 0);
       h += '<div class="m"><b class="lbl-k">Uang mitra belum diambil</b><div class="calc">' + LP.data.belum.map(function (x) { return '<div class="r"><span>' + esc(x[0]) + '<small class="hint"> · ' + esc(x[2]) + '</small></span><span>' + rp(x[1]) + '</span></div>'; }).join("") +
@@ -1702,13 +1711,13 @@
       if (LP.tgl > hi) LP.tgl = hi; render();
     };
     box.querySelector("#lp-prev").onclick = function () { lompat(-1); }; box.querySelector("#lp-next").onclick = function () { lompat(1); };
-    box.querySelector("#lp-muat").onclick = function () { LP.data = null; muatLaporan(); };
+    box.querySelector("#lp-muat").onclick = function () { LP.data = null; LP.uang = null; muatLaporan(); };
     box.querySelectorAll("[data-oj]").forEach(function (b) { b.onclick = function () { LP.owner = b.dataset.oj; render(); var i = document.getElementById("lp-oj"); if (i) i.focus(); }; });
     var ob = box.querySelector("#lp-obatal"); if (ob) ob.onclick = function () { LP.owner = null; render(); };
     var ok = box.querySelector("#lp-ook");
     if (ok) ok.onclick = function () {
       var j = +box.querySelector("#lp-oj").value.replace(/\D/g, ""), jenis = LP.owner, isiV = box.querySelector("#lp-oj").value.trim(); if (!j && !(jenis === "Hitung dompet packaging" && isiV !== "")) { toast("Isi jumlahnya dulu."); return; }
-      api("kelolaKasOwner", { jenis: jenis, jumlah: j }).then(function (res) { if (sesiHabis(res)) return; toast(res.ok ? (LABEL_OJ[jenis] || jenis) + " " + rp(j) + " dicatat" : res.pesan); if (res.ok) { LP.owner = null; LP.data = null; muatLaporan(); } })
+      api("kelolaKasOwner", { jenis: jenis, jumlah: j }).then(function (res) { if (sesiHabis(res)) return; toast(res.ok ? (LABEL_OJ[jenis] || jenis) + " " + rp(j) + " dicatat" : res.pesan); if (res.ok) { LP.owner = null; LP.data = null; LP.uang = null; muatLaporan(); } })
         .catch(function () { toast("Tidak ada sinyal. Coba lagi."); });
     };
   }
@@ -2892,7 +2901,7 @@
       var aktif = D.mitra.filter(function (x) { return x.kirim || x.saldo || cabBawa(x) > 0; });
       var isi = aktif.filter(function (x) { return (!x.kirim || x.sisa != null) && cabSisaLengkap(x); }).length;
       var belumIsi = function (x) { return tahapSisa(x) === 0; }, belumBayar = function (x) { return tahapSisa(x) === 1 && statusRekap(x)[0] !== "ok"; }, beres = function (x) { return tahapSisa(x) === 2 && statusRekap(x)[0] === "ok"; };
-      var tunai = aktif.filter(belumBayar).reduce(function (a, x) { return a + Math.max(0, hitung(x).bayar); }, 0);
+      var tunai = tunaiBelum().rp;
       ringkas(rp(tunai), "tunai belum dibayar", [[isi + "/" + aktif.length, "sisa terisi"]], Math.round(isi / Math.max(1, aktif.length) * 100));
       if (Object.keys(GERAK.kartu).length) angkaGerak(document.getElementById("rg-b"), GERAK.tunai, tunai);   // hanya setelah ada yang dibayar, bukan tiap ketik sisa
       GERAK.tunai = tunai;
