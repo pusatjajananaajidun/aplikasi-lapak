@@ -1001,7 +1001,7 @@ html.g .msk .hint{text-wrap:balance}
   html.g .btn-g{background:#131314;border-color:#8E918F;color:#E3E3E3}}
 @media (max-width:699px){
   html.g .msk{background:none;box-shadow:none;border-radius:0;padding:0 0 4px;gap:12px;margin:calc(-12px - var(--atas)) -16px -24px;min-height:100vh;min-height:100dvh}
-  html.g .msk .logo{align-self:stretch;position:relative;border-radius:0;padding:calc(28px + var(--atas)) 16px 56px;background:linear-gradient(#0A4741,#0F766E)}
+  html.g .msk .logo{align-self:stretch;position:relative;margin:0 calc(50% - 50vw);border-radius:0;padding:calc(28px + var(--atas)) 16px 56px;background:linear-gradient(#0A4741,#0F766E)}
   html.g .msk .logo img{height:56px;margin:0 auto}
   html.g .msk .logo::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:28px;border-radius:28px 28px 0 0;background:var(--bg)}
   html.g .msk .dots{margin-top:10px}

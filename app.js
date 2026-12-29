@@ -12,7 +12,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }   // kutip ikut diamankan: teks dipakai juga di dalam value="..."
-  var VERSI_APP = "119 (29 Des, masuk tanpa PIN)", VERSI_NO = "119";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "120 (29 Des, masuk tanpa PIN)", VERSI_NO = "120";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek (sama dengan server): < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -157,7 +157,7 @@
   // false = layar masuk cuma tombol Google. Jalan cadangan "Pakai PIN" muncul sesudah masuk Google dicoba dan belum berhasil. true = PIN tampil lagi seperti dulu.
   var LAYAR_PIN = false;
   function viewPin(a) {
-    var pakaiPin = LAYAR_PIN || S.pakaiPin, cadangan = !pakaiPin && (S.gLama || S.gGagal || baca(K_GOOGLE));
+    var g = baca(K_GOOGLE), pakaiPin = LAYAR_PIN || S.pakaiPin, cadangan = !pakaiPin && (S.gLama || S.gGagal || g && Date.now() - g.t < 15 * 60000);   // g = Google baru saja dibuka tapi belum jadi
     // PIN petugas 4 angka, owner 6: tampil 4 bulatan, bertambah sendiri kalau diketik lebih dari 4
     var dots = ""; for (var i = 0; i < Math.max(4, S.pin.length); i++) dots += '<span class="' + (i < S.pin.length ? "on" : "") + '"></span>';
     var keys = "";
