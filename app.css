@@ -993,3 +993,30 @@ html.g .besar .cal button small{font-size:9px}
 .kas-hr .hr-k .step,.kas-hr .hr-k .pay{width:100%}
 .kas-hr .hr-m{border-top:1px solid var(--line);padding-top:12px}
 .sb > .pay + .hold,.sb > .hold + .hold,.grup > .pay + .hold,.grup > .hold + .hold{margin-top:8px}
+
+/* v118: layar masuk. Di HP kepalanya hijau menyambung ke bilah jam (warna atas harus sama dengan theme-color di index.html), isinya tidak lagi di dalam kartu. */
+html.g .msk .keys .ok{background:var(--pri);color:#fff}
+html.g .msk .hint{text-wrap:balance}
+@media (prefers-color-scheme:dark){html.g .dots span{border-color:var(--pri2)}html.g .dots span.on{background:var(--pri2)}
+  html.g .btn-g{background:#131314;border-color:#8E918F;color:#E3E3E3}}
+@media (max-width:699px){
+  html.g .msk{background:none;box-shadow:none;border-radius:0;padding:0 0 4px;gap:12px;margin:calc(-12px - var(--atas)) -16px -24px;min-height:100vh;min-height:100dvh}
+  html.g .msk .logo{align-self:stretch;position:relative;border-radius:0;padding:calc(28px + var(--atas)) 16px 56px;background:linear-gradient(#0A4741,#0F766E)}
+  html.g .msk .logo img{height:56px;margin:0 auto}
+  html.g .msk .logo::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:28px;border-radius:28px 28px 0 0;background:var(--bg)}
+  html.g .msk .dots{margin-top:10px}
+  html.g .msk .keys{grid-template-columns:repeat(3,88px);gap:12px;margin-top:auto}
+  html.g .msk .keys button{height:64px;background:var(--card);box-shadow:var(--bay)}
+  html.g .msk .keys .ok{background:var(--pri)}
+  html.g .msk .btn-g{max-width:288px;margin-top:4px}
+  html.g .msk > .hint:last-child,html.g .msk > .btn-s:last-child{margin-bottom:auto}
+}
+@media (max-width:699px) and (max-height:700px){html.g .msk{gap:8px}html.g .msk .logo{padding-top:calc(16px + var(--atas));padding-bottom:44px}html.g .msk .logo img{height:44px}html.g .msk .keys{gap:8px}html.g .msk .keys button{height:54px}}
+/* v119: masuk tanpa PIN, cuma tombol Google */
+html.g .msk.g1 .btn-g{max-width:320px;height:56px}
+html.g .msk .hint,html.g .msk .err{padding:0 20px}
+@media (max-width:699px){
+  html.g .msk.g1 .logo{padding:calc(16vh + var(--atas)) 16px calc(16vh + 28px)}
+  html.g .msk.g1 .logo img{height:76px}
+  html.g .msk.g1 h1{font-size:26px}
+}

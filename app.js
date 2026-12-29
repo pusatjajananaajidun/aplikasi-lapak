@@ -12,7 +12,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }   // kutip ikut diamankan: teks dipakai juga di dalam value="..."
-  var VERSI_APP = "117 (29 Des, uang yang harus ada di menu Kas)", VERSI_NO = "117";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "119 (29 Des, masuk tanpa PIN)", VERSI_NO = "119";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek (sama dengan server): < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -153,18 +153,22 @@
     return { laku: laku, hak: hak, kres: kres, kr: kr, pk: pk, bayar: x.saldo + hak - kres - pk };
   }
 
-  /* ---------- Tampilan: PIN ---------- */
+  /* ---------- Tampilan: masuk ---------- */
+  // false = layar masuk cuma tombol Google. Jalan cadangan "Pakai PIN" muncul sesudah masuk Google dicoba dan belum berhasil. true = PIN tampil lagi seperti dulu.
+  var LAYAR_PIN = false;
   function viewPin(a) {
+    var pakaiPin = LAYAR_PIN || S.pakaiPin, cadangan = !pakaiPin && (S.gLama || S.gGagal || baca(K_GOOGLE));
     // PIN petugas 4 angka, owner 6: tampil 4 bulatan, bertambah sendiri kalau diketik lebih dari 4
     var dots = ""; for (var i = 0; i < Math.max(4, S.pin.length); i++) dots += '<span class="' + (i < S.pin.length ? "on" : "") + '"></span>';
     var keys = "";
-    ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "OK"].forEach(function (k) { keys += '<button type="button" data-k="' + k + '" aria-label="' + (k === "⌫" ? "Hapus" : k) + '">' + k + '</button>'; });
-    a.innerHTML = '<div class="pin"><div class="logo"><img src="logo-putih.png" alt="Pusat Jajanan Aa Jidun"></div><h1>Lapak Pasir Koja</h1><p class="hint">Masukkan PIN kamu, lalu pencet OK</p><div class="dots">' + dots +
-      '</div><div class="err">' + esc(S.err) + '</div><div class="keys">' + keys + '</div>' +
+    ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "OK"].forEach(function (k) { keys += '<button type="button" data-k="' + k + '"' + (k === "OK" ? ' class="ok"' : "") + ' aria-label="' + (k === "⌫" ? "Hapus" : k) + '">' + k + '</button>'; });
+    a.innerHTML = '<div class="pin msk' + (pakaiPin ? "" : " g1") + '"><div class="logo"><img src="logo-putih.png" alt="Pusat Jajanan Aa Jidun"></div><h1>Lapak Pasir Koja</h1><p class="hint">' + (pakaiPin ? 'Masukkan PIN kamu, lalu pencet OK</p><div class="dots">' + dots + '</div>' : 'Pakai akun Google yang sudah didaftarkan owner</p>') +
+      '<div class="err" role="status">' + esc(S.err) + '</div>' + (pakaiPin ? '<div class="keys">' + keys + '</div>' : '') +
       '<button type="button" class="btn-g" id="masuk-google"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.8-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>Masuk dengan Google</button>' +
-      '<p class="hint">Pakai akun Google yang sudah didaftarkan owner.</p>' + (S.gLama ? '<button type="button" class="btn-s" id="google-lama">Coba cara lama</button>' : '') + '</div>';
+      (pakaiPin ? '<p class="hint">Pakai akun Google yang sudah didaftarkan owner.</p>' : '') + (S.gLama ? '<button type="button" class="btn-s" id="google-lama">Coba cara lama</button>' : '') + (cadangan ? '<button type="button" class="btn-s" id="pakai-pin">Pakai PIN</button>' : '') + '</div>';
     a.querySelector("#masuk-google").onclick = masukGoogle;
     if (S.gLama) a.querySelector("#google-lama").onclick = masukGoogleLama;
+    if (cadangan) a.querySelector("#pakai-pin").onclick = function () { S.pakaiPin = true; S.err = ""; render(); };
     a.querySelectorAll("[data-k]").forEach(function (b) {
       b.onclick = function () {
         var k = b.dataset.k; S.err = "";
@@ -186,7 +190,8 @@
     return hp;
   }
   function masukJadi(res) {
-    if (!res.ok) { S.err = res.pesan; render(); return; }
+    if (!res.ok) { S.err = res.pesan; S.gGagal = true; render(); return; }
+    S.gGagal = S.gLama = S.pakaiPin = false; tulis(K_GOOGLE, null);
     S.sesi = { token: res.token, nama: res.nama, peran: res.peran }; tulis(K_SESI, S.sesi);
     S.err = ""; S.tanggal = null; render(); muatHari();
   }
@@ -211,7 +216,7 @@
   }
   function googleIdToken(idt, state) {
     var g = baca(K_GOOGLE); tulis(K_GOOGLE, null);
-    if (!g || !state || g.s !== state || Date.now() - g.t > 15 * 60000) { S.err = "Login Google kedaluwarsa. Pencet Masuk dengan Google lagi."; return; }
+    if (!g || !state || g.s !== state || Date.now() - g.t > 15 * 60000) { S.err = "Login Google kedaluwarsa. Pencet Masuk dengan Google lagi."; S.gGagal = true; return; }
     S.err = "Mengecek akun Google…";
     fetch(AUTH_URL + "/token?grant_type=id_token", { method: "POST", headers: { "Content-Type": "application/json", "apikey": window.API_KEY },
       body: JSON.stringify({ provider: "google", id_token: idt, nonce: g.n }) })
@@ -230,7 +235,7 @@
       body: JSON.stringify({ p: { aksi: "loginGoogle", perangkat: perangkatId() } }) })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(masukJadi)
-      .catch(function () { S.err = "Login Google gagal (sinyal?). Coba lagi."; render(); })
+      .catch(function () { S.err = "Login Google gagal (sinyal?). Coba lagi."; S.gGagal = true; render(); })
       .then(function () { fetch(AUTH_URL + "/logout", { method: "POST", headers: { "apikey": window.API_KEY, "Authorization": "Bearer " + jwt } }).catch(function () {}); });
   }
   (function () {   // balik langsung dari Google: #state=…&id_token=… atau #error=…
@@ -245,7 +250,7 @@
     var h = new URLSearchParams(location.hash.slice(1)), jwt = h.get("access_token"), salah = h.get("error_description");
     if (!jwt && !salah) return;
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
-    if (jwt) googleSelesai(jwt); else S.err = "Masuk Google batal: " + salah;
+    if (jwt) googleSelesai(jwt); else { S.err = "Masuk Google batal: " + salah; S.gGagal = true; }
   })();
 
   /* ---------- Tampilan: aplikasi ---------- */
@@ -2673,7 +2678,7 @@
   }
   function viewGoogle() {
     if (!KG.akun && !KG.busy && !KG.pesan) kelolaGoogle();
-    var h = '<div class="m"><b>Login Google</b><p class="hint">Email Google yang boleh masuk aplikasi, per akun. Dicabut = langsung keluar dari aplikasi. PIN masih tetap bisa dipakai. PIN baru petugas = 6 angka acak, PIN lama langsung tidak berlaku.</p>';
+    var h = '<div class="m"><b>Login Google</b><p class="hint">Email Google yang boleh masuk aplikasi, per akun. Dicabut = langsung keluar dari aplikasi. PIN cuma jadi cadangan kalau masuk Google gagal. PIN baru petugas = 6 angka acak, PIN lama langsung tidak berlaku.</p>';
     if (KG.pesan) h += '<div class="banner">' + esc(KG.pesan) + '</div>';
     if (KG.pin) h += '<div class="banner">PIN baru ' + esc(KG.pin.nama) + ': <b style="font-size:22px;letter-spacing:3px">' + esc(KG.pin.pin) + '</b><br>Catat sekarang dan kasih langsung ke ' + esc(KG.pin.nama) + '. PIN ini tidak bisa dilihat lagi. <button type="button" class="btn-s" id="kg-pin-ok">Sudah dicatat</button></div>';
     if (!KG.akun) return h + '<p class="hint">' + (KG.busy ? "Memuat…" : "") + '</p></div>';
@@ -2706,7 +2711,7 @@
       if (S.sesi.peran === "owner") h += '<a class="m" href="semua-link.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><b>Semua link (khusus owner) ›</b><p class="hint">Brand book, logo, simulasi cabang, contoh form pesanan, panduan, catatan ide: semua di satu halaman.</p></a>';
       if (S.sesi.peran === "owner") h += viewGoogle();
       h += '<div class="m"><b>Aplikasi petugas</b><p class="hint" style="word-break:break-all">' + esc(app) + '</p><div class="ps-act"><button type="button" class="btn-s" data-sl="' + esc(app) + '">Salin</button></div>' +
-        '<p class="hint">Buka di HP petugas, lalu Tambah ke Layar Utama. Masuk pakai PIN masing-masing.</p></div>' +
+        '<p class="hint">Buka di HP petugas, lalu Tambah ke Layar Utama. Masuk dengan Google, akunnya didaftarkan dulu di Login Google.</p></div>' +
         '<div class="m"><div class="mh"><b>Link laporan mitra</b><span class="tag">' + urut.length + ' link</span></div>' +
         '<input type="search" id="k-ql" placeholder="Cari nama, nomor, atau produk…" value="' + esc(K.ql || "") + '">' +
         '<p class="hint">Link ini rahasia, kirim ke mitranya masing-masing. Jangan dibagikan di grup.</p>';
