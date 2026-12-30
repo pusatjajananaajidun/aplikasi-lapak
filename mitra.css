@@ -85,6 +85,7 @@ header.band h1,.tab,.err h1,.nav b,.sum b{text-transform:none;letter-spacing:-.0
 header.band{padding:10px 14px}
 header.band img{height:34px}
 header.band h1{font-size:19px;font-weight:700}
+header.band .no{width:fit-content;background:#fff;color:#C20C10;opacity:1;border-radius:8px;padding:2px 10px;margin-top:6px;font-weight:700}
 .tab[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .sum b{font-weight:800}
 /* kerangka berkilau saat memuat */

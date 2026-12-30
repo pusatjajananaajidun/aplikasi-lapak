@@ -377,7 +377,7 @@
       return;
     }
     if (!S.D) { a.appendChild(el("div", "err", "<h1>Laporan Mitra</h1><p class=\"q\">" + esc(S.pesan) + "</p>")); return; }
-    a.appendChild(el("header", "band", '<img src="logo-putih.png" alt="Pusat Jajanan Aa Jidun"><div><h1>' + esc(S.D.nama) + "</h1><p>" + (S.D.tipe === "transfer" ? "dibayar transfer tiap Jumat" : "dibayar cash tiap hari") + "</p></div>"));
+    a.appendChild(el("header", "band", '<img src="logo-putih.png" alt="Pusat Jajanan Aa Jidun"><div><h1>' + esc(S.D.nama) + "</h1><p>" + (S.D.tipe === "transfer" ? "dibayar transfer tiap Jumat" : "dibayar cash tiap hari") + "</p>" + (S.D.nomor == null ? "" : '<p class="no">Nomor mitra kamu: ' + esc(S.D.nomor) + "</p>") + "</div>"));
     if (S.lama) a.appendChild(el("p", "note", "Tidak ada sinyal. Ini data terakhir yang tersimpan di HP."));
     // Mitra cash dibayar tiap hari, jadi langsung buka "Hari ini"; mitra transfer buka "Mingguan"
     if (!S.tab) S.tab = S.D.tipe === "cash" ? "hari" : "minggu";

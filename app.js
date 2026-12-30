@@ -12,7 +12,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }   // kutip ikut diamankan: teks dipakai juga di dalam value="..."
-  var VERSI_APP = "120 (29 Des, masuk tanpa PIN)", VERSI_NO = "120";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "120.1 (30 Des, nomor mitra di Laporan mitra dan link mitra)", VERSI_NO = "120.1";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek (sama dengan server): < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -1020,7 +1020,7 @@
   function salinTeks(t, pesan) { if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast(pesan); }, function () { toast("Gagal menyalin."); }); else toast("Gagal menyalin."); }
   function viewBayar(box) {
     if (!box) return;
-    var B = U.bayar, h = '<div class="m"><div class="mh"><b>Bayar ' + esc(U.nama) + '</b><small class="hint">' + tglR(U.dari, U.sampai) + '</small></div>';
+    var B = U.bayar, h = '<div class="m"><div class="mh"><b>' + noTag(nomorOrang(U.nama)) + 'Bayar ' + esc(U.nama) + '</b><small class="hint">' + tglR(U.dari, U.sampai) + '</small></div>';
     if (U.nota) {
       var wa = waMitra(), link = linkNota();
       h += '<div class="banner"><b>Tercatat sudah dibayar.</b> Kirim nota ini ke mitra:</div><p class="hint" style="white-space:pre-line;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--ink)">' + esc(U.nota) + '</p>' +
@@ -1141,9 +1141,9 @@
       box.querySelectorAll("[data-un]").forEach(function (b) { b.onclick = function () { U.nama = b.dataset.un; muatUbah(); }; });
       return;
     }
-    var mInfo = (S.data.mitra || []).filter(function (m) { return m.nama.replace(/\s*\(.*\)\s*$/, "") === U.nama; })[0], awalIni = geserHari(hi, -((dOf(hi).getDay() + 1) % 7));
+    var mInfo = (S.data.mitra || []).filter(function (m) { return m.nama.replace(/\s*\(.*\)\s*$/, "") === U.nama; })[0], awalIni = geserHari(hi, -((dOf(hi).getDay() + 1) % 7)), no = nomorOrang(U.nama);
     var d0 = dOf(U.dari), d1 = dOf(geserHari(U.dari, 6)), BLs = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-    h += '<div class="lp-band"><div><b>' + esc(U.nama) + '</b><small>' + (mInfo && mInfo.tipe === "transfer" ? "dibayar transfer tiap Jumat" : "dibayar cash tiap hari") + '</small></div><button type="button" class="btn-s" id="u-ganti">Ganti mitra</button></div>' +
+    h += '<div class="lp-band"><div><b>' + esc(U.nama) + '</b>' + (no == null ? '' : '<span class="lp-no">Nomor mitra: ' + no + '</span>') + '<small>' + (mInfo && mInfo.tipe === "transfer" ? "dibayar transfer tiap Jumat" : "dibayar cash tiap hari") + '</small></div><button type="button" class="btn-s" id="u-ganti">Ganti mitra</button></div>' +
       '<div class="who-k"><button type="button" data-um="minggu" class="' + (U.mode !== "bebas" ? "on" : "") + '">Per minggu</button><button type="button" data-um="bebas" class="' + (U.mode === "bebas" ? "on" : "") + '">Pilih tanggal</button></div>' +
       (U.mode === "bebas" ? '<div class="frm"><label class="w15">Dari<input type="date" id="u-dari" value="' + U.dari + '" max="' + hi + '"></label><label class="w15">Sampai<input type="date" id="u-sampai" value="' + U.sampai + '" max="' + hi + '"></label></div>' :
       '<div class="lp-nav"><button type="button" class="btn-s" data-uw="-7" aria-label="Minggu sebelumnya">‹</button><span><b>' + d0.getDate() + (d0.getMonth() !== d1.getMonth() ? " " + BLs[d0.getMonth()] : "") + '–' + d1.getDate() + ' ' + BLs[d1.getMonth()] + '</b><small class="hint">' + (U.dari === awalIni ? "Minggu ini" : U.dari === geserHari(awalIni, -7) ? "Minggu lalu" : "") + '</small></span><button type="button" class="btn-s" data-uw="7" aria-label="Minggu berikutnya"' + (U.dari >= awalIni ? " disabled" : "") + '>›</button></div>');
