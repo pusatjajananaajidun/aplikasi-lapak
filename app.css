@@ -410,8 +410,8 @@ button.wa-btn{border:0;font-family:inherit;cursor:pointer}
 .tg.done > span > b{text-decoration:line-through;color:var(--muted)}
 .tg.auto{cursor:default}
 .tg .btn-s{flex:none}
-#tugasPop{z-index:40}
-#tugasPop .sheet{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));max-height:85vh;overflow:auto}
+#tugasPop,#lamaPop{z-index:40}
+#tugasPop .sheet,#lamaPop .sheet{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));max-height:85vh;overflow:auto}
 .mi .nb{position:static;display:inline-block;margin-left:4px;background:var(--pri);color:#fff;font-size:10px;font-weight:700;border-radius:99px;padding:0 5px;line-height:16px}
 #tg-teks,#tg-ket{font:inherit;font-size:16px;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:8px}
 .rk-in{width:52px;font:inherit;font-weight:700;text-align:center;padding:6px 2px;border:1.5px solid var(--pri);border-radius:8px;background:var(--card);color:var(--ink)}
@@ -646,7 +646,7 @@ body{padding-top:calc(12px + var(--atas))}
 @media (max-width:1023px){
   .besar > *{zoom:1.2}
   /* vh/vw dihitung beda-beda di dalam zoom, jadi pakai persen layar */
-  .besar #nota .sheet,.besar #tugasPop .sheet{max-height:90%}
+  .besar #nota .sheet,.besar #tugasPop .sheet,.besar #lamaPop .sheet{max-height:90%}
   .besar .toast{max-width:90%}
   /* layar jadi lebih sempit: kepala, tombol −/+, dan status Rekap dirapatkan supaya tidak terpotong di HP 360 px */
   .besar .hdr{gap:6px}
@@ -1022,3 +1022,12 @@ html.g .msk .hint,html.g .msk .err{padding:0 20px}
   html.g .msk.g1 .logo img{height:76px}
   html.g .msk.g1 h1{font-size:26px}
 }
+/* Versi 121 (30 Des 2026): lembar Setoran hari lalu. Tombolnya nempel di bawah selama ada yang dicentang. */
+.lm .tf{cursor:pointer}
+.lm select{width:100%;margin:0 0 10px;min-height:44px;padding:0 12px;font:500 16px var(--fb)}
+.lm .ut{white-space:nowrap}
+.lm-r{margin-top:14px}.lm-r .tf{grid-template-columns:minmax(0,1fr) auto auto;cursor:default}
+.lm-b{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom,0px));display:grid;gap:8px;margin:12px -16px 0;padding:12px 16px calc(20px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line)}
+.lm-k{width:100%;margin-top:8px;min-height:44px;text-align:left}
+#lm:not(:empty){margin-bottom:4px}
+.lm-c{border:0;margin:8px 0;padding:10px 12px;border-radius:14px;background:var(--isi);cursor:pointer}

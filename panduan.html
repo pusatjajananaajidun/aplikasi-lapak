@@ -157,7 +157,7 @@ footer{text-align:center;color:var(--muted);font-size:13px}
     <li><b>Modal pagi:</b> waktu buka, isi berapa uang kembalian yang dimasukkan ke laci. Pencet <span class="btn">Simpan modal</span>.</li>
     <li><b>Batch 1</b> (sebelum mitra datang): hitung <b>semua</b> uang di laci, pindahkan semuanya ke tas, isi jumlahnya. Pencet <span class="btn">Simpan batch 1</span>.</li>
     <li><b>Batch 2</b> (tutup): pindahkan lagi semua uang laci ke tas, isi jumlahnya. Isi juga <b>total QRIS</b> hari ini dari aplikasi QRIS. Pencet <span class="btn">Simpan batch 2</span>.</li>
-    <li><b>Hitung isi tas</b> (sekali sehari setelah tutup): hitung <b>semua</b> uang di tas, termasuk uang packaging. Pencet <span class="btn">Simpan hitungan tas</span>.</li>
+    <li><b>Hitung uang hari ini</b> (sekali sehari setelah tutup): hitung uang laci dan tas <b>dari hari ini saja</b>, termasuk uang packaging. Uang sisa kemarin dipisah dulu. Pencet <span class="btn">Simpan hitungan</span>.</li>
   </ol>
   <h3>Pengeluaran</h3>
   <ol class="l">
@@ -167,14 +167,22 @@ footer{text-align:center;color:var(--muted);font-size:13px}
     <li>Pencet <span class="btn">Catat pengeluaran</span>. Salah? Pencet <span class="btn">✕</span> di sebelahnya.</li>
   </ol>
   <h3>Uang yang harus ada</h3>
-  <p>Kartu paling atas di menu Kas. Isinya uang laci dan uang tas digabung, dan berubah sendiri tiap kali ada yang dicatat.</p>
+  <p>Kartu paling atas di menu Kas. Isinya uang laci dan tas dari hari ini saja, mulai dari modal pagi. Berubah sendiri tiap kali ada yang dicatat.</p>
   <ul class="l">
-    <li><b>Pagi:</b> hitung uang di tas sebelum modal diambil. Kalau kemarin sore sudah dihitung, angkanya sudah terisi sendiri.</li>
-    <li><b>Sementara:</b> masih ada yang belum diisi (sisa mitra atau total QRIS). Kartunya menyebut apa saja.</li>
-    <li><b>Lengkap ✓:</b> angka itu yang harus ada. Isi <b>Hitung isi tas</b>, hasilnya <b>Cocok ✓</b> atau <b>Kurang/Lebih Rp …</b>.</li>
-    <li><b>Belum dibayar ke mitra:</b> uang yang harus disiapkan buat mitra.</li>
+    <li><b>Pagi:</b> isi <b>Modal pagi</b>. Uang sisa kemarin disimpan terpisah, nggak ikut dihitung.</li>
+    <li><b>Sementara:</b> masih ada yang belum diisi (modal pagi, sisa mitra, atau total QRIS). Kartunya menyebut apa saja.</li>
+    <li><b>Lengkap ✓:</b> angka itu yang harus ada. Isi <b>Hitung uang hari ini</b>, hasilnya <b>Cocok ✓</b> atau <b>Kurang/Lebih Rp …</b>.</li>
+    <li><b>Belum dibayar ke mitra hari ini:</b> uang yang harus disiapkan buat mitra hari ini.</li>
   </ul>
-  <p>Mitra ambil uang kemarin? Pencet <span class="btn">Bayar</span> di kartunya di menu Sisa. Jangan ditulis di Pengeluaran, nanti kehitung dua kali.</p>
+  <h3>Setoran hari lalu</h3>
+  <p>Di kartu mitra hari ini ada centang <b>Sekalian yang kemarin</b>. Kosong = cuma bayar yang hari ini. Dicentang = yang kemarin ikut dibayar pakai uang hari ini.</p>
+  <p>Uang mitra dari kemarin dan sebelumnya ada di tombol <span class="btn">Setoran hari lalu</span>, di menu Kas dan menu Sisa. Centang mitranya, lalu pilih satu:</p>
+  <ul class="l">
+    <li><span class="btn">Sudah dibayar, cuma dicatat</span>: uangnya sudah dikasih sebelumnya, atau dikasih dari uang sisa kemarin. Uang hari ini nggak berubah.</li>
+    <li><span class="btn">Bayar pakai uang hari ini</span>: uangnya diambil dari laci atau tas hari ini. Uang yang harus ada ikut berkurang.</li>
+    <li><span class="btn">Sudah ditransfer</span>: uang hari ini nggak berubah.</li>
+  </ul>
+  <p>Salah pencet? Pencet <span class="btn">Batalkan</span> di bagian bawah daftar itu, di hari yang sama. Uang buat mitra jangan ditulis di Pengeluaran, nanti kehitung dua kali.</p>
   <div class="awas"><b>Isi sesuai hitungan asli.</b>Kalau belum cocok, jangan ubah angkanya supaya cocok. Cari dulu penyebabnya: hitung ulang, pengeluaran yang lupa dicatat, QRIS, mitra yang sudah dibayar tapi belum dipencet. Kalau tetap beda, kabari Aa Jidun.</div>
 </section>
 
