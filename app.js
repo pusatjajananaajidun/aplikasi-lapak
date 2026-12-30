@@ -16,7 +16,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }   // kutip ikut diamankan: teks dipakai juga di dalam value="..."
-  var VERSI_APP = "125 (30 Des, masuk cuma Google)", VERSI_NO = "125";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "126 (30 Des, tanya dulu sebelum batal)", VERSI_NO = "126";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek (sama dengan server): < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -579,15 +579,19 @@
     ikatSisaCabang(d, x, sc.L);
     ikatKr(d, x);
     ikatKrLama(d, x);
-    d.querySelectorAll(".pay:not([disabled]),.pay-kini").forEach(function (p) { p.onclick = function () { if ("kini" in p.dataset && !setujuUang(x.nama, c.bayar)) return; tetapBuka(); catatSisa(); catat(x, "bayar", null, c.bayar < 0 ? x.nama + " bayar kurangnya " + rp(-c.bayar) : x.nama + " dibayar " + rp(c.bayar), "kini" in p.dataset); }; });
+    d.querySelectorAll(".pay:not([disabled]),.pay-kini").forEach(function (p) { p.onclick = function () { if ("kini" in p.dataset && !setujuUang(x.nama, c.bayar) || !setujuIkut(x.nama, c.bayar, x.ikut)) return; tetapBuka(); catatSisa(); catat(x, "bayar", null, c.bayar < 0 ? x.nama + " bayar kurangnya " + rp(-c.bayar) : x.nama + " dibayar " + rp(c.bayar), "kini" in p.dataset); }; });
     var t = d.querySelector(".hold:not([data-batal]):not(.pay-kini)"); if (t) t.onclick = function () { tetapBuka(); catatSisa(); catat(x, "tahan", null, c.bayar < 0 ? rp(-c.bayar) + " dipotong dari setoran besok" : x.nama + " ditahan ke besok"); };
-    var u = d.querySelector("[data-batal]"); if (u) u.onclick = function () { catat(x, "batal", null, x.nama + " dibatalkan"); };
+    var u = d.querySelector("[data-batal]"); if (u) u.onclick = function () {
+      if (confirm(bayar ? "Yakin batalkan pembayaran " + x.nama + " " + rp(Math.abs(c.bayar)) + "?\n\nKartunya balik jadi belum dibayar." : "Yakin batalkan \"Belum diambil\" " + x.nama + "?")) catat(x, "batal", null, x.nama + " dibatalkan");
+    };
     ikatSalinChat(d);
     ikatLaporan(d, x);
     return d;
   }
   // Uang hari ini cuma boleh berkurang karena setoran hari lalu kalau orangnya menyetujui
   function setujuUang(siapa, n) { return confirm((n < 0 ? "Uang dari " + siapa + " " + rp(-n) + " masuk ke uang hari ini?" : "Bayar " + siapa + " " + rp(n) + " pakai uang hari ini?") + "\n\nUang yang harus ada hari ini " + (n < 0 ? "bertambah " : "berkurang ") + rp(Math.abs(n)) + "." + (n < 0 ? "" : " Kalau uangnya sudah dikasih sebelumnya, pilih Batal lalu pencet \"Sudah dibayar\".")); }
+  // Centang "Sekalian yang kemarin" rawan kepencet, jadi ditanya sekali lagi waktu dibayar
+  function setujuIkut(siapa, n, ikut) { return !ikut || confirm("Yakin bayar " + siapa + " " + rp(n) + ", termasuk yang kemarin " + rp(ikut) + "?\n\nYang kemarin ikut diambil dari uang hari ini. Kalau mau bayar yang hari ini saja, pencet Batal lalu lepas centangnya."); }
   // Tombol bayar tunai. Kartu hari lalu punya dua: sudah dikasih dulu dan baru dicatat sekarang, atau pakai uang hari ini.
   function tombolBayar(rpB) {
     if (S.data.tanggal >= (S.data.hariIni || S.data.tanggal)) return '<div class="acts"><button type="button" class="pay">Bayar ' + rp(rpB) + '</button><button type="button" class="hold">Belum diambil</button></div>';
@@ -683,7 +687,7 @@
     var adaPsn = L.some(function (x) { return psnDi(x).qty; });
     if (!belumIsi && (adaPsn || Object.keys(perCab).length)) h += tombolChat(nama, chatSetoran(L), adaPsn ? "chat setoran + pesanan" : "rincian setoran");
     d.innerHTML = h;
-    d.querySelectorAll(".pay,.pay-kini").forEach(function (p) { p.onclick = function () { if ("kini" in p.dataset && !setujuUang(nama, jml)) return; buka.forEach(function (x, i) { catat(x, "bayar", null, i === buka.length - 1 ? nama + " dibayar semua " + rp(jml) : null, "kini" in p.dataset); }); }; });
+    d.querySelectorAll(".pay,.pay-kini").forEach(function (p) { p.onclick = function () { if ("kini" in p.dataset && !setujuUang(nama, jml) || !setujuIkut(nama, jml, buka.reduce(function (a, x) { return a + (x.ikut || 0); }, 0))) return; buka.forEach(function (x, i) { catat(x, "bayar", null, i === buka.length - 1 ? nama + " dibayar semua " + rp(jml) : null, "kini" in p.dataset); }); }; });
     var t = d.querySelector(".hold:not(.pay-kini)"); if (t) t.onclick = function () { buka.forEach(function (x, i) { catat(x, "tahan", null, i === buka.length - 1 ? nama + " ditahan ke besok" : null); }); };
     ikatSalinChat(d);
     ikatLaporan(d, L[0]);
@@ -797,6 +801,7 @@
     box.querySelectorAll("[data-tf]").forEach(function (c) {
       c.onchange = function () {
         var t = L[c.dataset.tf], ya = c.checked, xs = t.xs.filter(function (x) { return ya ? x.status !== "Lunas Transfer" : x.status === "Lunas Transfer"; });
+        if (!ya && !confirm("Yakin batalkan transfer " + (t.xs.length > 1 ? t.nama : t.x.nama) + " " + rp(t.rp) + "?\n\nJadi belum ditransfer lagi.")) { c.checked = true; return; }
         xs.forEach(function (x, i) { catat(x, ya ? "transfer" : "batal", null, i === xs.length - 1 ? (t.xs.length > 1 ? t.nama : t.x.nama) + (ya ? " sudah ditransfer " + rp(t.rp) : " batal transfer") : null); });
       };
     });
@@ -837,6 +842,7 @@
     });
   }
   function centangTugas(t, ya) {
+    if (!ya && !confirm("Yakin batalkan centang \"" + t.tugas + "\"?")) { render(); var pb = document.getElementById("tugasPop"); if (pb) isiPop(pb); return; }
     var lama = [t.beres, t.beresOleh, t.beresJam], jam = new Date(); t.beres = ya; t.beresOleh = ya ? S.sesi.nama : ""; t.beresJam = ya ? ("0" + jam.getHours()).slice(-2) + ":" + ("0" + jam.getMinutes()).slice(-2) : "";
     tulis(P_SIMPAN + "c.tugas", T.data); render(); var pp = document.getElementById("tugasPop"); if (pp) isiPop(pp);
     api("tugasSet", { op: ya ? "centang" : "batal", id: t.id }).then(function (res) {
@@ -1337,7 +1343,9 @@
       L.forEach(function (n, i) { catatOp({ row: x.row, nama: x.nama, jenis: "packaging", barang: n, pack: F.items[n], cara: F.cara }, i === L.length - 1 ? x.nama + " ambil " + L.map(function (k) { return F.items[k] + " " + k; }).join(", ") : null); });
       F.mitra = ""; F.items = {}; F.cara = "hari"; render();
     }
-    box.querySelectorAll("[data-hapus]").forEach(function (b) { b.onclick = function () { catatOp({ jenis: "hapusPackaging", ref: b.dataset.hapus }, "Catatan packaging dibatalkan"); }; });
+    box.querySelectorAll("[data-hapus]").forEach(function (b) { b.onclick = function () {
+      var e = S.data.pkg.hariIni.filter(function (z) { return String(z.id) === b.dataset.hapus; })[0];
+      if (e && confirm("Yakin batalkan " + e.barang + " " + e.pack + " pack, " + rp(e.total) + " (" + e.nama + ")?")) catatOp({ jenis: "hapusPackaging", ref: b.dataset.hapus }, "Catatan packaging dibatalkan"); }; });
     if (S.data.stok) {
       box.querySelector("#st-barang").onchange = function (e) { F.stokBarang = e.target.value; F.stokIsi = 0; render(); };
       var sti = box.querySelector("#st-isi");
@@ -1586,7 +1594,7 @@
       if (!ket || !j) { toast("Isi keterangan dan jumlahnya."); return; }
       kirimKas("keluarSet", { ket: ket, jumlah: j, dari: KS.dari }, ket + " " + rp(j) + " dicatat");
     };
-    box.querySelectorAll("[data-kh]").forEach(function (b) { b.onclick = function () { var kh = b.dataset.kh; kirimKas("keluarHapus", { baris: /^antre:/.test(kh) ? kh : +kh }, "Pengeluaran dihapus"); }; });
+    box.querySelectorAll("[data-kh]").forEach(function (b) { b.onclick = function () { var kh = b.dataset.kh, e = L.filter(function (z) { return String(z.baris) === kh; })[0]; if (e && confirm("Yakin hapus pengeluaran " + e.ket + " " + rp(e.jumlah) + "?")) kirimKas("keluarHapus", { baris: /^antre:/.test(kh) ? kh : +kh }, "Pengeluaran dihapus"); }; });
   }
 
   /* ---------- Laporan owner ---------- */
@@ -2262,8 +2270,7 @@
     box.querySelectorAll("[data-ed]").forEach(function (b) { b.onclick = function () { var o = byId(b.dataset.ed); PS.form = JSON.parse(JSON.stringify(o)); PS.cari = ""; render(); }; });
     box.querySelectorAll("[data-bt]").forEach(function (b) {
       b.onclick = function () {
-        if (b.dataset.yakin) { var o = byId(b.dataset.bt); kirimPesanan({ op: "status", id: o.id, status: "Batal" }, "Pesanan " + o.nama + " dibatalkan"); return; }
-        b.dataset.yakin = "1"; b.textContent = "Yakin batal?";
+        var o = byId(b.dataset.bt); if (o && confirm("Yakin batalkan pesanan " + o.nama + " " + rp(o.total) + "?")) kirimPesanan({ op: "status", id: o.id, status: "Batal" }, "Pesanan " + o.nama + " dibatalkan");
       };
     });
   }
@@ -2326,7 +2333,7 @@
     box.querySelectorAll("[data-img]").forEach(function (b) { b.onclick = function () { ambil(); var it = F2.items[+b.dataset.img]; it.mitra = ""; it.mitraNama = ""; render(); }; });
     box.querySelectorAll("[data-ip]").forEach(function (inp) { inp.onchange = function () { ambil(); F2.items[+inp.dataset.ip].produk = inp.value.trim(); render(); }; });
     ["iq", "ih", "is"].forEach(function (k) { box.querySelectorAll("[data-" + k + "]").forEach(function (inp) { inp.onchange = function () { ambil(); var it = F2.items[+inp.getAttribute("data-" + k)]; it[{ iq: "qty", ih: "harga", is: "setor" }[k]] = angka(inp.value); render(); }; }); });
-    box.querySelectorAll("[data-ix]").forEach(function (b) { b.onclick = function () { ambil(); F2.items.splice(+b.dataset.ix, 1); render(); }; });
+    box.querySelectorAll("[data-ix]").forEach(function (b) { b.onclick = function () { ambil(); var it = F2.items[+b.dataset.ix]; if (!confirm("Yakin hapus " + (it.produk || it.mitra || "baris ini") + " dari pesanan?")) return; F2.items.splice(+b.dataset.ix, 1); render(); }; });
     var c = box.querySelector("#pf2-cari");
     c.oninput = function () { ambil(); PS.cari = c.value; var pos = c.selectionStart; render(); var n = document.getElementById("pf2-cari"); if (n) { n.focus(); n.setSelectionRange(pos, pos); } };
     box.querySelectorAll("[data-ad]").forEach(function (b) { b.onclick = function () { ambil(); var x = hasil[+b.dataset.ad]; var kategori = x.produk === golNama(x.mitra) || x.produk === x.mitra;
