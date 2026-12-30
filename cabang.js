@@ -214,7 +214,7 @@
     if (CP.pesan) { box.innerHTML = h + '<div class="banner">' + esc(CP.pesan) + ' <button type="button" class="btn-s" id="c-ulang">Coba lagi</button></div>'; ikatSub(box); box.querySelector("#c-ulang").onclick = function () { CP.pesan = ""; muatPusat(); A.render(); }; return; }
     if (!CP.data) { box.innerHTML = h + '<p class="hint">Memuat cabang…</p>'; ikatSub(box); return; }
     var L = CP.data.cabang.filter(function (c) { return c.aktif; });
-    if (!L.length) { box.innerHTML = h + '<div class="m"><b>Belum ada cabang</b><p class="hint">' + (bisaAtur() ? 'Buat cabang dan PIN-nya di <b>Atur cabang</b>.' : 'Owner belum membuat cabang.') + '</p></div>'; ikatSub(box); return; }
+    if (!L.length) { box.innerHTML = h + '<div class="m"><b>Belum ada cabang</b><p class="hint">' + (bisaAtur() ? 'Buat cabang di <b>Atur cabang</b>.' : 'Owner belum membuat cabang.') + '</p></div>'; ikatSub(box); return; }
     if (L.length > 1) h += '<div class="who-k">' + L.map(function (c) { return '<button type="button" data-ccab="' + c.id + '" class="' + (CP.cab === c.id ? "on" : "") + '">' + esc(c.nama) + (c.status === "diterima" ? " ✓" : "") + '</button>'; }).join("") + '</div>';
     var D = CP.data.hari;
     if (!D || D.id !== CP.cab) { box.innerHTML = h + '<p class="hint">Memuat…</p>'; ikatSub(box); return; }
@@ -383,7 +383,7 @@
     A.api("cabangKelola", isi).then(function (res) {
       if (A.sesiHabis(res)) return;
       if (!res.ok) { A.toast(res.pesan); return; }
-      A.toast(pesan); if (lalu) lalu(res); if (res.pinBaru) CP.pinBaru = { pin: res.pinBaru, nama: isi.c ? isi.c.nama : "", wa: isi.c ? isi.c.wa : "" }; CP.data = null; muatAtur();
+      A.toast(pesan); if (lalu) lalu(res); CP.data = null; muatAtur();
     }).catch(function () { A.toast("Tidak ada sinyal. Coba lagi."); });
   }
   function viewAtur(box) {
@@ -397,10 +397,8 @@
         '<input type="text" id="ca-penjaga" placeholder="Nama penjaga" maxlength="40" value="' + esc(c.penjaga) + '">' +
         '<input type="text" id="ca-wa" inputmode="tel" placeholder="No WA penjaga" maxlength="20" value="' + esc(c.wa) + '">' +
         '<input type="text" id="ca-alamat" placeholder="Lokasi / alamat" maxlength="120" value="' + esc(c.alamat) + '">' +
-        (R.terbatas ? (F.id ? '<label class="tg"><input type="checkbox" id="ca-pinbaru"><span><b>Buat PIN baru</b><small class="hint">' + (c.pin ? 'PIN lama langsung tidak bisa dipakai.' : 'Cabang ini belum punya PIN.') + '</small></span></label>' : '<p class="hint">PIN cabang (6 angka) dibuat otomatis setelah disimpan.</p>') :
-        '<input type="text" id="ca-pin" inputmode="numeric" pattern="[0-9]*" placeholder="' + (c.pin ? "PIN baru (kosongkan kalau tidak diganti)" : "PIN cabang 4–6 angka") + '" maxlength="6">') +
-        '<p class="hint">PIN ini dipakai penjaga cabang masuk aplikasi. Dia hanya melihat menu cabangnya sendiri.</p>' +
-        (F.id ? '<label class="tg"><input type="checkbox" id="ca-aktif"' + (c.aktif ? " checked" : "") + '><span><b>Cabang aktif</b><small class="hint">Kalau dimatikan, PIN cabang ikut mati.</small></span></label>' : '') +
+        '<p class="hint">Penjaga cabang masuk pakai Gmail. Setelah disimpan, daftarkan Gmail-nya di Kelola › Link › Login Google. Dia hanya melihat menu cabangnya sendiri.</p>' +
+        (F.id ? '<label class="tg"><input type="checkbox" id="ca-aktif"' + (c.aktif ? " checked" : "") + '><span><b>Cabang aktif</b><small class="hint">Kalau dimatikan, akun cabang ikut mati.</small></span></label>' : '') +
         '<div class="acts"><button type="button" class="pay" id="ca-simpan">Simpan</button><button type="button" class="hold" id="ca-batal">Batal</button></div></div>';
       box.innerHTML = h;
       box.querySelector("#ca-batal").onclick = function () { CP.form = null; A.render(); };
@@ -408,12 +406,8 @@
         var v = function (id) { var e = box.querySelector("#" + id); return e ? e.value.trim() : ""; };
         var isi = { nama: v("ca-nama"), penjaga: v("ca-penjaga"), wa: v("ca-wa"), alamat: v("ca-alamat"), catatan: c.catatan || "" }, pin = v("ca-pin");
         if (!isi.nama) { A.toast("Isi nama cabang dulu."); return; }
-        if (R.terbatas) { var pb = box.querySelector("#ca-pinbaru"); if (pb && pb.checked) isi.pinBaru = true; }
-        else {
-          if (pin && !/^\d{4,6}$/.test(pin)) { A.toast("PIN 4–6 angka."); return; }
-          if (!F.id && !pin) { A.toast("Isi PIN untuk cabang baru."); return; }
-          if (pin) isi.pin = pin;
-        }
+        // shortcut: server owner masih butuh PIN untuk membuat akun cabang; PIN ini tidak bisa dipakai masuk (30-tanpa-pin). Buang kalau server cabang diubah.
+        if (!R.terbatas && !F.id) isi.pin = String(100000 + Math.floor(Math.random() * 900000));
         if (F.id) isi.aktif = box.querySelector("#ca-aktif").checked;
         simpanAtur(F.id ? { cabang: F.id, c: isi } : { c: isi }, "Cabang " + isi.nama + " disimpan", function () { CP.form = null; });
       };
@@ -428,7 +422,7 @@
     }
     h += '<div class="m"><div class="mh"><b>Cabang</b><button type="button" class="btn-s" id="ca-baru">+ Cabang baru</button></div>' +
       (R.cabang.length ? R.cabang.map(function (c) {
-        return '<div class="tg"><span><b>' + esc(c.nama) + ' by Aa Jidun</b><small class="hint">' + (c.penjaga ? esc(c.penjaga) + " · " : "") + (c.aktif ? (c.pin ? "PIN aktif" : "belum ada PIN") : "tidak aktif") + '</small></span><button type="button" class="btn-s" data-kca="' + c.id + '">Ubah</button></div>';
+        return '<div class="tg"><span><b>' + esc(c.nama) + ' by Aa Jidun</b><small class="hint">' + (c.penjaga ? esc(c.penjaga) + " · " : "") + (c.aktif ? (c.pin ? "akun ada" : "belum ada akun") : "tidak aktif") + '</small></span><button type="button" class="btn-s" data-kca="' + c.id + '">Ubah</button></div>';
       }).join("") : '<p class="hint">Belum ada cabang.</p>') + '</div>';
     if (R.terbatas) { box.innerHTML = h + '<p class="hint">Harga setoran cabang diatur owner.</p>'; ikatAturCabang(box); return; }
     h += '<div class="m"><b>Setoran cabang per pcs laku</b><p class="hint">Yang dibayar cabang ke pusat untuk tiap pcs yang laku, menurut harga jual. Kalau harga mitranya lebih tinggi, setoran cabang jadi harga mitra + Rp500 (mitra 9.000 → cabang 9.500). Berlaku mulai hari ini.</p>' +
