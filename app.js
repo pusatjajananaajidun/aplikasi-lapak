@@ -16,7 +16,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }   // kutip ikut diamankan: teks dipakai juga di dalam value="..."
-  var VERSI_APP = "126 (30 Des, tanya dulu sebelum batal)", VERSI_NO = "126";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "127 (31 Des, buku packaging)", VERSI_NO = "127";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek (sama dengan server): < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -711,7 +711,7 @@
     var n = S.antre.length;
     // Kepala: judul layar, tanggal (dipencet = ganti), status kirim, ringkasan. Navigasi 5 tombol di bawah; menu lain, akun, dan Keluar di lembar "Lainnya"
     var ic = function (n) { return '<svg aria-hidden="true"><use href="#i-' + n + '"/></svg>'; };
-    var JUDUL = { pagi: "Barang masuk", sisa: "Sisa & bayar", rekap: "Rekap", kas: "Kas", tugas: "Tugas", ubah: "Laporan mitra", pkg: "Packaging", produk: "Produk", psn: "Pesanan", absen: "Absen", cabang: "Cabang", lap: "Laporan", kelola: "Kelola" };
+    var JUDUL = { pagi: "Barang masuk", sisa: "Sisa & bayar", rekap: "Rekap", kas: "Kas", tugas: "Tugas", ubah: "Laporan mitra", pkg: "Packaging", buku: "Buku packaging", produk: "Produk", psn: "Pesanan", absen: "Absen", cabang: "Cabang", lap: "Laporan", kelola: "Kelola" };
     var h = '<header class="kp"><div class="kp1"><div class="kp-j"><h1>' + (JUDUL[S.tab] || "Lapak") + '</h1><div class="kp-l">' + (D ? '<label class="kp-t">' + tglPanjang(D.tanggal) + (D.kresek ? " · tutup buku" : "") + '<span aria-hidden="true">▾</span><input type="date" id="tgl" value="' + D.tanggal + '" aria-label="Tanggal"></label>' : '') +
       '<span role="status" class="kp-s' + (S.offline ? " wait" : "") + '"><i></i><span>' + (n ? (S.offline ? n + " tertunda" : "Mengirim…") : S.offline ? "Tanpa sinyal" : S.muat ? "Memuat…" : "Terkirim") + '</span></span></div></div>' + tombolHariIni() +
       '<button type="button" class="kp-b" id="muat" aria-label="Muat ulang">' + ic("refresh") + '</button></div><div class="kp2" id="ringkas"></div></header><div class="isi">';
@@ -722,7 +722,7 @@
     if (S.pesan) h += '<div class="banner">' + esc(S.pesan) + '</div>';
     if (!D) { a.innerHTML = h + (S.offline ? '<p class="hint">Belum ada data tersimpan di HP ini. Sambungkan internet dulu.</p>' : '<div class="list">' + kerangka(4) + '</div>') + akun; ikatAtas(); return; }
     var UTAMA = [["pagi", "Masuk", "sun"], ["sisa", "Sisa", "coins"], ["rekap", "Rekap", "table"], ["kas", "Kas", "wallet"]];
-    var LAIN = [["tugas", "Tugas", "clip", "catatan & tugas"], ["ubah", "Laporan mitra", "table", "lihat, ubah & bayar"], ["pkg", "Packaging", "box", "stok · kresek"], ["produk", "Produk", "tag", "katalog · WA"], ["psn", "Pesanan", "bag", "pembeli"], ["absen", "Absen", "cal", "gaji"], ["cabang", "Cabang", "store", "setor & terima"]]
+    var LAIN = [["tugas", "Tugas", "clip", "catatan & tugas"], ["ubah", "Laporan mitra", "table", "lihat, ubah & bayar"], ["pkg", "Packaging", "box", "stok · kresek"], ["buku", "Buku packaging", "wallet", "cash · rekening · tukar"], ["produk", "Produk", "tag", "katalog · WA"], ["psn", "Pesanan", "bag", "pembeli"], ["absen", "Absen", "cal", "gaji"], ["cabang", "Cabang", "store", "setor & terima"]]
       .concat(owner ? [["lap", "Laporan", "chart", "khusus owner"]] : []).concat([["kelola", "Kelola", "gear", "mitra · harga"], ["link", "Link", "link", "laporan mitra"]]);
     if (!T.data && !T.busy && !T.pesan) setTimeout(muatTugas, 0);
     var diLain = !UTAMA.some(function (u) { return u[0] === S.tab; }), belum = S.data.mitra.filter(function (x) { return x.kirim && x.sisa == null; }).length;
@@ -732,12 +732,14 @@
       LAIN.map(function (l) { return '<button type="button" id="t-' + l[0] + '" class="mi' + ((S.tab === l[0] && !(l[0] === "kelola" && K.sub === "link")) || l[0] === "link" && S.tab === "kelola" && K.sub === "link" ? " on" : "") + '">' + ic(l[2]) + l[1] + (l[0] === "tugas" && tugasBelum() ? ' <span class="nb">' + tugasBelum() + '</span>' : '') + '<small>' + l[3] + '</small></button>'; }).join("") +
       // Brosur: halaman terpisah (brosur.html), dibuka di tab baru supaya aplikasi tetap terbuka
       '<a class="mi" href="brosur.html" target="_blank" rel="noopener" style="text-decoration:none">' + ic("img") + 'Brosur<small>kirim ke WA</small></a></div>' + akun + '</div></div>';
+    var baruKas = S.tab === "kas" && S.tabLalu !== "kas", baruBuku = S.tab === "buku" && S.tabLalu !== "buku"; S.tabLalu = S.tab;
+    if (baruBuku && PK.data && !PK.busy) setTimeout(muatBuku, S.antre.length ? 1500 : 0);   // penjualan yang baru dicatat dikirim dulu
+    if (S.tab === "buku") { a.innerHTML = h + '<div id="buku" class="list"></div>'; ikatTab(); ikatAtas(); viewBuku(document.getElementById("buku")); return; }
     if (S.tab === "pkg") { a.innerHTML = h + '<div id="pkg" class="list"></div>'; ikatTab(); ikatAtas(); viewPkg(document.getElementById("pkg")); return; }
     if (S.tab === "tugas") { a.innerHTML = h + '<div id="tugas" class="list"></div>'; ikatTab(); ikatAtas(); viewTugas(document.getElementById("tugas")); return; }
     if (S.tab === "ubah") { a.innerHTML = h + '<div id="ubah" class="list"></div>'; ikatTab(); ikatAtas(); viewUbah(document.getElementById("ubah")); return; }
     if (S.tab === "rekap") { a.innerHTML = h + '<div id="rekap" class="list"></div>'; ikatTab(); ikatAtas(); viewRekap(document.getElementById("rekap")); return; }
     if (S.tab === "psn") { a.innerHTML = h + '<div id="psn" class="list"></div>'; ikatTab(); ikatAtas(); viewPesanan(document.getElementById("psn")); return; }
-    var baruKas = S.tab === "kas" && S.tabLalu !== "kas"; S.tabLalu = S.tab;
     if (baruKas && KS.data && !KS.busy && KS.tgl === S.data.tanggal) setTimeout(muatKas, 0);   // baru dibuka: bayaran dan sisa yang dicatat di menu lain ikut dihitung
     if (S.tab === "kas") { a.innerHTML = h + '<div id="kas" class="list"></div>'; ikatTab(); ikatAtas(); viewKas(document.getElementById("kas")); return; }
     if (S.tab === "lap" && owner) {
@@ -818,7 +820,7 @@
     return h;
   }
   function ikatTab() {
-    ["pagi", "sisa", "rekap", "tugas", "ubah", "pkg", "produk", "psn", "kas", "absen", "cabang", "lap", "kelola", "link"].forEach(function (t) {
+    ["pagi", "sisa", "rekap", "tugas", "ubah", "pkg", "buku", "produk", "psn", "kas", "absen", "cabang", "lap", "kelola", "link"].forEach(function (t) {
       var b = document.getElementById("t-" + t);
       if (b) b.onclick = function () {
         S.lainnya = false;
@@ -1244,7 +1246,7 @@
           '</span><button type="button" aria-label="Kurangi">−</button>' + kotak(n, "Jumlah " + (dus ? "karton" : "pack")) + '<button type="button" aria-label="Tambah">+</button></div>';
       }).join("") +
       '<div class="who-k"><span class="hint" style="align-self:center">Bayar</span>' + ["Cash", "Transfer", "QRIS"].map(function (x) { return '<button type="button" data-lw2="' + x + '" class="' + (F.lewat === x ? "on" : "") + '">' + x + '</button>'; }).join("") + '</div>' +
-      (F.lewat === "Cash" ? '<p class="hint">Uang cash masuk <b>dompet packaging</b>, jangan dicampur ke laci atau tas lapak.</p>' : '<p class="hint">Masuk rekening BCA lapak. Cek dulu uangnya sudah masuk.</p>') +
+      (F.lewat === "Cash" ? '<p class="hint">Uangnya masuk <b>cash packaging</b>, jangan dicampur ke laci atau tas lapak.</p>' : '<p class="hint">Masuk rekening BCA lapak. Cek dulu uangnya sudah masuk.</p>') +
       '<div class="calc"><div class="r tot"><span>Total</span><span>' + rp(total) + '</span></div></div>' +
       '<button type="button" class="pay" id="pl-simpan"' + (pilih.length ? "" : " disabled") + '>Simpan · lunas</button>' +
       (F.lNota ? '<div class="banner" style="margin-top:8px"><b>Nota untuk WA pembeli</b><p class="hint" style="white-space:pre-line;background:var(--card);border-radius:8px;padding:8px;margin-top:6px">' + esc(F.lNota) + '</p><div class="acts"><button type="button" class="pay" id="pl-salin">Salin nota</button><button type="button" class="hold" id="pl-tutup">Tutup</button></div></div>' : '') +
@@ -1257,7 +1259,7 @@
       "\n\n*Total " + rp(total) + "*\nLUNAS (" + F.lewat + ") ✓\n" + tglPanjang(S.data.tanggal) + "\n\nMau pesan lagi? Chat nomor ini saja ya. Hatur nuhun 🙏";
   }
   function viewPkg(box) {
-    var P = S.data.pkg || { barang: [], hariIni: [] }, h = "";
+    var P = S.data.pkg || { barang: [], hariIni: [] }, h = '<button type="button" class="tf-drop" data-buku><span class="tfj"><b>Buku packaging</b><small>uang masuk, tukar QRIS</small></span><span class="ar">›</span></button>';
     var restock = P.barang.filter(function (b) { return b.restock; });
     if (restock.length) h += '<div class="banner"><b>Perlu restock:</b> ' + restock.map(function (b) { return esc(b.nama) + " (sisa " + b.sisa + " pack)"; }).join(", ") + '</div>';
     // Keranjang: beberapa barang sekaligus, masing-masing dengan jumlah pack sendiri
@@ -1298,7 +1300,7 @@
     if (S.sesi.peran === "owner") h += kartuBarangPkg(P);
     h += '<div id="kr-box"></div>';
     box.innerHTML = h;
-    ikatBarangPkg(box, P);
+    ikatBuku(box); ikatBarangPkg(box, P);
     viewKresek(box.querySelector("#kr-box"));
     var cq = box.querySelector("#pk-q");
     if (cq) cq.oninput = function () { F.q = cq.value; var pos = cq.selectionStart; render(); var n = document.getElementById("pk-q"); if (n) { n.focus(); n.setSelectionRange(pos, pos); } };
@@ -1442,6 +1444,62 @@
         : '<p class="hint">Tidak ketemu. Coba nomor, nama mitra, atau produknya.</p>') + '</div>';
   }
 
+  /* ---------- Buku packaging: uang packaging di satu tempat (dipisah dari tas lapak) ---------- */
+  // Semua angka dari server (_pkg_buku), di sini cuma ditampilkan. kid dipakai lagi kalau kiriman gagal, supaya tidak tercatat dua kali.
+  var PK = { data: null, busy: false, pesan: "", tgl: null, isi: "", kid: null };
+  function muatBuku() { muatCepat(PK, "buku", "pkgBuku", {}, "Tidak ada sinyal. Buku packaging butuh internet."); }
+  function bukaBuku() { S.tab = "buku"; animasi(); keAtas(); render(); }
+  function hariBuku(iso) { var hi = PK.data.buku.hariIni; return iso === hi ? "Hari ini" : iso === geserHari(hi, -1) ? "Kemarin" : tglPanjang(iso); }
+  function kirimBuku(aksi, isi, pesan, sesudah) {
+    PK.busy = true; render();
+    api(aksi, isi).then(function (res) {
+      PK.busy = false; if (sesiHabis(res)) return;
+      if (!res.ok) toast(res.pesan); else { PK.data = res; tulis(P_SIMPAN + "c.buku", res); if (sesudah) sesudah(); toast(pesan); }
+      render();
+    }).catch(function () { PK.busy = false; toast("Belum ada sinyal, jadi belum tercatat. Coba lagi."); render(); });
+  }
+  function viewBuku(box) {
+    if (!PK.data && !PK.busy && !PK.pesan) muatBuku();
+    if (PK.pesan) { box.innerHTML = '<div class="banner">' + (/tidak dikenal/i.test(PK.pesan) ? "Buku packaging belum dipasang di server." : esc(PK.pesan)) + ' <button type="button" class="btn-s" id="bk-ulang">Coba lagi</button></div>'; box.querySelector("#bk-ulang").onclick = muatBuku; return; }
+    if (!PK.data) { box.innerHTML = kerangka(3); return; }
+    var B = PK.data.buku, hi = B.hariIni, buka = S.data.tanggal, r = function (nama, v, ket) { return '<div class="r' + (v < 0 ? " minus" : "") + '"><span>' + nama + (ket ? '<br><small>' + ket + '</small>' : '') + '</span><span>' + rp(v) + '</span></div>'; };
+    var pil = [hi, geserHari(hi, -1)].concat(buka < geserHari(hi, -1) ? [buka] : []).filter(function (t) { return t >= B.mulai; });
+    if (pil.indexOf(PK.tgl) < 0) PK.tgl = hi;
+    var T = B.hari.filter(function (x) { return x.tgl === PK.tgl; })[0] || { tukar: 0, sisaQris: null }, H = B.hari[0] || { pindah: 0 };
+    var h = '<div class="m kas-hr"><div class="mh"><b>Total uang packaging</b></div><div class="hr-b">' + rp(B.cash + B.bank + B.tunggu) + '</div>' +
+      '<div class="lp-tiles bk-t"><div><small>Cash packaging</small><b>' + rp(B.cash) + '</b></div><div><small>Di rekening</small><b>' + rp(B.bank) + '</b></div></div>' +
+      (B.tunggu ? '<div class="calc">' + r("Nunggu dipotong", B.tunggu, "dari setoran mitra berikutnya") + '</div>' : '') +
+      (H.pindah ? '<div class="banner">Potongan setoran hari ini <b>' + rp(H.pindah) + '</b>: pindahkan dari tas lapak ke packaging.</div>' : '') + '</div>';
+    h += '<div class="m"><div class="mh"><b>Tukar packaging dengan QRIS</b></div><p class="hint">Tas lapak kurang buat bayar mitra? Ambil cash packaging, lalu catat di sini. Total packaging tetap.</p>' +
+      '<div class="who-k">' + pil.map(function (t) { return '<button type="button" data-bt="' + t + '" class="' + (t === PK.tgl ? "on" : "") + '" aria-pressed="' + (t === PK.tgl) + '">' + hariBuku(t) + '</button>'; }).join("") + '</div>' +
+      '<div class="step on1"><span>Cash packaging yang diambil</span><input type="text" inputmode="numeric" id="bk-j" class="uang" placeholder="Rp" aria-label="Cash packaging yang diambil" value="' + esc(PK.isi) + '"></div>' +
+      '<p class="hint">' + (T.sisaQris == null ? 'Sisa QRIS belum ketahuan: total QRIS di Kas atau sisa mitra transfer belum diisi.' : 'Paling banyak <b>' + rp(Math.max(0, T.sisaQris)) + '</b>, sisa QRIS sesudah bayar mitra transfer' + (T.tukar ? ' dan yang sudah ditukar' : '') + '.') + '</p>' +
+      '<button type="button" class="pay" id="bk-ok"' + (PK.busy ? " disabled" : "") + '>Catat tukar</button></div>';
+    B.hari.forEach(function (x) {
+      var dari = [[x.jcash, "cash"], [x.jpotong, "potong setoran"], [x.jbesok, "potong setoran berikutnya"], [x.jbank, "rekening"]].filter(function (z) { return z[0]; }).map(function (z) { return z[1] + " " + Math.round(z[0]).toLocaleString("id-ID"); }).join("<br>");
+      h += '<div class="m bk-h"><div class="mh"><b>' + hariBuku(x.tgl) + '</b><small class="hint">' + tglPendek(x.tgl) + '</small></div><div class="calc">' + r("Packaging terjual", x.jual, dari) +
+        x.items.map(function (i) { return '<div class="r ks-r"><span>Ditukar dengan QRIS<br><small>' + esc(i.oleh) + ", " + esc(i.jam) + '</small></span><span>' + rp(i.rp) + (S.sesi.peran === "owner" || i.dicatat === hi ? ' <button type="button" class="btn-s" data-bx="' + i.id + '" aria-label="Batalkan tukar ' + rp(i.rp) + '">✕</button>' : '') + '</span></div>'; }).join("") +
+        (x.belanja ? r("Dipakai belanja", -x.belanja) : "") +
+        '<div class="r tot"><span>Total sampai ' + (x.tgl === hi ? "sekarang" : "hari itu") + '<br><small>cash ' + Math.round(x.cash).toLocaleString("id-ID") + '<br>rekening ' + Math.round(x.bank).toLocaleString("id-ID") + '</small></span><span>' + rp(x.cash + x.bank) + '</span></div></div></div>';
+    });
+    h += '<p class="hint">Dihitung mulai ' + tglPendek(B.mulai) + '. Belanja stok dicatat di Kas, bagian Pengeluaran.</p>';
+    box.innerHTML = h;
+    var inp = box.querySelector("#bk-j");
+    inp.onfocus = function () { inp.select(); }; inp.oninput = function () { var v = inp.value.replace(/\D/g, ""); PK.isi = inp.value = v ? (+v).toLocaleString("id-ID") : ""; PK.kid = null; };
+    box.querySelectorAll("[data-bt]").forEach(function (b) { b.onclick = function () { PK.tgl = b.dataset.bt; PK.kid = null; render(); }; });
+    box.querySelector("#bk-ok").onclick = function () {
+      var j = +PK.isi.replace(/\D/g, ""); if (!j) { toast("Isi jumlahnya dulu."); return; }
+      if (T.sisaQris != null && j > T.sisaQris && !confirm("Yang ditukar " + rp(j) + ", lebih dari sisa QRIS " + rp(Math.max(0, T.sisaQris)) + ".\n\nYakin tetap dicatat?")) return;
+      PK.kid = PK.kid || uid();
+      kirimBuku("pkgTukar", { tanggal: PK.tgl, jumlah: j, kid: PK.kid }, rp(j) + " ditukar dengan QRIS", function () { PK.isi = ""; PK.kid = null; KS.data = null; });
+    };
+    box.querySelectorAll("[data-bx]").forEach(function (b) { b.onclick = function () {
+      var i = [].concat.apply([], B.hari.map(function (x) { return x.items; })).filter(function (z) { return String(z.id) === b.dataset.bx; })[0];
+      if (i && confirm("Yakin batalkan tukar " + rp(i.rp) + "?\n\nCash packaging balik lagi, yang di rekening berkurang.")) kirimBuku("pkgTukarBatal", { id: i.id }, "Tukar dibatalkan", function () { KS.data = null; });
+    }; });
+  }
+  function ikatBuku(box) { box.querySelectorAll("[data-buku]").forEach(function (b) { b.onclick = bukaBuku; }); }
+
   /* ---------- Kas harian & pengeluaran (semua petugas) ---------- */
   var KS = { data: null, busy: false, pesan: "", dari: "Laci kasir", tgl: null };
   // Data menu langsung tampil dari simpanan HP (kunjungan terakhir), lalu diperbarui dari server di belakang
@@ -1525,9 +1583,10 @@
     if (H.belumSisa.n) kurang.push('<p><b>' + H.belumSisa.n + ' mitra belum diisi sisanya</b>, bisa nambah paling banyak ' + rp(H.belumSisa.maks) + ': ' + esc(H.belumSisa.nama.slice(0, 4).join(", ")) + (H.belumSisa.n > 4 ? " +" + (H.belumSisa.n - 4) : "") + '</p>' + (isi ? '<button type="button" class="btn-s" id="ks-kesisa">Isi sisa ›</button>' : ''));
     if (H.qris == null) kurang.push('<p><b>Total QRIS belum diisi</b>, jadi belum dikurangi. Kalau nggak ada yang bayar QRIS, isi 0.</p>');
     var h = '<div class="m kas-hr"><div class="mh"><b>Uang yang harus ada' + (tgl === S.data.hariIni ? " hari ini" : "") + '</b><span class="tag ' + (kurang.length ? "wt" : "ok") + '">' + (kurang.length ? "Sementara" : "Lengkap ✓") + '</span></div>' +
-      '<div class="hr-b">' + rp(total) + '</div><p class="hint">laci + tas, di luar uang sisa hari sebelumnya</p><div class="calc">' +
+      '<div class="hr-b">' + rp(total) + '</div><p class="hint">laci + tas, di luar uang sisa hari sebelumnya' + (H.pisah ? ' dan uang packaging' : '') + '</p><div class="calc">' +
       (modal ? r("Modal pagi", modal) : "") + r("Jajanan laku", H.jajan) +
       (H.pesanan ? r("Pesanan dibayar pembeli", H.pesanan) : "") + (H.cabang ? r("Setoran cabang", H.cabang) : "") + (H.pkg ? r("Packaging dibayar cash", H.pkg) : "") + (H.pkgQris ? r("Packaging dibayar QRIS", H.pkgQris) : "") +
+      (H.tukar ? r("Tukar cash packaging dengan QRIS", H.tukar) : "") + (H.pkgPotong ? r("Potongan packaging", -H.pkgPotong, "dipindah ke uang packaging") : "") +
       (H.owner ? r(H.owner > 0 ? "Uang dari Aa Jidun" : "Diambil Aa Jidun", H.owner) : "") + (H.qris ? r("QRIS (masuk rekening)", -H.qris) : "") + (H.belanja ? r("Pengeluaran", -H.belanja) : "") +
       (kini ? r("Dibayar ke mitra", -kini) : "") + (lama ? r("Dipakai bayar setoran hari lalu", -lama, H.susulan.map(function (x) { return esc(x[0]); }).join(", ")) : "") +
       '<div class="r tot"><span>Harus ada</span><span>' + rp(total) + '</span></div>' +
@@ -1537,19 +1596,19 @@
     if (isi) {
       var B = tunaiBelum();
       if (B.rp) h += '<div class="calc hr-m"><div class="r"><span>Belum dibayar ke mitra' + (tgl === S.data.hariIni ? " hari ini" : "") + '<br><small>' + B.L.length + ' kartu di menu Sisa</small></span><span>' + rp(B.rp) + '</span></div><div class="r"><span>Sisa uang kalau semua sudah dibayar</span><span>' + rp(total - B.rp) + '</span></div></div>' +
-        (!kurang.length && total < B.rp ? '<div class="banner">Uangnya kurang <b>' + rp(B.rp - total) + '</b> buat bayar semua mitra. Kabari Aa Jidun dulu.</div>' : '');
+        (!kurang.length && total < B.rp ? '<div class="banner">Uangnya kurang <b>' + rp(B.rp - total) + '</b> buat bayar semua mitra. ' + (H.pisah ? 'Ambil cash packaging, lalu catat tukarnya.<br><button type="button" class="btn-s" data-buku>Tukar packaging dengan QRIS ›</button>' : 'Kabari Aa Jidun dulu.') + '</div>' : '');
     }
     return h + '</div>';
   }
   // Uang packaging hari ini, otomatis dari menu Packaging (tidak perlu diisi): dipisah menurut uangnya ada di mana
-  function kartuPkgKas() {
+  function kartuPkgKas(pisah) {
     var L = (((S.data || {}).pkg || {}).hariIni) || [], g = { tas: 0, dompet: 0, bank: 0 }, n = { tas: 0, dompet: 0, bank: 0 };
     L.forEach(function (e) { var k = e.cara === "luarCash" ? "dompet" : e.cara === "luarBank" ? "bank" : "tas"; g[k] += e.total || 0; n[k]++; });
     var tot = g.tas + g.dompet + g.bank, baris = function (k, label, ket) { return g[k] ? '<div class="r"><span>' + label + '<small class="hint"> · ' + ket + '</small></span><span>' + rp(g[k]) + '</span></div>' : ''; };
     var h = '<div class="m"><div class="mh"><b>Uang packaging ' + (!S.data.hariIni || S.data.tanggal === S.data.hariIni ? "hari ini" : tglPendek(S.data.tanggal)) + '</b><small class="hint">otomatis</small></div>';
     if (!tot) return h + '<p class="hint">Belum ada yang beli packaging. Begitu dicatat di menu Packaging, uangnya langsung muncul di sini.</p></div>';
-    return h + '<div class="calc">' + baris("tas", "Dari mitra", "potong setoran atau cash, dihitung ada di tas") + baris("dompet", "Pembeli luar cash", "masuk dompet packaging") + baris("bank", "Pembeli luar transfer/QRIS", "masuk rekening") +
-      '<div class="r tot"><span>Total packaging terjual</span><span>' + rp(tot) + '</span></div></div><p class="hint">' + L.length + ' catatan dari menu Packaging. Uang ini bukan uang jajanan.</p></div>';
+    return h + '<div class="calc">' + baris("tas", "Dari mitra", pisah ? "cash atau potong setoran" : "potong setoran atau cash, dihitung ada di tas") + baris("dompet", "Pembeli luar cash", "masuk cash packaging") + baris("bank", "Pembeli luar transfer/QRIS", "masuk rekening") +
+      '<div class="r tot"><span>Total packaging terjual</span><span>' + rp(tot) + '</span></div></div><p class="hint">' + L.length + ' catatan dari menu Packaging. ' + (pisah ? 'Simpan terpisah, jangan dicampur ke tas lapak.' : 'Uang ini bukan uang jajanan.') + '</p>' + (pisah ? '<button type="button" class="hold" data-buku>Buku packaging ›</button>' : '') + '</div>';
   }
   function viewKas(box) {
     if (KS.data && KS.tgl !== S.data.tanggal) KS.data = null;
@@ -1558,25 +1617,25 @@
     if (KS.pesan === KAS_GAGAL && !KS.data) { KS.pesan = ""; KS.data = { kas: {}, keluar: [], sheet: S.data.sheet, kosong: true }; }
     if (KS.pesan) { box.innerHTML = '<div class="banner">' + esc(KS.pesan) + ' <button type="button" class="btn-s" id="ks-ulang">Coba lagi</button></div>'; box.querySelector("#ks-ulang").onclick = muatKas; return; }
     if (!KS.data) { box.innerHTML = kerangka(2); return; }
-    var KT = kasTampil(), k = KT.kas, L = KT.keluar, isi = function (id, v, label, ket) { return '<div class="step on1"><span>' + label + (ket ? '<br><small class="hint">' + ket + '</small>' : '') + '</span>' + uangInput(id, v, label) + '</div>'; };
+    var KT = kasTampil(), k = KT.kas, pisah = !!(KS.data.harus || {}).pisah, L = KT.keluar, isi = function (id, v, label, ket) { return '<div class="step on1"><span>' + label + (ket ? '<br><small class="hint">' + ket + '</small>' : '') + '</span>' + uangInput(id, v, label) + '</div>'; };
     var h = (KS.data.kosong ? '<div class="banner">Belum ada sinyal, jadi angka yang sudah tersimpan sebelumnya belum tampil. Yang kamu isi sekarang disimpan di HP dan dikirim nanti.</div>' : '') +
       (KT.antre ? '<div class="banner">' + KT.antre + ' catatan kas belum terkirim karena belum ada sinyal. Nanti terkirim sendiri.</div>' : '') +
       kartuHarus(KS.data.harus, S.data.tanggal, true) + tombolLama() +
       kartuKas(1, "ks-bm", "Modal pagi", "Uang kembalian dari tas yang dimasukkan ke laci waktu buka", isi("ks-m", k.m, "Modal di laci"), k.m != null, "Simpan modal") +
       kartuKas(2, "ks-b1", "Batch 1 · sebelum mitra datang", "Hitung semua uang di laci, pindahkan semua ke tas", isi("ks-c1", k.c1, "Dipindah ke tas"), k.c1 != null, "Simpan batch 1") +
       kartuKas(3, "ks-b2", "Batch 2 · tutup", "Pindahkan semua uang laci ke tas, lalu lihat total QRIS", isi("ks-c2", k.c2, "Dipindah ke tas") + isi("ks-q", k.q, "QRIS", "total seharian di aplikasi QRIS"), k.c2 != null && k.q != null, "Simpan batch 2") +
-      kartuKas(4, "ks-bt", "Hitung uang hari ini", "Sesudah tutup: uang laci + tas dari hari ini saja, termasuk uang packaging. Uang sisa kemarin dipisah dulu, jangan ikut dihitung", isi("ks-tas", k.tas, "Uang hari ini"), k.tas != null, "Simpan hitungan") + kartuPkgKas();
-    var nama = { "Laci kasir": "laci", "Uang kas": "tas", "Packaging": "tas · beli packaging", "Dompet packaging": "dompet packaging" };
+      kartuKas(4, "ks-bt", "Hitung uang hari ini", "Sesudah tutup: uang laci + tas dari hari ini saja, " + (pisah ? "tanpa" : "termasuk") + " uang packaging. Uang sisa kemarin dipisah dulu, jangan ikut dihitung", isi("ks-tas", k.tas, "Uang hari ini"), k.tas != null, "Simpan hitungan") + kartuPkgKas(pisah);
+    var nama = { "Laci kasir": "laci", "Uang kas": "tas", "Packaging": "tas · beli packaging", "Dompet packaging": "cash packaging", "Rekening packaging": "rekening packaging" };
     h += '<div class="m"><div class="mh"><b>Pengeluaran ' + (S.data.tanggal === S.data.hariIni ? "hari ini" : esc(KS.data.sheet)) + '</b></div><p class="hint">Uang buat mitra jangan ditulis di sini, nanti kehitung dua kali. Pencet <b>Bayar</b> di kartunya di menu Sisa.</p>' +
       '<input type="text" id="ks-ket" placeholder="Beli apa? mis. plastik 1/2 kg 2 pak" aria-label="Keterangan pengeluaran">' +
       '<div class="step on1"><span>Jumlah</span>' + uangInput("ks-j", null, "Jumlah pengeluaran") + '</div>' +
-      '<div class="who-k"><span class="hint" style="align-self:center">Uang dari</span>' + [["Laci kasir", "Laci"], ["Uang kas", "Tas"], ["Dompet packaging", "Dompet packaging"]].map(function (x) { return '<button type="button" data-kd="' + x[0] + '" class="' + (KS.dari === x[0] ? "on" : "") + '">' + x[1] + '</button>'; }).join("") + '</div>' +
+      '<div class="who-k"><span class="hint" style="align-self:center">Uang dari</span>' + [["Laci kasir", "Laci"], ["Uang kas", "Tas"], ["Dompet packaging", "Cash packaging"]].concat(pisah ? [["Rekening packaging", "Rekening packaging"]] : []).map(function (x) { return '<button type="button" data-kd="' + x[0] + '" class="' + (KS.dari === x[0] ? "on" : "") + '">' + x[1] + '</button>'; }).join("") + '</div>' +
       '<button type="button" class="pay" id="ks-k"' + (KS.busy ? " disabled" : "") + '>Catat pengeluaran</button>';
     if (L.length) h += '<div class="calc">' + L.map(function (x) { return '<div class="r ks-r"><span>' + esc(x.ket) + '<small class="hint"> · ' + esc(nama[x.dari] || x.dari) + (x.oleh ? " · " + esc(x.oleh) : "") + '</small></span><span>' + rp(x.jumlah) + ' <button type="button" class="btn-s" data-kh="' + x.baris + '" aria-label="Hapus ' + esc(x.ket) + '">✕</button></span></div>'; }).join("") +
       '<div class="r tot"><span>Total</span><span>' + rp(L.reduce(function (a, x) { return a + x.jumlah; }, 0)) + '</span></div></div>';
     h += '</div><p class="hint">Isi angka sesuai hitungan asli, jangan dikarang supaya cocok.</p>';
     box.innerHTML = h;
-    ikatLama(box);
+    ikatLama(box); ikatBuku(box);
     var kesisa = box.querySelector("#ks-kesisa"); if (kesisa) kesisa.onclick = function () { S.tab = "sisa"; S.urut = null; S.saring = null; animasi(); keAtas(); render(); var f = document.querySelector('[data-sf="isi"]'); if (f) f.click(); };
     var angka = function (id) { var v = box.querySelector("#" + id).value.replace(/\D/g, ""); return v === "" ? null : +v; };
     box.querySelectorAll("input.uang").forEach(function (i) { i.onfocus = function () { i.select(); }; i.oninput = function () {
@@ -1637,8 +1696,8 @@
   function kotakTas(hari) {
     var T = LP.data.tas;
     if (hari || !T) return '<div class="m"><b class="lbl-k">Uang kamu di lapak</b>' + (T ? '' : '<p class="hint">Mulai dicatat setelah petugas mengisi <b>Hitung isi tas</b> sekali (menu Kas, setelah tutup).</p>') + tombolOwner() + '</div>';
-    return '<div class="m"><b class="lbl-k">Isi tas · terakhir ' + tglPendek(T.tanggal) + '</b><div class="calc"><div class="r"><span>Isi tas</span><span>' + rp(T.isi) + '</span></div><div class="r"><span>· jatah packaging (catatan)</span><span>' + rp(T.jatah) + '</span></div>' +
-      '<div class="r tot"><span>Uang kas bebas</span><span>' + rp(T.bebas) + '</span></div></div>' + tombolOwner() + '</div>';
+    return '<div class="m"><b class="lbl-k">Isi tas · terakhir ' + tglPendek(T.tanggal) + '</b><div class="calc"><div class="r"><span>Isi tas</span><span>' + rp(T.isi) + '</span></div>' + (T.jatah ? '<div class="r"><span>· jatah packaging (catatan)</span><span>' + rp(T.jatah) + '</span></div>' +
+      '<div class="r tot"><span>Uang kas bebas</span><span>' + rp(T.bebas) + '</span></div>' : '') + '</div>' + tombolOwner() + '</div>';
   }
   // Laporan per hari memakai kartu yang sama dengan menu Kas petugas, supaya angkanya tidak pernah beda
   function kasLaporan(iso) {
@@ -1693,17 +1752,19 @@
 
       '<div class="r tot"><span>Laba usaha</span><span>' + rp(labaUsaha) + '</span></div></div></div>';
     // Keuangan packaging: terpisah dari laba jajanan
-    var belanjaPkg = (r.item || []).filter(function (x) { return x[3] === "Packaging" || x[3] === "Dompet packaging"; }), Dp = LP.data.dompet, Tj = LP.data.tas;
+    var belanjaPkg = (r.item || []).filter(function (x) { return /packaging$/i.test(x[3]); }), Bk = LP.data.pkgBuku, Dp = LP.data.dompet, Tj = LP.data.tas;
     h += '<div class="m"><b class="lbl-k">Usaha packaging (terpisah)</b><div class="calc"><div class="r"><span>Jual ke mitra</span><span>' + rp(r.pkgJual - (r.pkgLuar || 0)) + '</span></div>' +
       '<div class="r"><span>Jual ke pembeli luar' + (r.pkgLuarBank ? '<small class="hint"> · ' + rp(r.pkgLuarBank) + ' lewat transfer/QRIS</small>' : '') + '</span><span>' + rp(r.pkgLuar || 0) + '</span></div><div class="r minus"><span>Modal yang terjual</span><span>' + rp(-r.pkgModal) + '</span></div>' +
       '<div class="r tot"><span>Untung packaging</span><span>' + rp(untungPkg) + '</span></div>' +
       (belanjaPkg.length ? belanjaPkg.map(function (x) { return '<div class="r"><span class="hint">Belanja stok: ' + esc(x[1]) + (p !== "h" ? " · " + tglPendek(x[0]) : "") + '</span><span class="hint">' + rp(x[2]) + '</span></div>'; }).join("") : '') + '</div>' +
       '<p class="hint">Tidak dihitung di laba jajanan. Belanja stok cuma catatan uang keluar.</p>' +
-      '<b class="lbl-k" style="margin-top:10px;display:block">Uang packaging sekarang</b><div class="calc">' +
+      '<b class="lbl-k" style="margin-top:10px;display:block">Uang packaging sekarang</b><div class="calc">' + (Bk ?
+      '<div class="r"><span>Cash packaging</span><span>' + rp(Bk.cash) + '</span></div><div class="r"><span>Di rekening</span><span>' + rp(Bk.bank) + '</span></div>' + (Bk.tunggu ? '<div class="r"><span>Nunggu dipotong</span><span>' + rp(Bk.tunggu) + '</span></div>' : '') +
+      '<div class="r tot"><span>Total</span><span>' + rp(Bk.cash + Bk.bank + Bk.tunggu) + '</span></div></div><button type="button" class="hold" data-buku>Buku packaging ›</button></div>' :
       '<div class="r"><span>Dompet packaging (cash)' + (Dp && !Dp.dariHitung ? '<small class="hint"> · dihitung dari ' + tglPendek(Dp.mulai) + '</small>' : '') + '</span><span>' + (Dp ? rp(Dp.isi) : "–") + '</span></div>' +
       '<div class="r"><span>Masih di tas lapak<small class="hint"> · dari mitra (potong setoran / cash)</small></span><span>' + (Tj ? rp(Tj.jatah) : "–") + '</span></div></div>' +
-      tombolOwner(["Ambil jatah packaging", "Hitung dompet packaging"]) + '</div>';
-    var items = (r.item || []).filter(function (x) { return x[3] !== "Packaging" && x[3] !== "Dompet packaging" && String(x[1]).indexOf("Ongkir pesanan ") !== 0; }), nama = { "Laci kasir": "laci", "Uang kas": "tas" };
+      tombolOwner(["Ambil jatah packaging", "Hitung dompet packaging"]) + '</div>');
+    var items = (r.item || []).filter(function (x) { return !/packaging$/i.test(x[3]) && String(x[1]).indexOf("Ongkir pesanan ") !== 0; }), nama = { "Laci kasir": "laci", "Uang kas": "tas" };
     h += '<div class="m"><b class="lbl-k">Pengeluaran operasional</b>' + (items.length ? '<div class="calc">' + items.map(function (x) { return '<div class="r"><span>' + esc(x[1]) + '<small class="hint"> · ' + (p !== "h" ? tglPendek(x[0]) + " · " : "") + (nama[x[3]] || esc(x[3])) + '</small></span><span>' + rp(x[2]) + '</span></div>'; }).join("") +
       '<div class="r tot"><span>Total operasional</span><span>' + rp(operasional) + '</span></div></div>' : '<p class="hint">Tidak ada pengeluaran operasional.</p>') +
       (r.ongkir ? '<p class="hint">Ongkir pesanan ' + rp(r.ongkir) + ' dibayar ke driver dari laci. Itu uang dari pemesan, jadi tidak dihitung biaya.</p>' : '') +
@@ -1728,7 +1789,7 @@
     var top = Object.keys(r.top).map(function (n) { return [n, r.top[n][0], r.top[n][1]]; }).sort(function (a, b) { return b[2] - a[2]; }).slice(0, 5);
     if (top.length) h += '<div class="m"><b class="lbl-k">Mitra terlaris</b><div class="calc">' + top.map(function (t, i) { return '<div class="r"><span>' + (i + 1) + ". " + esc(t[0]) + '<small class="hint"> · ' + t[1] + ' pcs</small></span><span>' + rp(t[2]) + '</span></div>'; }).join("") + '</div></div>';
     h += '<button type="button" class="hold" id="lp-muat">↻ Muat ulang laporan</button>';
-    box.innerHTML = h;
+    box.innerHTML = h; ikatBuku(box);
     var kunci = p + days[0];
     if (GERAK.omset && GERAK.omset.kunci !== kunci) angkaGerak(box.querySelector(".lp-hero b"), GERAK.omset.rp, r.omset);
     GERAK.omset = { kunci: kunci, rp: r.omset };
@@ -2940,7 +3001,7 @@
       try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(P_SIMPAN + "c.") === 0) localStorage.removeItem(k); }); } catch (e) {}
       KS.data = PS.data = PR.data = K.data = T.data = A.data = null; KM = {}; if (window.LapakCabang) LapakCabang.reset(); render();
     };
-    document.getElementById("muat").onclick = function () { if (S.antre.length) kirim(); else muatHari(); };
+    document.getElementById("muat").onclick = function () { if (S.antre.length) kirim(); else muatHari(); if (S.tab === "buku") setTimeout(muatBuku, S.antre.length ? 1500 : 0); };
     var hr = document.getElementById("hari-ini"); if (hr) hr.onclick = popTugas;
     var t = document.getElementById("tgl");
     if (t) t.onchange = function () {

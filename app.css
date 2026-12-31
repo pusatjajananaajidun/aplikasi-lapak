@@ -1031,3 +1031,10 @@ html.g .msk .hint,html.g .msk .err{padding:0 20px}
 .lm-k{width:100%;margin-top:8px;min-height:44px;text-align:left}
 #lm:not(:empty){margin-bottom:4px}
 .lm-c{border:0;margin:8px 0;padding:10px 12px;border-radius:14px;background:var(--isi);cursor:pointer}
+/* Buku packaging */
+.bk-t{margin-top:12px}
+#buku .r.tot small{font-weight:500;line-height:1.35}
+#buku .step.on1{grid-template-columns:minmax(0,1fr) 140px}
+#buku .who-k{margin:10px 0}
+#buku .calc .r > span:last-child,#kas .calc .r > span:last-child{white-space:nowrap;text-align:right}
+html.g .bk-t b{white-space:nowrap;font-size:clamp(15px,4.6vw,22px)}
