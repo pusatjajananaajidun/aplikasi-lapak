@@ -16,7 +16,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }   // kutip ikut diamankan: teks dipakai juga di dalam value="..."
-  var VERSI_APP = "127.1 (1 Jan, kabari mitra)", VERSI_NO = "127.1";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "127.2 (1 Jan, kabari mitra)", VERSI_NO = "127.2";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek (sama dengan server): < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -2197,7 +2197,8 @@
       };
     });
   }
-  function waTeks(url, teks) { return url ? url + "?text=" + encodeURIComponent(teks) : ""; }
+  // Emoji dibuang: lewat link wa.me emojinya sampai sebagai tanda tanya (iPhone owner, 1 Jan 2027)
+  function waTeks(url, teks) { return url ? url + "?text=" + encodeURIComponent(teks.replace(/ ?[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "")) : ""; }
   // Rincian lengkap satu pesanan (harga per produk, ongkir, pembayaran), di lembar titik tiga
   function rinciPs(o, dibayar, sisa) {
     var r = function (a, b) { return '<div class="r"><span>' + a + '</span><span>' + b + '</span></div>'; };
