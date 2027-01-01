@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#E3161B">
+<title>Cara tulis nota · Pusat Jajanan Aa Jidun</title>
+<meta property="og:title" content="Cara tulis nota">
+<meta property="og:description" content="Contoh nota buat mitra Pusat Jajanan Aa Jidun">
+<meta property="og:image" content="https://jajanan.jidun.id/nota/master.jpg">
+<link rel="icon" href="icon.svg?v=68" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#F6F5F4;color:#1C1917;font:18px/1.45 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+header{background:#E3161B;color:#fff;padding:18px;padding-top:calc(18px + env(safe-area-inset-top,0px))}
+header img{height:42px;display:block;margin-bottom:12px}
+h1{margin:0;font-size:28px;line-height:1.15}
+main{max-width:600px;margin:0 auto;padding:14px 14px 40px}
+section{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px}
+h2{margin:0 0 4px;font-size:22px;line-height:1.2}
+p{margin:0}
+.no{text-align:center}
+.no b{display:block;font-size:72px;line-height:1.1;color:#C41017}
+.foto{position:relative;margin:12px 0}
+.foto img,.foto svg{display:block;width:100%;height:auto;border-radius:8px}
+.foto svg{position:absolute;left:0;top:0}
+ol{list-style:none;counter-reset:n;margin:0;padding:0}
+li{counter-increment:n;position:relative;padding:2px 0 10px 42px;min-height:40px}
+li:before{content:counter(n);position:absolute;left:0;top:0;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:#E3161B;color:#fff;font-weight:800;font-size:16px}
+li small{display:block;font-size:16px;color:#57534E}
+</style>
+</head>
+<body>
+<header><img src="logo-putih.png" alt="Pusat Jajanan Aa Jidun"><h1>Cara tulis nota</h1></header>
+<main>
+<section class="no" id="no" hidden><p>Nomor mitra</p><b id="n"></b><p>Tulis di pojok kiri atas tiap nota</p></section>
+<section><h2>Kenapa pakai nomor?</h2><p>Nggak semua yang jaga lapak kenal tiap mitra. Dari nomornya, mereka langsung tahu barang ini punya siapa.</p></section>
+<section><h2>1. Nota master</h2><p>Satu lembar, buat pusat.</p>
+<div class="foto"><img src="nota/master.jpg" width="1000" height="1196" alt="Contoh nota master yang ditulis tangan"><svg viewBox="0 0 1000 1196" aria-hidden="true" id="s1"></svg></div>
+<ol><li><b>Nomor mitra</b><small>Angka 59 di foto cuma contoh, pakai nomor sendiri</small></li><li><b>Tanggal barang dikirim</b></li><li><b>Tujuan</b><small>Tulis Pusat Aa Jidun</small></li><li><b>Jumlah dan nama barang</b><small>Satu baris satu barang</small></li><li><b>Total buat pusat</b><small>4 + 4 + 4 + 4 = 16</small></li><li><b>Jatah tiap cabang</b><small>Nggak kirim ke cabang? Bagian ini nggak usah ditulis</small></li></ol></section>
+<section><h2>2. Nota cabang</h2><p>Cuma buat yang kirim ke cabang. Satu cabang satu lembar.</p>
+<div class="foto"><img src="nota/cabang.jpg" width="1000" height="1196" alt="Contoh nota cabang yang ditulis tangan"><svg viewBox="0 0 1000 1196" aria-hidden="true" id="s2"></svg></div>
+<ol><li><b>Nomor mitra</b><small>Sama dengan di nota master</small></li><li><b>Tanggal barang dikirim</b></li><li><b>Tujuan</b><small>Tulis nama cabangnya</small></li><li><b>Jumlah dan nama barang</b><small>Yang buat cabang ini saja</small></li><li><b>Total buat cabang ini</b><small>Harus sama dengan jatahnya di nota master</small></li></ol></section>
+</main>
+<script>
+(function () {
+  // Nomor mitra dari link (nota.html?n=59); tanpa nomor, kotaknya tidak muncul
+  var n = (location.search.match(/[?&]n=(\d{1,3})(?:&|$)/) || [])[1];
+  if (n) { document.getElementById("n").textContent = n; document.getElementById("no").hidden = false; }
+  function tanda(id, L) {
+    document.getElementById(id).innerHTML = L.map(function (k, i) {
+      var x = k[0], y = k[1], w = k[2], h = k[3], cx = k[4], cy = y + h / 2;
+      return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="18" fill="none" stroke="#E3161B" stroke-width="7"/><circle cx="' + cx + '" cy="' + cy + '" r="36" fill="#E3161B"/><text x="' + cx + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="46" font-weight="800" font-family="Helvetica,Arial,sans-serif" fill="#fff">' + (i + 1) + '</text>';
+    }).join("");
+  }
+  tanda("s1", [[4, 30, 140, 135, 190], [570, 172, 424, 58, 524], [505, 258, 489, 76, 459], [52, 503, 580, 232, 678], [62, 738, 120, 62, 228], [52, 838, 670, 190, 768]]);
+  tanda("s2", [[4, 30, 140, 132, 190], [580, 176, 412, 64, 534], [505, 262, 487, 74, 459], [40, 500, 585, 226, 671], [60, 730, 116, 62, 222]]);
+})();
+</script>
+</body>
+</html>

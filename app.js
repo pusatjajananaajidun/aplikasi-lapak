@@ -16,7 +16,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }   // kutip ikut diamankan: teks dipakai juga di dalam value="..."
-  var VERSI_APP = "127 (31 Des, buku packaging)", VERSI_NO = "127";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "127.1 (1 Jan, kabari mitra)", VERSI_NO = "127.1";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek (sama dengan server): < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -2052,6 +2052,13 @@
       "Link ini khusus untuk " + nama + ", tolong jangan disebar ya. Simpan chat ini supaya gampang dibuka lagi.\n" +
       "Kalau ada angka yang beda dengan catatan, kabari kami saja. Hatur nuhun 🙏";
   }
+  // Pesan WA "Kabari mitra": nomor, alasannya, contoh nota, dan link laporannya
+  function pesanNomor(nama, nomor, link) {
+    return "Halo " + nama + ", punten 🙏\n\nMulai sekarang tiap mitra *Pusat Jajanan Aa Jidun* punya nomor.\n\nNomor " + nama + ": *" + nomor + "*\n\n" +
+      "Tiap kirim barang, tulis nomornya di pojok kiri atas nota ya. Jadi siapa pun yang jaga, termasuk yang belum kenal, langsung tahu barang ini punya siapa.\n\n" +
+      "Contoh notanya:\n" + linkNota(nomor) + "\n\nLaporan titipan " + nama + " (barang masuk, laku, sisa, dan uangnya) bisa dicek di sini:\n" + link +
+      "\n\nLink laporannya khusus buat " + nama + ", jangan disebar ya. Hatur nuhun 🙏";
+  }
   // Pesan WA ke mitra: apa yang dipesan, kapan diantar, dibayar berapa (harga mitra itu sendiri saja)
   function pesanMitra(o, m) {
     var it = o.items.filter(function (x) { return x.mitra === m; }), hak = it.reduce(function (a, x) { return a + x.qty * x.setor; }, 0);
@@ -2708,6 +2715,7 @@
     var L = PR.data.produk.filter(function (x) { return x.mitra === orangDari(nama); });
     return L.length ? L.map(function (x) { return x.produk + (x.status !== "Produk utama" ? " (" + x.status.toLowerCase() + ")" : ""); }).join(", ") : "belum ada";
   }
+  function linkNota(nomor) { return linkMitra("").replace(/mitra\.html\?k=$/, "nota.html?n=" + nomor); }
   function linkMitra(kode) { return location.href.split("?")[0].split("#")[0].replace(/[^/]*$/, "") + "mitra.html?k=" + kode; }
   function infoHarga(D, uk) { var z = D.harga.filter(function (x) { return x[0] === uk; })[0]; return z ? "Ukuran " + esc(uk) + ": setor ke mitra <b>" + rp(z[1]) + "</b> · harga jual " + rp(z[2]) + " per pcs" : ""; }
   function namaSusun(sp, pg, pr) { var n = [sp, pg].map(function (x) { return (x || "").trim(); }).filter(Boolean).join(" "); pr = (pr || "").trim(); return n ? n + (pr ? " (" + pr + ")" : "") : pr; }
@@ -2841,15 +2849,66 @@
       '<button type="button" class="pay" id="kg-tambah"' + (KG.busy ? " disabled" : "") + '>Daftarkan</button></div></div>';
     return h;
   }
+  /* ---------- Kabari mitra (owner): WA satu per satu, pesannya sudah terisi ---------- */
+  // Tanda "sudah dikabari" disimpan di HP ini saja: { kode: { n: nomor yang dikabarkan, t: tanggal } }. Nomornya ganti = balik jadi belum.
+  // shortcut: tanda per HP, pindahkan ke server kalau yang ngabarin lebih dari satu orang
+  var K_KABAR = P_SIMPAN + "kabar", K_KABUKA = P_SIMPAN + "kabarBuka", KB = { f: "belum", tahan: {} };
+  function daftarKabar(D) {
+    var T = baca(K_KABAR) || {};
+    return orangKelola(D).map(function (o) {
+      var b = dasarOrang(D, o), no = D.mitra[o.rows[0]].nomor;
+      // Nama dari data diri, bukan dari nama harga yang bisa beda (mis. "Cookies"); huruf depannya dibesarkan
+      var nm = orangDari(((b.sapaan || "") + " " + b.panggilan).trim() || o.nama).replace(/(^|\s)([a-z])/g, function (x) { return x.toUpperCase(); });
+      return { orang: o.nama, nama: nm, nomor: no, kode: b.kode, wa: linkWa(b.wa), hp: b.wa, off: b.status === "Berhenti", t: T[b.kode] };
+    }).filter(function (x) { return !x.off && x.nomor != null && x.kode; }).map(function (x) {
+      x.sudah = !!x.t && +x.t.n === +x.nomor; x.teks = pesanNomor(x.nama, x.nomor, linkMitra(x.kode)); return x;
+    }).sort(function (a, b) { return !a.wa - !b.wa || a.nomor - b.nomor; });
+  }
+  function kartuKabar(D) {
+    var L = daftarKabar(D), n = L.filter(function (x) { return x.sudah; }).length;
+    return L.length ? '<div class="m"><div class="mh"><b>Kabari mitra</b><span class="tag' + (n === L.length ? " ok" : "") + '">' + n + ' dari ' + L.length + '</span></div><p class="hint">WA tiap mitra soal nomornya, contoh nota, dan link laporannya. Pesannya sudah terisi.</p><button type="button" class="pay" id="kb-buka">Kabari satu per satu</button></div>' : "";
+  }
+  function viewKabar(D) {
+    var L = daftarKabar(D), sudah = L.filter(function (x) { return x.sudah; }).length, kini = L.filter(function (x) { return (KB.f === "sudah") === x.sudah || KB.tahan[x.kode]; }), c = L.filter(function (x) { return !x.sudah; })[0] || L[0], batas = false;
+    var h = '<div class="m kb"><div class="ps-act"><button type="button" class="btn-s" id="kb-balik">‹ Link</button></div><div class="mh"><b class="big">Kabari mitra</b><span class="tag">' + sudah + ' dari ' + L.length + '</span></div>' +
+      (/aplikasi-lapak-uji/i.test(location.pathname) ? '<div class="banner">Ini versi uji. Jangan dikirim ke mitra dulu, link di pesannya belum yang asli.</div>' : '') +
+      '<p class="hint">Pencet Kirim WA, lalu kirim di WhatsApp. Balik ke sini buat mitra berikutnya.</p>' +
+      (c ? '<details class="kb-c"><summary>Lihat isi pesannya</summary><p>' + esc(c.teks) + '</p></details>' : '') +
+      '<div class="who-k">' + [["belum", "Belum", L.length - sudah], ["sudah", "Sudah", sudah]].map(function (z) { return '<button type="button" data-kbf="' + z[0] + '" class="' + (KB.f === z[0] ? "on" : "") + '">' + z[1] + ' ' + z[2] + '</button>'; }).join("") + '</div>';
+    kini.forEach(function (x) {
+      if (!x.wa && !batas) { batas = true; h += '<b class="lbl-k">HP-nya belum ada</b>'; }
+      h += '<div class="pr-row"><span><b>' + noTag(x.nomor) + esc(x.nama) + '</b><small class="hint">' + (x.sudah ? "✓ Dikabari " + tglPendek(x.t.t) : x.t ? "Nomornya ganti, dulu " + esc(x.t.n) : x.wa ? esc(x.hp) : "Salin pesannya, atau isi HP-nya") + '</small></span><span class="pr-act">' +
+        (x.wa ? '<a class="' + (x.sudah ? "btn-s" : "wa-btn") + '" target="_blank" rel="noopener" data-kbw="' + esc(x.kode) + '" href="' + waTeks(x.wa, x.teks) + '">' + (x.sudah ? "Kirim lagi" : "Kirim WA") + '</a>'
+          : '<button type="button" class="' + (x.sudah ? "btn-s" : "wa-btn") + '" data-kbs="' + esc(x.kode) + '">' + (x.sudah ? "Salin lagi" : "Salin pesan") + '</button>' + (x.sudah ? '' : '<button type="button" class="btn-s" data-kbh="' + esc(x.orang) + '">Isi HP</button>')) +
+        (x.sudah ? '<button type="button" class="btn-s" data-kbx="' + esc(x.kode) + '">Batal</button>' : '') + '</span></div>';
+    });
+    return h + (kini.length ? '' : '<p class="hint">' + (KB.f === "sudah" ? "Belum ada yang dikabari." : "Semua sudah dikabari.") + '</p>') + '</div>';
+  }
+  function ikatKabar(box, D) {
+    var el = function (id) { return box.querySelector("#" + id); }, cari = function (k) { return daftarKabar(D).filter(function (x) { return x.kode === k; })[0]; };
+    var tandai = function (x, ya) { var T = baca(K_KABAR) || {}; if (ya) T[x.kode] = { n: x.nomor, t: isoOf(new Date()) }; else delete T[x.kode]; KB.tahan[x.kode] = true; tulis(K_KABAR, T); };
+    if (el("kb-buka")) el("kb-buka").onclick = function () { K.sub = "kabar"; KB = { f: "belum", tahan: {} }; keAtas(); render(); };
+    if (el("kb-balik")) el("kb-balik").onclick = function () { K.sub = "link"; keAtas(); render(); };
+    box.querySelectorAll("[data-kbf]").forEach(function (b) { b.onclick = function () { KB = { f: b.dataset.kbf, tahan: {} }; render(); }; });
+    // Barisnya tetap di tempat sampai pindah saringan, supaya pencetan berikutnya tidak kena mitra lain. iPhone bisa memuat ulang aplikasi waktu balik dari WA: K_KABUKA membuka layar ini lagi.
+    box.querySelectorAll("[data-kbw]").forEach(function (b) { b.onclick = function () { tandai(cari(b.dataset.kbw), true); tulis(K_KABUKA, Date.now()); setTimeout(render, 60); }; });
+    box.querySelectorAll("[data-kbs]").forEach(function (b) { b.onclick = function () {
+      var x = cari(b.dataset.kbs), gagal = function () { toast("Gagal menyalin. Coba lagi."); };
+      if (navigator.clipboard) navigator.clipboard.writeText(x.teks).then(function () { tandai(x, true); toast("Pesan tersalin. Tempel di chat " + x.nama + "."); render(); }, gagal); else gagal();
+    }; });
+    box.querySelectorAll("[data-kbx]").forEach(function (b) { b.onclick = function () { var x = cari(b.dataset.kbx); if (confirm("Tandai " + x.nama + " belum dikabari?")) { tandai(x, false); render(); } }; });
+    box.querySelectorAll("[data-kbh]").forEach(function (b) { b.onclick = function () { K.sub = "mitra"; K.orang = b.dataset.kbh; K.form = "diri"; keAtas(); render(); }; });
+  }
   function viewKelola(box) {
     if (!K.data && !K.busy && !K.pesan) { muatKelola(); }
     var h = '<div class="seg3 s4">' + [["mitra", "Mitra"], ["link", "Link"], ["harga", "Harga"], ["lain", "Pack/kresek"]].map(function (x) {
-      return '<button type="button" data-ks="' + x[0] + '" class="' + (K.sub === x[0] ? "on" : "") + '">' + x[1] + '</button>'; }).join("") + '</div>';
+      return '<button type="button" data-ks="' + x[0] + '" class="' + (K.sub === x[0] || K.sub === "kabar" && x[0] === "link" ? "on" : "") + '">' + x[1] + '</button>'; }).join("") + '</div>';
     if (K.pesan) h += '<div class="banner">' + esc(K.pesan) + ' <button type="button" class="btn-s" id="k-ulang">Coba lagi</button></div>';
     if (!K.data) { box.innerHTML = h + (K.pesan ? "" : '<p class="hint">Memuat data…</p>'); ikatKelola(box); return; }
     var D = K.data;
     if (K.link) h += '<div class="m done"><b>Link laporan mitra baru</b><p class="hint" style="word-break:break-all">' + esc(K.link) + '</p><button type="button" class="pay" id="k-salin">Salin link</button></div>';
     if (K.sub === "mitra") h += viewMitraOrang(D);
+    if (K.sub === "kabar" && S.sesi.peran === "owner") h += viewKabar(D);
     if (K.sub === "link") {
       // Kumpulan link: aplikasi petugas + laporan semua mitra (satu kode bisa beberapa produk)
       var app = linkMitra("x").replace(/mitra\.html\?k=x$/, ""), grup = {}, urut = [], ql = (K.ql || "").toLowerCase();
@@ -2857,6 +2916,7 @@
       var kodeOrang = {};
       D.mitra.forEach(function (m) { if (!m.kode) return; var o = orangDari(m.nama), kd = kodeOrang[o] || m.kode; kodeOrang[o] = kd; if (!grup[kd]) { grup[kd] = []; urut.push(kd); } grup[kd].push(m); });
       var tanpa = D.mitra.filter(function (m) { return !m.kode; });
+      if (S.sesi.peran === "owner") h += kartuKabar(D);
       if (S.sesi.peran === "owner") h += '<a class="m" href="semua-link.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><b>Semua link (khusus owner) ›</b><p class="hint">Brand book, logo, simulasi cabang, contoh form pesanan, panduan, catatan ide: semua di satu halaman.</p></a>';
       if (S.sesi.peran === "owner") h += viewGoogle();
       h += '<div class="m"><b>Aplikasi petugas</b><p class="hint" style="word-break:break-all">' + esc(app) + '</p><div class="ps-act"><button type="button" class="btn-s" data-sl="' + esc(app) + '">Salin</button></div>' +
@@ -2896,6 +2956,7 @@
   function ikatKelola(box) {
     var D = K.data, el = function (id) { return box.querySelector("#" + id); }, val = function (id) { var e = el(id); return e ? e.value : ""; };
     box.querySelectorAll("[data-ks]").forEach(function (b) { b.onclick = function () { K.sub = b.dataset.ks; K.form = null; K.orang = null; K.link = ""; render(); }; });
+    if (D) ikatKabar(box, D);
     if (el("k-ulang")) el("k-ulang").onclick = muatKelola;
     if (el("kg-tambah")) el("kg-tambah").onclick = function () {
       var em = val("kg-email").trim().toLowerCase(), id = +val("kg-akun"), nm = ((KG.akun || []).filter(function (x) { return x.id === id; })[0] || {}).nama;
@@ -3164,6 +3225,8 @@
   }).catch(function () {});
   function bannerVersi() { return S.versiBaru ? '<button type="button" class="banner versi-baru" id="versi-baru">Ada versi baru aplikasi. <b>Ketuk di sini</b> untuk memakainya.</button>' : ''; }
   function ikatVersi() { var b = document.getElementById("versi-baru"); if (b) b.onclick = function () { location.reload(); }; }
+  if (S.sesi && S.sesi.peran === "owner" && Date.now() - (baca(K_KABUKA) || 0) < 600000) { S.tab = "kelola"; K.sub = "kabar"; }
+  tulis(K_KABUKA, null);
   render(); animasi();
   if (S.sesi) { if (S.antre.length) kirim(); else muatHari(); }
   window.__lapak = { S: S, KS: KS, U: U, hitung: hitung, bulat: bulat }; // untuk uji coba
