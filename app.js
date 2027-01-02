@@ -16,7 +16,7 @@
   function tulis(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function rp(n) { return (n < 0 ? "− " : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID"); }
   function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }   // kutip ikut diamankan: teks dipakai juga di dalam value="..."
-  var VERSI_APP = "127.2 (1 Jan, kabari mitra)", VERSI_NO = "127.2";   // naikkan tiap rilis; dicek di bawah halaman Kelola
+  var VERSI_APP = "127.3 (2 Jan, nota pembayaran)", VERSI_NO = "127.3";   // naikkan tiap rilis; dicek di bawah halaman Kelola
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Aturan kresek (sama dengan server): < Rp5.000 dibulatkan ke atas ke Rp500, >= Rp5.000 dibulatkan normal ke Rp500
   function bulat(x) { return x < 5000 ? Math.ceil(x / 500) * 500 : Math.round(x / 500) * 500; }
@@ -1004,35 +1004,75 @@
     return +x[2] + (x[1] !== y[1] || x[0] !== y[0] ? " " + BL[+x[1] - 1] + (x[0] !== y[0] ? " " + x[0] : "") : "") + "–" + +y[2] + " " + BL[+y[1] - 1] + " " + y[0];
   }
   function produkPendek(n, banyak) { var p = (String(n).match(/\(([^)]*)\)\s*$/) || [])[1]; return banyak && p ? p + " " : ""; }
-  // Nota untuk WA mitra: hanya angka penjualan, potongan, dan jumlah dibayar (tanpa nomor rekening)
+  // Nota pembayaran untuk WA mitra (format Jidun, 2 Jan 2027). Tanpa tanda hubung, tanpa jam, tanpa nomor rekening.
+  // Tebal cuma judul, kepala produk (kalau produknya lebih dari satu), dan baris Dibayar. Angkanya dari rincian nota yang tersimpan di server.
+  function tglNota(iso) { return tglPendek(iso).replace(/ \d{4}$/, ""); }
+  function rentangNota(a, b) { return a === b ? tglPendek(b) : (a.slice(0, 4) === b.slice(0, 4) ? tglNota(a) : tglPendek(a)) + " sampai " + tglPendek(b); }
+  function bersihNota(t) { return String(t).replace(/\s*\)\s*\(\s*/g, ", ").replace(/\s*[-\u2010-\u2015\u2212]\s*/g, " ").trim(); }
+  // Nama produk satu golongan harga: dari katalog, kalau belum ada dari kurung di namanya
+  function produkNota(nama) {
+    var L = (katalog().produk || []).filter(function (x) { return x.golongan === nama && x.status !== "Berhenti"; }).map(function (x) { return x.produk; });
+    var p = bersihNota(L.length > 2 ? L.slice(0, 2).join(", ") + ", dan " + (L.length - 2) + " lainnya" : L.join(", ") || (String(nama).match(/\(([^)]*)\)\s*$/) || [])[1] || "Titipan");
+    return p.charAt(0).toUpperCase() + p.slice(1);
+  }
+  // Satu bagian nota = satu golongan harga: kepala (produk + setoran), satu baris tiap tanggal di periodenya, jumlah pcs dan rupiah
+  function bagianNota(H, tgl) {
+    var per = {}, HR = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"], dibayar = H.filter(function (h) { return !h.ket || h.ket === "sebagian"; });
+    H.forEach(function (h) { per[h.tanggal] = h; });
+    var jual = dibayar.filter(function (h) { return h.laku > 0; }), p0 = jual.length ? jual[0].hak / jual[0].laku : 0;
+    var rata = jual.length > 1 && p0 % 500 === 0 && jual.every(function (h) { return h.hak === h.laku * p0; });
+    function harga(h) {   // harga setor hari itu: yang dipakai nota ini, lalu catatan harian (kalau hari itu ada pesanan atau cabang)
+      if (rata) return p0;
+      var hr = ((U.data && U.data.hari) || []).filter(function (x) { return x.tanggal === h.tanggal; })[0], r = hr && (hr.rows || []).filter(function (x) { return x.row === h.gid; })[0];
+      var p = h.laku ? h.hak / h.laku : 0; return r && r.harga ? r.harga : p % 500 ? 0 : p;
+    }
+    var P = [], tambah = {};
+    dibayar.forEach(function (h) {
+      var p = harga(h); if (h.hak !== (h.laku || 0) * p) tambah[h.tanggal] = 1;
+      if (h.kirim && p && (!P.length || P[P.length - 1].p !== p)) P.push({ p: p, t: h.tanggal });
+    });
+    var rupiah = P.length > 1 || Object.keys(tambah).length > 0, pjg = function (k, min) { return dibayar.reduce(function (a, h) { return Math.max(a, String(h[k] || 0).length); }, min); }, wk = pjg("kirim", 2), ws = pjg("sisa", 1);
+    function kiri(n, w) { n = String(n); while (n.length < w) n = " " + n; return n; }
+    var baris = tgl.map(function (d) {
+      var h = per[d], lab = HR[dOf(d).getDay()] + " " + tglNota(d), t; while (lab.length < 12) lab += " ";
+      if (h && h.ket && h.ket !== "sebagian") t = kiri("", wk - 1) + "sudah dibayar" + (h.bayarId ? " di nota #" + h.bayarId : "");
+      else if (!h || !h.kirim) t = kiri("", wk - 1) + "tidak kirim" + (h && h.hak ? ", " + rp(h.hak) + " dari pesanan atau cabang" : "");
+      else if (h.sisa == null) t = kiri(h.kirim, wk) + " kirim, sisa belum dicatat";
+      else t = kiri(h.kirim, wk) + " kirim, " + kiri(h.sisa, ws) + " sisa, " + (h.laku || 0) + " laku" + (rupiah ? ", " + rp(h.hak) + (tambah[d] ? " termasuk pesanan atau cabang" : "") : "");
+      return lab + t;
+    });
+    return {
+      ada: dibayar.some(function (h) { return h.kirim || h.hak; }), baris: baris.join("\n"),
+      kepala: produkNota(H[0].nama) + (P.length ? ", setoran " + P.map(function (x, i) { return (i ? "sejak " + tglNota(x.t) + " " : "") + rp(x.p); }).join(", ") : ""),
+      pcs: dibayar.reduce(function (a, h) { return a + (h.laku || 0); }, 0), rp: dibayar.reduce(function (a, h) { return a + h.hak; }, 0)
+    };
+  }
   function notaBayar(b) {
-    var R = b.rincian || b, HRs = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"], hari = (R.hari || []).filter(function (h) { return !h.ket || h.ket === "sebagian"; });
-    var gol = {}; hari.forEach(function (h) { gol[h.gid] = 1; }); var banyak = Object.keys(gol).length > 1;
-    var t = "*NOTA PEMBAYARAN*\nPusat Jajanan Aa Jidun\n\nUntuk: " + (R.nama || U.nama) + "\nPeriode: " + tglR(b.dari, b.sampai) + "\n" + (b.id ? "No. nota: #" + b.id + (b.waktu ? " · " + tglR(b.waktu.slice(0, 10), b.waktu.slice(0, 10)) + " " + b.waktu.slice(11) : "") + "\n" : "");
-    // tiap hari: kirim, sisa, laku, supaya mitra bisa cocokkan sendiri dengan catatannya
-    var tk = 0, ts = 0, tl = 0;
-    t += "\n*Penjualan*\n" + hari.map(function (h) {
-      var d = dOf(h.tanggal), k = h.kirim || 0, s = h.sisa == null ? 0 : h.sisa, l = h.laku == null ? 0 : h.laku;
-      tk += k; ts += s; tl += l;
-      return HRs[d.getDay()] + " " + d.getDate() + "/" + (d.getMonth() + 1) + (banyak ? " · " + produkPendek(h.nama, true).trim() : "") + "\n   kirim " + k + ", sisa " + s + ", laku " + l + (l ? " × " + rp(Math.round(h.hak / l)) : "") + " = " + rp(h.hak);
-    }).join("\n");
-    t += "\n\nJumlah: kirim " + tk + ", sisa " + ts + ", laku " + tl + "\nTotal penjualan: " + rp(b.penjualan);
-    var pot = [];
-    (R.minggu || []).forEach(function (w) { if (w.pilih && w.sisa > 0) pot.push("Kresek " + tglR(w.mulai, w.jumat) + (w.jumat > b.sampai ? " (sampai " + tglR(b.sampai, b.sampai).replace(/ \d{4}$/, "") + ")" : "") + ": − " + rp(w.sisa)); });
-    if (b.packaging) pot.push("Packaging: − " + rp(b.packaging));
-    if (b.sebagian) pot.push("Sudah dibayar sebelumnya: − " + rp(b.sebagian));
-    if (pot.length) t += "\n\n*Potongan*\n" + pot.join("\n");
-    t += "\n\n*Dibayar: " + rp(b.total) + "*\nLewat " + String(b.lewat || "Transfer").toLowerCase() + " ✓";
-    var tunda = (R.minggu || []).filter(function (w) { return !w.pilih && w.sisa > 0; });
-    if (tunda.length) t += "\n(Kresek " + tunda.map(function (w) { return tglR(w.mulai, w.jumat); }).join(", ") + " belum dipotong, nanti dipotong di pembayaran berikutnya.)";
-    return t + "\n\nRinciannya juga ada di link laporanmu. Hatur nuhun 🙏";
+    var R = b.rincian || b, tgl = [], gol = {}, urut = [], d;
+    for (d = b.dari; d <= b.sampai; d = geserHari(d, 1)) tgl.push(d);
+    (R.hari || []).forEach(function (h) { if (!gol[h.gid]) { gol[h.gid] = []; urut.push(h.gid); } gol[h.gid].push(h); });
+    var B = urut.map(function (g) { return bagianNota(gol[g], tgl); }).filter(function (x) { return x.ada; }), satu = B.length === 1, M = R.minggu || [];
+    var periodeKr = function (w) { return rentangNota(w.mulai, w.jumat > b.sampai ? b.sampai : w.jumat); };
+    var t = "*NOTA PEMBAYARAN*\nPusat Jajanan Aa Jidun\n\nUntuk   : " + bersihNota(R.nama || U.nama) + (satu ? "\nProduk  : " + B[0].kepala : "") + "\nPeriode : " + rentangNota(b.dari, b.sampai) +
+      "\nNo nota : #" + b.id + (b.waktu ? ", " + tglPendek(b.waktu.slice(0, 10)) : "") + "\n\n";
+    t += satu ? "Penjualan\n" + B[0].baris : B.map(function (x) { return "*" + x.kepala + "*\n" + x.baris + "\nSubtotal " + x.pcs + " pcs, " + rp(x.rp); }).join("\n\n");
+    var pot = M.filter(function (w) { return w.pilih && w.sisa > 0; }).map(function (w) { return "Kresek " + periodeKr(w) + " dipotong " + rp(w.sisa); });
+    if (b.packaging) pot.push("Packaging dipotong " + rp(b.packaging));
+    if (b.sebagian) pot.push("Sudah dibayar sebelumnya " + rp(b.sebagian));
+    t += "\n\nTotal laku " + B.reduce(function (a, x) { return a + x.pcs; }, 0) + " pcs" + (pot.length ? ", " + rp(b.penjualan) + "\n" + pot.join("\n") : "") + "\n*Dibayar " + rp(b.total) + " lewat " + String(b.lewat || "Transfer").toLowerCase() + "*\n\n";
+    // Kresek yang belum dipotong selalu dengan jumlahnya. Yang ditanggung pusat (centang di Kelola) tidak ditagih, jadi tidak disebut.
+    var pusat = {}; ((K.data && K.data.mitra) || []).forEach(function (m) { if (m.kresekPusat) pusat[m.nama] = 1; });
+    var tunda = M.filter(function (w) { return !w.pilih; }).map(function (w) { return [w, (w.item || []).reduce(function (a, i) { return a + (pusat[i.nama] ? 0 : i.sisa || 0); }, 0)]; }).filter(function (x) { return x[1] > 0; });
+    if (tunda.length) t += "Kresek yang belum dipotong, ikut pembayaran berikutnya:\n" + tunda.map(function (x) { return periodeKr(x[0]) + ", " + rp(x[1]); }).join("\n") + "\n";
+    var link = linkLaporan();
+    return t + (link ? "Rincian lengkap: " + link + "\n" : "") + "Hatur nuhun, semoga makin laris 🙏";
   }
   function waMitra() {
     if (!K.data) return "";
     var m = (K.data.mitra || []).filter(function (x) { return x.nama.replace(/\s*\(.*\)\s*$/, "") === U.nama && x.wa; })[0];
     return m ? linkWa(m.wa) : "";
   }
-  function linkNota() {
+  function linkLaporan() {
     var m = ((K.data && K.data.mitra) || []).filter(function (x) { return x.nama.replace(/\s*\(.*\)\s*$/, "") === U.nama && x.kode; })[0];
     return m ? linkMitra(m.kode) : "";
   }
@@ -1041,12 +1081,12 @@
     if (!box) return;
     var B = U.bayar, h = '<div class="m"><div class="mh"><b>' + noTag(nomorOrang(U.nama)) + 'Bayar ' + esc(U.nama) + '</b><small class="hint">' + tglR(U.dari, U.sampai) + '</small></div>';
     if (U.nota) {
-      var wa = waMitra(), link = linkNota();
-      h += '<div class="banner"><b>Tercatat sudah dibayar.</b> Kirim nota ini ke mitra:</div><p class="hint" style="white-space:pre-line;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--ink)">' + esc(U.nota) + '</p>' +
-        '<div class="acts2">' + (wa ? '<a class="wa-btn" style="justify-content:center;padding:12px' + (link ? ';grid-column:1/-1' : '') + '" target="_blank" rel="noopener" href="' + waTeks(wa, U.nota) + '">Kirim ke WA</a>' : '') + '<button type="button" class="pay" id="b-salin">Salin nota</button>' + (link ? '<button type="button" class="pay" id="b-link">Salin pesan + link</button>' : '') + '</div>' +
+      var wa = waMitra(), link = linkLaporan(), teks = notaBayar(U.nota);
+      h += '<div class="banner"><b>Tercatat sudah dibayar.</b> Kirim nota ini ke mitra:</div><p class="hint" style="white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--ink)">' + esc(teks) + '</p>' +
+        '<div class="acts2">' + (wa ? '<a class="wa-btn" style="justify-content:center;padding:12px' + (link ? ';grid-column:1/-1' : '') + '" target="_blank" rel="noopener" href="' + waTeks(wa, teks) + '">Kirim ke WA</a>' : '') + '<button type="button" class="pay" id="b-salin">Salin nota</button>' + (link ? '<button type="button" class="pay" id="b-link">Salin pesan + link</button>' : '') + '</div>' +
         '<button type="button" class="hold" id="b-tutup">Tutup nota</button></div>';
       box.innerHTML = h + riwayatBayar();
-      box.querySelector("#b-salin").onclick = function () { salinTeks(U.nota, "Nota tersalin. Tempel di chat WA mitra."); };
+      box.querySelector("#b-salin").onclick = function () { salinTeks(teks, "Nota tersalin. Tempel di chat WA mitra."); };
       if (link) box.querySelector("#b-link").onclick = function () { salinTeks(pesanLink(U.nama, link), "Pesan + link tersalin. Tempel di chat WA mitra."); };
       box.querySelector("#b-tutup").onclick = function () { U.nota = null; render(); };
       ikatRiwayat(box); return;
@@ -1105,7 +1145,7 @@
         U.bBusy = false; if (sesiHabis(res)) return;
         if (!res.ok) { toast(res.pesan); if (res.baru) { U.bayar = Object.assign(res.baru, { riwayat: B.riwayat, bolehBayar: B.bolehBayar }); } render(); return; }
         var b = res.riwayat.filter(function (x) { return x.id === res.id; })[0];
-        U.bKas = false; U.nota = b ? notaBayar(b) : null; U.bayar.riwayat = res.riwayat; toast("Pembayaran " + U.nama + " tercatat");
+        U.bKas = false; U.nota = b || null; U.bayar.riwayat = res.riwayat; toast("Pembayaran " + U.nama + " tercatat");
         var kunci = U.bKunci; muatBayarDiam(kunci);
       }).catch(function () { U.bBusy = false; toast("Tidak ada sinyal. Cek riwayat pembayaran sebelum mencoba lagi."); muatBayar(); });
     };
@@ -1126,7 +1166,7 @@
   }
   function ikatRiwayat(box) {
     var L = (U.bayar && U.bayar.riwayat) || [], cari = function (id) { return L.filter(function (b) { return String(b.id) === String(id); })[0]; };
-    box.querySelectorAll("[data-bn]").forEach(function (x) { x.onclick = function () { var b = cari(x.dataset.bn); if (b) { U.nota = notaBayar(b); render(); keAtas(); } }; });
+    box.querySelectorAll("[data-bn]").forEach(function (x) { x.onclick = function () { var b = cari(x.dataset.bn); if (b) { U.nota = b; render(); keAtas(); } }; });
     box.querySelectorAll("[data-bx]").forEach(function (x) {
       x.onclick = function () {
         var b = cari(x.dataset.bx); if (!b || !confirm("Batalkan nota #" + b.id + " (" + rp(b.total) + ")? Hari-harinya jadi belum dibayar lagi.")) return;
